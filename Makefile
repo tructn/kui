@@ -78,7 +78,7 @@ kafka-down:
 # Runs the order Lambda example like a launch profile in Properties/launchSettings.json does in an IDE, and
 # starts the Lambda Test Tool for it unless one already listens. PROFILE=<name> picks another profile.
 # `dotnet run --launch-profile` ignores "Executable" profiles, so the profile is read with jq and run as is.
-LAMBDA_DIR := examples/order-lambda/src/OrderLambda
+LAMBDA_DIR := ../examples/order-lambda/src/OrderLambda
 LAMBDA_SETTINGS := $(LAMBDA_DIR)/Properties/launchSettings.json
 PROFILE ?= KUI OrderProcessor (macOS, Linux)
 CONFIGURATION ?= Debug

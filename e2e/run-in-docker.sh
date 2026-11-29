@@ -21,9 +21,6 @@ echo "▶ Building KUI (debug)…"
 # VITE_E2E records every command the UI sends, so specs can assert none changed anything.
 VITE_E2E=1 bun run tauri build --debug --no-bundle
 
-echo "▶ Building the example .NET Lambda…"
-dotnet build examples/order-lambda/src/OrderLambda -c Release --nologo -v quiet
-
 cd e2e
 shopt -s nullglob
 spec_args=()
