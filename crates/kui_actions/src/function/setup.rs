@@ -6,6 +6,7 @@
 //! Profiles that already set the variable are updated in place, keeping the
 //! rest of each profile; only when none does is a `KUI <function>` one added.
 
+use std::io::Write;
 use std::path::Path;
 
 use serde_json::{Map, Value, json};
@@ -31,6 +32,7 @@ pub fn set_up(project: &FunctionProject, target: &LambdaTarget, host: &Host) -> 
     let name = format!("KUI {}", target.function_name);
     let file = config_file(project.language);
     let path = project.dir.join(file);
+    inside_project(&project.dir, &path, file)?;
     let existing = read_config(&path, file)?;
     let handler = || {
         let handler = project.handler.trim();
@@ -75,13 +77,41 @@ fn read_config(path: &Path, file: &str) -> Result<Option<Value>> {
     })
 }
 
+/// A cloned repo can ship the config file or its folder as a symlink; following
+/// it would let "Set up" read or overwrite a file anywhere the user can write.
+fn inside_project(dir: &Path, path: &Path, file: &str) -> Result<()> {
+    let outside = || Error::msg(format!("{file} links outside the function's folder, so KUI won't write it"));
+    if path.symlink_metadata().is_ok_and(|m| !m.is_file()) {
+        return Err(outside());
+    }
+    let root = dir.canonicalize()?;
+    let mut ancestor = path.parent();
+    while let Some(folder) = ancestor {
+        if folder.exists() {
+            return if folder.canonicalize()?.starts_with(&root) { Ok(()) } else { Err(outside()) };
+        }
+        ancestor = folder.parent();
+    }
+    Err(outside())
+}
+
 fn write(path: &Path, doc: &Value) -> Result<()> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
     let text = serde_json::to_string_pretty(doc).map_err(|_| Error::msg("Couldn't write the launch settings"))?;
     let temp = path.with_extension("json.kui-tmp");
-    std::fs::write(&temp, format!("{text}\n"))?;
+    // `create_new` won't open through a planted symlink; removing one deletes the link, not its target.
+    let open = || std::fs::OpenOptions::new().write(true).create_new(true).open(&temp);
+    let mut out = match open() {
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+            std::fs::remove_file(&temp)?;
+            open()?
+        }
+        other => other?,
+    };
+    out.write_all(format!("{text}\n").as_bytes())?;
+    drop(out);
     std::fs::rename(&temp, path)?;
     Ok(())
 }
@@ -251,6 +281,37 @@ mod tests {
         assert_eq!(profiles["Windows"]["environmentVariables"]["AWS_LAMBDA_RUNTIME_API"], "localhost:5050/Billing");
         assert_eq!(profiles["Windows"]["environmentVariables"]["KEEP"], "1");
         assert_eq!(profiles["macOS"]["environmentVariables"]["AWS_LAMBDA_RUNTIME_API"], "localhost:5050/Billing");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn wont_write_through_symlinks_a_cloned_repo_ships() {
+        use std::os::unix::fs::symlink;
+
+        let outside = TestDir::new();
+        outside.write("victim.json", "{}");
+        let home = home_with_test_tool();
+        let host = Host { windows: false, home: Some(home.path().into()) };
+
+        let linked_folder = TestDir::new();
+        let project = class_library(&linked_folder);
+        symlink(outside.path(), linked_folder.path().join("Properties")).unwrap();
+        assert!(set_up(&project, &target(), &host).unwrap_err().to_string().contains("links outside"));
+        assert!(!outside.path().join("launchSettings.json").exists());
+
+        let linked_file = TestDir::new();
+        let project = class_library(&linked_file);
+        linked_file.mkdir("Properties");
+        symlink(outside.path().join("victim.json"), linked_file.path().join("Properties/launchSettings.json")).unwrap();
+        assert!(set_up(&project, &target(), &host).unwrap_err().to_string().contains("links outside"));
+
+        let linked_temp = TestDir::new();
+        let project = class_library(&linked_temp);
+        linked_temp.mkdir("Properties");
+        symlink(outside.path().join("victim.json"), linked_temp.path().join("Properties/launchSettings.json.kui-tmp"))
+            .unwrap();
+        set_up(&project, &target(), &host).unwrap();
+        assert_eq!(std::fs::read_to_string(outside.path().join("victim.json")).unwrap(), "{}");
     }
 
     #[test]
