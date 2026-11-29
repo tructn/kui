@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { useNavigation } from "@/app/stores/navigation-store";
-import { usePrivacy } from "@/app/stores/privacy-store";
+import { useNameMask } from "@/app/stores/privacy-store";
 import { ThemeMenuButton } from "@/app/theme-picker";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
@@ -16,7 +16,7 @@ import { ClusterFormDialog } from "./cluster-form-dialog";
 export function WelcomeScreen() {
   const selectCluster = useNavigation((s) => s.selectCluster);
   const { data: clusters = [] } = useClusters();
-  const maskNames = usePrivacy((s) => s.maskClusterNames);
+  const maskNames = useNameMask();
   const [adding, setAdding] = useState(false);
 
   return (

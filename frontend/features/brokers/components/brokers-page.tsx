@@ -1,5 +1,5 @@
 import { useClusterId } from "@/app/stores/navigation-store";
-import { usePrivacy } from "@/app/stores/privacy-store";
+import { useServerMask } from "@/app/stores/privacy-store";
 import { PageHeader } from "@/components/page-header";
 import { emptyText, ErrorState } from "@/components/query-states";
 import { SortableTableHead } from "@/components/sortable-table-head";
@@ -30,7 +30,7 @@ const COLUMNS: SortColumns<Broker, "id" | "host" | "port" | "leaders" | "replica
 
 export function BrokersPage() {
   const clusterId = useClusterId();
-  const maskServers = usePrivacy((s) => s.maskBootstrapServers);
+  const maskServers = useServerMask();
   const overview = useClusterOverview(clusterId);
   const data = overview.data;
   const sorter = useSort("brokers", data?.brokers ?? NO_BROKERS, COLUMNS);

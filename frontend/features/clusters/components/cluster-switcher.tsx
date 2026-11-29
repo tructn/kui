@@ -2,7 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { useNavigation } from "@/app/stores/navigation-store";
-import { usePrivacy } from "@/app/stores/privacy-store";
+import { useNameMask, useServerMask } from "@/app/stores/privacy-store";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -47,8 +47,8 @@ export function ClusterSwitcher() {
   const [dialog, setDialog] = useState<DialogState>({ kind: "closed" });
   const close = () => setDialog({ kind: "closed" });
 
-  const maskNames = usePrivacy((s) => s.maskClusterNames);
-  const maskServers = usePrivacy((s) => s.maskBootstrapServers);
+  const maskNames = useNameMask();
+  const maskServers = useServerMask();
 
   const active = clusters.find((c) => c.id === clusterId);
   const label = (c: ClusterConfig) =>
