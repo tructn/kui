@@ -7,14 +7,15 @@ import type { Payload } from "./types";
 export type PayloadView = "tree" | "json" | "base64";
 
 /**
- * The views a payload can be shown in. JSON (pretty-printed text) needs UTF-8 bytes; the tree also
- * needs that text to be a JSON object or array, or a string holding one, and a complete payload.
+ * The views a payload can be shown in. The tree needs UTF-8 text that is a JSON object or array, or a
+ * string holding one, and a complete payload; it replaces the text view. Other UTF-8 payloads keep the
+ * text view so they stay readable.
  */
 export function payloadViews(payload: Payload): PayloadView[] {
   if (payload.encoding !== "utf8") return ["base64"];
   // A cut-off prefix is not the document, so a tree of it would pass as the real structure.
   if (payload.truncated) return ["json", "base64"];
-  return parseTree(payload.text) ? ["json", "tree", "base64"] : ["json", "base64"];
+  return parseTree(payload.text) ? ["tree", "base64"] : ["json", "base64"];
 }
 
 /** `payload` rendered as `view`, falling back to base64 when text isn't possible. The tree is drawn from the text. */

@@ -13,8 +13,8 @@ const VIEW_LABELS: Record<PayloadView, string> = { json: "JSON", tree: "Tree", b
 
 /**
  * Which view (Tree / JSON / Base64) a payload is shown in, and its text in that view.
- * The choice is kept when `payload` changes, unless the new payload can't show it (plain text has no
- * tree, binary only has base64); it then takes its first view.
+ * The choice is kept when `payload` changes, unless the new payload can't show it (a JSON document has
+ * no JSON tab, plain text has no tree, binary only has base64); it then takes its first view.
  */
 export function usePayloadView(payload: Payload | null) {
   const [view, setView] = useState<PayloadView>("tree");

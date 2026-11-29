@@ -41,9 +41,8 @@ describe("Topics and messages", () => {
     await expect(cell).toBeDisplayed();
 
     await cell.click();
-    // The sheet opens on the Tree view; the raw text is under JSON.
-    await button("JSON", openSheet()).click();
-    await expect(openSheet().$("pre")).toHaveText(expect.stringContaining('"hello": "e2e"'));
+    // A JSON object only has the Tree and Base64 views, and opens on the Tree.
+    await expect(openSheet()).toHaveText(expect.stringContaining("hello"));
     await button("Headers (1)", openSheet()).click();
     // WebKit's getText skips the truncated (overflow-hidden) key, so look for the element.
     await expect(openSheet().$("span=source")).toBeExisting();

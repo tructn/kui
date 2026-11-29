@@ -24,10 +24,10 @@ describe("renderPayload", () => {
     expect(renderPayload(binary, "json")).toBe("AP8Q");
   });
 
-  test("tree view only for JSON objects, arrays and strings holding them", () => {
-    expect(payloadViews(utf8('{"a":1}'))).toEqual(["json", "tree", "base64"]);
-    expect(payloadViews(utf8("[1]"))).toEqual(["json", "tree", "base64"]);
-    expect(payloadViews(utf8(JSON.stringify('{"a":1}')))).toEqual(["json", "tree", "base64"]);
+  test("tree view replaces json for JSON objects, arrays and strings holding them", () => {
+    expect(payloadViews(utf8('{"a":1}'))).toEqual(["tree", "base64"]);
+    expect(payloadViews(utf8("[1]"))).toEqual(["tree", "base64"]);
+    expect(payloadViews(utf8(JSON.stringify('{"a":1}')))).toEqual(["tree", "base64"]);
     for (const text of ["42", '"hi"', "INFO ok", ""]) expect(payloadViews(utf8(text))).toEqual(["json", "base64"]);
     expect(payloadViews(binary)).toEqual(["base64"]);
   });
