@@ -12,12 +12,13 @@ use rdkafka::{Offset, TopicPartitionList};
 
 use crate::features::generator::model::{GenerateRequest, HeaderTemplate, RecordTemplate};
 use crate::features::messages::model::{
-    Aggregate, BrowseRequest, ChartRequest, ChartStop, CopyRequest, Dimension, ExportFormat, ExportRequest,
-    ExportSource, GroupKey, Measure, MessageRef, ProduceHeader, ProduceRequest, StartFrom, TailRequest,
+    BrowseRequest, ChartRequest, ChartStop, CopyRequest, ExportFormat, ExportRequest, ExportSource, MessageRef,
+    ProduceHeader, ProduceRequest, StartFrom, TailRequest,
 };
 use crate::features::topics::model::NewTopicRequest;
 use crate::features::{brokers, clusters, consumer_groups, generator, messages, topics};
 use crate::tasks::Tasks;
+use kui_dataviz::{Aggregate, ChartSpec, Dimension, GroupKey, Measure};
 use kui_kafka::ClusterConfig;
 use kui_kafka::{KafkaClients, new_consumer};
 
@@ -396,13 +397,15 @@ async fn chart_messages() {
         value: None,
         limit,
         query: query.map(str::to_string),
-        x: Some(Dimension { field: "value.status".into(), bucket: None }),
-        series: None,
-        measures: vec![
-            Measure { field: None, aggregate: Aggregate::Count },
-            Measure { field: Some("value.total".into()), aggregate: Aggregate::Sum },
-        ],
-        top: 10,
+        spec: ChartSpec {
+            x: vec![Dimension { field: "value.status".into(), bucket: None }],
+            series: None,
+            measures: vec![
+                Measure { field: None, aggregate: Aggregate::Count },
+                Measure { field: Some("value.total".into()), aggregate: Aggregate::Sum },
+            ],
+            top: 10,
+        },
     };
     let text = |s: &str| Some(GroupKey::Text { text: s.into() });
 

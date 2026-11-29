@@ -1,0 +1,16 @@
+[package]
+name = "kui_dataviz"
+version = "0.1.0"
+description = "Chart aggregation for KUI: groups messages by fields and aggregates measures, with bounded memory"
+license = "MIT"
+edition = "2024"
+publish = false
+
+[dependencies]
+kui_mql = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+
+[lints]
+workspace = true

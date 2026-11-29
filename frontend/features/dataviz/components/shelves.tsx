@@ -24,6 +24,8 @@ import {
   type FieldKind,
   type MeasureSlot,
   type Shelf,
+  withXFields,
+  xFields,
 } from "../spec";
 import type { Aggregate, TimeBucket } from "../types";
 import { FieldGlyph, SHELF_LABEL } from "./field-list";
@@ -37,9 +39,9 @@ const BUCKETS: { value: TimeBucket; label: string }[] = [
 ];
 
 const HINT: Record<Shelf, string> = {
-  x: "Drop a field to group by: a category or a time",
+  x: "Drop fields to group by: a category or a time. Add more to combine them",
   y: "Drop numbers to add up, or Count of messages",
-  series: "Optional: split each group by another field",
+  series: "Optional: split each group by another field, one color per value",
 };
 
 interface ShelvesProps {
@@ -49,13 +51,18 @@ interface ShelvesProps {
 }
 
 export function Shelves({ spec, onChange, kindOf }: ShelvesProps) {
-  const setDimension = (shelf: "x" | "series", slot: DimensionSlot | null) => onChange((s) => ({ ...s, [shelf]: slot }));
+  const xs = xFields(spec);
+  const setX = (index: number, slot: DimensionSlot | null) =>
+    onChange((s) => withXFields(s, xFields(s).flatMap((d, i) => (i !== index ? [d] : slot ? [slot] : []))));
+  const setSeries = (slot: DimensionSlot | null) => onChange((s) => ({ ...s, series: slot }));
   const setMeasures = (measures: MeasureSlot[]) => onChange((s) => ({ ...s, measures }));
 
   return (
     <div className="grid gap-2">
-      <ShelfZone shelf="x" empty={!spec.x}>
-        {spec.x && <DimensionPill slot={spec.x} onChange={(slot) => setDimension("x", slot)} />}
+      <ShelfZone shelf="x" empty={xs.length === 0}>
+        {xs.map((slot, i) => (
+          <DimensionPill key={slot.path} slot={slot} onChange={(next) => setX(i, next)} />
+        ))}
       </ShelfZone>
       <ShelfZone shelf="y" empty={spec.measures.length === 0}>
         {spec.measures.map((m, i) => (
@@ -68,7 +75,7 @@ export function Shelves({ spec, onChange, kindOf }: ShelvesProps) {
         ))}
       </ShelfZone>
       <ShelfZone shelf="series" empty={!spec.series}>
-        {spec.series && <DimensionPill slot={spec.series} onChange={(slot) => setDimension("series", slot)} />}
+        {spec.series && <DimensionPill slot={spec.series} onChange={setSeries} />}
       </ShelfZone>
     </div>
   );

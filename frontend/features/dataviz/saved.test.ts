@@ -46,6 +46,11 @@ describe("reading saved charts back", () => {
     expect(isChartSpec({ ...EMPTY_SPEC, range: { kind: "since", hours: 24 } })).toBe(true);
   });
 
+  test("accepts only known palettes", () => {
+    expect(isChartSpec({ ...EMPTY_SPEC, palette: "ocean" })).toBe(true);
+    expect(isChartSpec({ ...EMPTY_SPEC, palette: "neon" })).toBe(false);
+  });
+
   test("keeps charts saved before the legend could move", () => {
     expect(isChartSpec({ ...EMPTY_SPEC, legend: undefined })).toBe(true);
     expect(isChartSpec({ ...EMPTY_SPEC, legend: "left", chart: "radar" })).toBe(true);

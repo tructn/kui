@@ -1,7 +1,7 @@
 // Turns aggregated rows into what a chart draws: one point per x group, one key per line,
 // bar or slice. Pure, so the reshaping is tested without rendering a chart.
 
-import { isCounting, measureLabel, type ChartSpec, type SortOrder } from "./spec";
+import { isCounting, measureLabel, xFields, isTimeAxis, type ChartSpec, type SortOrder } from "./spec";
 import type { ChartData, ChartRow, GroupKey, TimeBucket } from "./types";
 
 export interface PlotSeries {
@@ -40,7 +40,18 @@ export function groupLabel(key: GroupKey | null, bucket: TimeBucket | null): str
       return "(none)";
     case "other":
       return "Other";
+    case "combo":
+      return key.parts.map((part) => groupLabel(part, bucket)).join(COMBO_SEPARATOR);
   }
+}
+
+const COMBO_SEPARATOR = " · ";
+
+/** The name of an x group: several fields read as `VN · paid`, each part in its own field's precision. */
+export function xLabel(key: GroupKey | null, spec: ChartSpec): string {
+  const fields = xFields(spec);
+  if (key?.kind !== "combo") return groupLabel(key, fields[0]?.bucket ?? null);
+  return key.parts.map((part, i) => groupLabel(part, fields[i]?.bucket ?? null)).join(COMBO_SEPARATOR);
 }
 
 /** A period's start in UTC, like every time in the UI, to the precision the bucket has. */
@@ -59,7 +70,7 @@ export function periodLabel(ms: number, bucket: TimeBucket): string {
 }
 
 export function toPlot(data: ChartData, spec: ChartSpec): Plot {
-  const filled = spec.x?.bucket ? fillGaps(data.rows, spec) : data.rows;
+  const filled = isTimeAxis(spec) ? fillGaps(data.rows, spec) : data.rows;
   const rows = spec.sort ? sortRows(filled, spec.sort, spec) : filled;
   return spec.series ? bySeries(rows, spec) : byMeasure(rows, spec);
 }
@@ -75,13 +86,12 @@ interface GroupTotal {
  * "(none)" and "Other" stay last whichever way it goes.
  */
 function sortRows(rows: ChartRow[], order: SortOrder, spec: ChartSpec): ChartRow[] {
-  const bucket = spec.x?.bucket ?? null;
   const first = spec.measures[0]?.aggregate;
   const additive = first === undefined || first === "count" || first === "sum";
   const groups = new Map<string, GroupTotal>();
   for (const row of rows) {
     const id = identity(row.x);
-    const group = groups.get(id) ?? { key: row.x, label: groupLabel(row.x, bucket), total: 0 };
+    const group = groups.get(id) ?? { key: row.x, label: xLabel(row.x, spec), total: 0 };
     const value = row.values[0] ?? 0;
     // Series split a group's rows: their sum is the group's size for counts and sums, not for averages.
     group.total = additive ? group.total + value : Math.max(group.total, value);
@@ -119,7 +129,7 @@ export function plotTable(plot: Plot, groupHeader: string): PlotTable {
 function byMeasure(rows: ChartRow[], spec: ChartSpec): Plot {
   const series = spec.measures.map((m, i) => ({ key: `m${i}`, label: measureLabel(m), color: seriesColor(i) }));
   const points = rows.map((row) => {
-    const point: PlotPoint = { label: groupLabel(row.x, spec.x?.bucket ?? null) };
+    const point: PlotPoint = { label: xLabel(row.x, spec) };
     row.values.forEach((v, i) => (point[`m${i}`] = v));
     return point;
   });
@@ -138,7 +148,7 @@ function bySeries(rows: ChartRow[], spec: ChartSpec): Plot {
     const x = identity(row.x);
     let point = points.get(x);
     if (!point) {
-      point = { label: groupLabel(row.x, spec.x?.bucket ?? null) };
+      point = { label: xLabel(row.x, spec) };
       points.set(x, point);
       groups.push(row.x);
     }

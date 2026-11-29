@@ -44,23 +44,28 @@ import { plotTable, toPlot, type Plot } from "../plot";
 import { useChartData, useExportChart } from "../queries";
 import { suggestName } from "../saved";
 import {
+  chartConflict,
   chartType,
   COUNT_FIELD,
   dropField,
   isCounting,
+  isTimeAxis,
   LEGEND_POSITIONS,
   legendPosition,
+  PALETTES,
+  palette,
   measureLabel,
   missingPart,
-  shortPath,
   SORT_ORDERS,
   type ChartField,
   type ChartSpec,
   type ChartType,
   type LegendPosition,
+  type Palette,
   type RangeChoice,
   type Shelf,
   type SortOrder,
+  xHeader,
 } from "../spec";
 import { useDraft } from "../spec-store";
 import type { ChartData } from "../types";
@@ -110,6 +115,27 @@ const LEGEND_LABELS: Record<LegendPosition, string> = {
   right: "Right",
   hidden: "Hidden",
 };
+
+const PALETTE_LABELS: Record<Palette, string> = {
+  default: "Default",
+  vivid: "Vivid",
+  colorblind: "Colour-blind safe",
+  ocean: "Ocean",
+  sunset: "Sunset",
+  forest: "Forest",
+  mono: "Violet",
+};
+
+/** The first four series colours of a palette, drawn by the same CSS the chart uses. */
+function PaletteSwatch({ name }: { name: Palette }) {
+  return (
+    <span data-palette={name === "default" ? undefined : name} aria-hidden className="flex gap-0.5">
+      {[1, 2, 3, 4].map((n) => (
+        <span key={n} className="size-2.5 rounded-full" style={{ backgroundColor: `var(--chart-${n})` }} />
+      ))}
+    </span>
+  );
+}
 
 const SORT_LABELS: Record<SortOrder, string> = {
   "value-desc": "Largest first",
@@ -173,7 +199,7 @@ export function DataVizPage() {
     });
   }
 
-  const imageReady = view === "chart" && plot !== null && plot.points.length > 0 && chartType(spec) !== "number";
+  const imageReady = view === "chart" && plot !== null && plot.points.length > 0 && chartType(spec) !== "number" && chartConflict(spec) === null;
 
   async function exportAs(format: "csv" | "png") {
     if (!plot) return;
@@ -191,7 +217,7 @@ export function DataVizPage() {
 
   function pickTopic(topic: string) {
     // Fields differ between topics, so the shelves start over; the range and chart type stay.
-    update((s) => ({ ...s, topic, filter: null, x: null, series: null, measures: [] }));
+    update((s) => ({ ...s, topic, filter: null, x: null, xMore: undefined, series: null, measures: [] }));
   }
 
   return (
@@ -384,7 +410,7 @@ export function DataVizPage() {
                   </Select>
                 </div>
               )}
-              {spec.x && !spec.x.bucket && (
+              {spec.x && !isTimeAxis(spec) && (
                 <div className="flex items-center gap-2">
                   <Label htmlFor="dataviz-top" className="text-xs text-muted-foreground">Show top</Label>
                   <Select value={String(spec.top)} onValueChange={(v) => update((s) => ({ ...s, top: Number(v) }))}>
@@ -421,6 +447,26 @@ export function DataVizPage() {
                   </Select>
                 </div>
               )}
+              {chartType(spec) !== "number" && (
+                <div className="flex items-center gap-2">
+                  <Label htmlFor="dataviz-palette" className="text-xs text-muted-foreground">Colors</Label>
+                  <Select
+                    value={palette(spec)}
+                    onValueChange={(v) => update((s) => ({ ...s, palette: PALETTES.find((p) => p === v && p !== "default") }))}
+                  >
+                    <SelectTrigger id="dataviz-palette" size="sm" className="w-40">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PALETTES.map((p) => (
+                        <SelectItem key={p} value={p}>
+                          <PaletteSwatch name={p} /> {PALETTE_LABELS[p]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
             </div>
             <ChartArea
               spec={spec}
@@ -447,7 +493,7 @@ function asField(data: Record<string, unknown> | undefined): ChartField | null {
 
 /** The rows and header a CSV of the plot is written from. */
 function csvParts(plot: Plot, spec: ChartSpec) {
-  const table = plotTable(plot, spec.x ? shortPath(spec.x.path) : "All messages");
+  const table = plotTable(plot, xHeader(spec));
   return [table.columns, table.rows] as const;
 }
 
@@ -474,9 +520,10 @@ interface ChartAreaProps {
 
 function ChartArea({ spec, chart, plot, view, chartRef, onSelect, onCount }: ChartAreaProps) {
   const missing = missingPart(spec);
+  const conflict = chartConflict(spec);
   const table = useMemo(
-    () => (plot ? plotTable(plot, spec.x ? shortPath(spec.x.path) : "All messages") : null),
-    [plot, spec.x],
+    () => (plot ? plotTable(plot, xHeader(spec)) : null),
+    [plot, spec],
   );
 
   if (missing) {
@@ -503,11 +550,15 @@ function ChartArea({ spec, chart, plot, view, chartRef, onSelect, onCount }: Cha
   return (
     <div className="flex min-h-80 flex-1 flex-col gap-2">
       {chart.error && <ErrorState error={chart.error} onRetry={() => chart.refetch()} />}
-      <Card ref={chartRef} className="relative min-h-0 flex-1">
+      <Card ref={chartRef} data-palette={spec.palette} className="relative min-h-0 flex-1">
         <CardContent className="min-h-0 flex-1">
           {plot && table && plot.points.length > 0 ? (
             view === "table" ? (
               <DataTable table={table} />
+            ) : conflict ? (
+              <p role="status" className="mx-auto max-w-md py-16 text-center text-sm text-muted-foreground">
+                {conflict}
+              </p>
             ) : (
               <DataVizChart
                 plot={plot}

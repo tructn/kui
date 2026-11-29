@@ -2,7 +2,7 @@
 // settings.json, which may be from an older version or edited by hand, so every one is
 // checked before use.
 
-import { LEGEND_POSITIONS, measureLabel, SORT_ORDERS, shortPath, type ChartSpec, type DimensionSlot, type MeasureSlot, type RangeChoice } from "./spec";
+import { LEGEND_POSITIONS, MAX_X_FIELDS, measureLabel, PALETTES, SORT_ORDERS, shortPath, xFields, type ChartSpec, type DimensionSlot, type MeasureSlot, type RangeChoice } from "./spec";
 import type { Aggregate, TimeBucket } from "./types";
 
 export interface SavedChart {
@@ -26,7 +26,7 @@ export function cleanName(name: string): string | null {
 export function suggestName(spec: ChartSpec): string {
   const [first] = spec.measures;
   const what = first ? measureLabel(first) : "Chart";
-  const by = [spec.x, spec.series].filter((d): d is DimensionSlot => d !== null).map((d) => shortPath(d.path));
+  const by = [...xFields(spec), ...(spec.series ? [spec.series] : [])].map((d) => shortPath(d.path));
   return cleanName(by.length > 0 ? `${what} by ${by.join(" and ")}` : what) ?? "Chart";
 }
 
@@ -92,13 +92,15 @@ export function isChartSpec(v: unknown): v is ChartSpec {
     isRange(v.range) &&
     (v.filter === null || typeof v.filter === "string") &&
     (v.x === null || isDimension(v.x)) &&
+    (v.xMore === undefined || (Array.isArray(v.xMore) && v.xMore.length < MAX_X_FIELDS && v.xMore.every(isDimension))) &&
     (v.series === null || isDimension(v.series)) &&
     Array.isArray(v.measures) &&
     v.measures.every(isMeasure) &&
     (v.chart === null || oneOf(CHARTS, v.chart)) &&
     typeof v.top === "number" &&
     (v.legend === undefined || oneOf(LEGEND_POSITIONS, v.legend)) &&
-    (v.sort === undefined || oneOf(SORT_ORDERS, v.sort))
+    (v.sort === undefined || oneOf(SORT_ORDERS, v.sort)) &&
+    (v.palette === undefined || oneOf(PALETTES, v.palette))
   );
 }
 

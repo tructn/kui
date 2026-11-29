@@ -26,6 +26,7 @@ serde_json = { workspace = true }
 kui_mql = { workspace = true }
 kui_kafka = { workspace = true }
 kui_actions = { workspace = true }
+kui_dataviz = { workspace = true }
 # Used directly by the features; its build features are set in kui_kafka.
 rdkafka = { workspace = true }
 thiserror = { workspace = true }

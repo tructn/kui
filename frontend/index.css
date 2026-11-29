@@ -494,3 +494,22 @@
 .kui-color-picker .react-colorful__saturation { border-radius: 0.5rem 0.5rem 0 0; }
 .kui-color-picker .react-colorful__last-control { border-radius: 0 0 0.5rem 0.5rem; }
 .kui-color-picker .react-colorful__pointer { width: 1rem; height: 1rem; }
+
+/*
+ * Chart palettes, chosen per chart in Data viz and set as data-palette on the chart's card.
+ * Each redefines the eight --chart-N series colours; light keeps 3:1 on the background, dark lifts lightness.
+ * "colorblind" is the Okabe-Ito set, distinguishable under the common colour-vision deficiencies.
+ */
+[data-palette="colorblind"] { --chart-1: #0072b2; --chart-2: #d55e00; --chart-3: #009e73; --chart-4: #b8860b; --chart-5: #cc79a7; --chart-6: #3a9bd5; --chart-7: #e69f00; --chart-8: #555555; }
+.dark [data-palette="colorblind"] { --chart-1: #56b4e9; --chart-2: #e8793a; --chart-3: #2fc99b; --chart-4: #f0e442; --chart-5: #e49bc4; --chart-6: #7cc1ee; --chart-7: #f5b93a; --chart-8: #c8c8c8; }
+[data-palette="vivid"] { --chart-1: oklch(0.58 0.24 265); --chart-2: oklch(0.65 0.22 140); --chart-3: oklch(0.6 0.26 25); --chart-4: oklch(0.7 0.17 85); --chart-5: oklch(0.55 0.27 305); --chart-6: oklch(0.62 0.2 200); --chart-7: oklch(0.6 0.25 350); --chart-8: oklch(0.62 0.22 50); }
+.dark [data-palette="vivid"] { --chart-1: oklch(0.78 0.216 265); --chart-2: oklch(0.85 0.198 140); --chart-3: oklch(0.8 0.234 25); --chart-4: oklch(0.86 0.153 85); --chart-5: oklch(0.75 0.243 305); --chart-6: oklch(0.82 0.18 200); --chart-7: oklch(0.8 0.225 350); --chart-8: oklch(0.82 0.198 50); }
+[data-palette="ocean"] { --chart-1: oklch(0.5 0.15 255); --chart-2: oklch(0.68 0.12 205); --chart-3: oklch(0.4 0.1 265); --chart-4: oklch(0.6 0.11 175); --chart-5: oklch(0.55 0.13 230); --chart-6: oklch(0.62 0.09 150); --chart-7: oklch(0.45 0.12 285); --chart-8: oklch(0.58 0.1 215); }
+.dark [data-palette="ocean"] { --chart-1: oklch(0.7 0.135 255); --chart-2: oklch(0.86 0.108 205); --chart-3: oklch(0.6 0.09 265); --chart-4: oklch(0.8 0.099 175); --chart-5: oklch(0.75 0.117 230); --chart-6: oklch(0.82 0.081 150); --chart-7: oklch(0.65 0.108 285); --chart-8: oklch(0.78 0.09 215); }
+[data-palette="sunset"] { --chart-1: oklch(0.58 0.2 25); --chart-2: oklch(0.68 0.16 60); --chart-3: oklch(0.5 0.18 350); --chart-4: oklch(0.62 0.17 40); --chart-5: oklch(0.45 0.14 320); --chart-6: oklch(0.66 0.14 85); --chart-7: oklch(0.55 0.2 5); --chart-8: oklch(0.5 0.12 300); }
+.dark [data-palette="sunset"] { --chart-1: oklch(0.78 0.18 25); --chart-2: oklch(0.86 0.144 60); --chart-3: oklch(0.7 0.162 350); --chart-4: oklch(0.82 0.153 40); --chart-5: oklch(0.65 0.126 320); --chart-6: oklch(0.86 0.126 85); --chart-7: oklch(0.75 0.18 5); --chart-8: oklch(0.7 0.108 300); }
+[data-palette="forest"] { --chart-1: oklch(0.5 0.12 150); --chart-2: oklch(0.62 0.13 120); --chart-3: oklch(0.45 0.08 175); --chart-4: oklch(0.65 0.12 95); --chart-5: oklch(0.4 0.09 140); --chart-6: oklch(0.58 0.1 60); --chart-7: oklch(0.55 0.1 195); --chart-8: oklch(0.5 0.08 40); }
+.dark [data-palette="forest"] { --chart-1: oklch(0.7 0.108 150); --chart-2: oklch(0.82 0.117 120); --chart-3: oklch(0.65 0.072 175); --chart-4: oklch(0.85 0.108 95); --chart-5: oklch(0.6 0.081 140); --chart-6: oklch(0.78 0.09 60); --chart-7: oklch(0.75 0.09 195); --chart-8: oklch(0.7 0.072 40); }
+[data-palette="mono"] { --chart-1: oklch(0.42 0.17 290); --chart-2: oklch(0.62 0.17 290); --chart-3: oklch(0.5 0.17 290); --chart-4: oklch(0.68 0.14 290); --chart-5: oklch(0.36 0.15 290); --chart-6: oklch(0.58 0.16 290); --chart-7: oklch(0.46 0.16 290); --chart-8: oklch(0.64 0.14 290); }
+.dark [data-palette="mono"] { --chart-1: oklch(0.62 0.153 290); --chart-2: oklch(0.82 0.153 290); --chart-3: oklch(0.7 0.153 290); --chart-4: oklch(0.86 0.126 290); --chart-5: oklch(0.56 0.135 290); --chart-6: oklch(0.78 0.144 290); --chart-7: oklch(0.66 0.144 290); --chart-8: oklch(0.84 0.126 290); }
+

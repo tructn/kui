@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { drillFilter } from "./drill";
 import { EMPTY_SPEC, type ChartSpec } from "./spec";
+import type { GroupKey } from "./types";
 
 const spec: ChartSpec = {
   ...EMPTY_SPEC,
@@ -62,5 +63,20 @@ describe("drillFilter", () => {
   test("without an x axis or a group there is nothing to drill into", () => {
     expect(drillFilter({ ...spec, x: null }, { kind: "text", text: "paid" })).toBeNull();
     expect(drillFilter(spec, null)).toBeNull();
+  });
+});
+
+describe("drillFilter on several x fields", () => {
+  const two: ChartSpec = { ...spec, xMore: [{ path: "value.country", kind: "text", bucket: null }] };
+  const combo = (...parts: GroupKey[]): GroupKey => ({ kind: "combo", parts });
+
+  test("each part becomes a condition", () => {
+    const group = combo({ kind: "text", text: "paid" }, { kind: "missing" });
+    expect(drillFilter(two, group)).toBe("value.status = 'paid' AND value.country IS NULL");
+  });
+
+  test("a part that stands for many values can't be drilled", () => {
+    expect(drillFilter(two, combo({ kind: "text", text: "paid" }, { kind: "other" }))).toBeNull();
+    expect(drillFilter(two, { kind: "other" })).toBeNull();
   });
 });

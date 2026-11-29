@@ -2191,6 +2191,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "kui_dataviz"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "kui_mql",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "kui_desktop"
 version = "0.3.0-beta.2"
 dependencies = [
@@ -2199,6 +2209,7 @@ dependencies = [
  "fake",
  "keyring",
  "kui_actions",
+ "kui_dataviz",
  "kui_kafka",
  "kui_mql",
  "rdkafka",

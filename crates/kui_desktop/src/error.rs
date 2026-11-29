@@ -26,6 +26,12 @@ impl From<kui_kafka::Error> for Error {
     }
 }
 
+impl From<kui_dataviz::SpecError> for Error {
+    fn from(e: kui_dataviz::SpecError) -> Self {
+        Error::Msg(e.to_string())
+    }
+}
+
 impl From<kui_actions::Error> for Error {
     fn from(e: kui_actions::Error) -> Self {
         match e {

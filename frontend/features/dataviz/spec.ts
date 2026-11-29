@@ -41,6 +41,8 @@ export interface ChartSpec {
   /** MQL filter; null = every message. */
   filter: string | null;
   x: DimensionSlot | null;
+  /** Further x fields: each group is a combination of values. Absent in charts saved before they existed. */
+  xMore?: DimensionSlot[];
   series: DimensionSlot | null;
   measures: MeasureSlot[];
   /** null: picked from the shelves (`chartType`). */
@@ -50,14 +52,22 @@ export interface ChartSpec {
   legend?: LegendPosition;
   /** Absent: as read, largest group first for categories and in time order for periods. */
   sort?: SortOrder;
+  /** Absent: the default palette. */
+  palette?: Palette;
 }
 
 export const SORT_ORDERS = ["value-desc", "value-asc", "label-asc", "label-desc"] as const;
 export type SortOrder = (typeof SORT_ORDERS)[number];
 
+/** Chart colour sets; "default" is the app's own `--chart-N` colours. Each is defined in `index.css`. */
+export const PALETTES = ["default", "vivid", "colorblind", "ocean", "sunset", "forest", "mono"] as const;
+export type Palette = (typeof PALETTES)[number];
+
 export type Shelf = "x" | "y" | "series";
 
 export const MAX_MEASURES = 4;
+/** Mirrors `MAX_X_AXES` in the `kui_dataviz` crate. */
+export const MAX_X_FIELDS = 3;
 /** Mirrors `MAX_CHART_MESSAGES` in the Rust service. */
 export const MAX_MESSAGES = 500_000;
 
@@ -77,8 +87,13 @@ export const EMPTY_SPEC: ChartSpec = {
 /** The spec after `field` is dropped on `shelf`. */
 export function dropField(spec: ChartSpec, shelf: Shelf, field: ChartField): ChartSpec {
   switch (shelf) {
-    case "x":
-      return { ...spec, x: dimension(field) };
+    case "x": {
+      const slot = dimension(field);
+      if (!spec.x) return { ...spec, x: slot };
+      const placed = xFields(spec);
+      if (placed.length >= MAX_X_FIELDS || placed.some((d) => d.path === slot.path)) return spec;
+      return { ...spec, xMore: [...(spec.xMore ?? []), slot] };
+    }
     case "series":
       return { ...spec, series: dimension(field) };
     case "y": {
@@ -90,6 +105,28 @@ export function dropField(spec: ChartSpec, shelf: Shelf, field: ChartField): Cha
       return { ...spec, measures: [...kept, measure] };
     }
   }
+}
+
+/** Every field on the x axis, in order; empty when there is none. */
+export function xFields(spec: ChartSpec): DimensionSlot[] {
+  return spec.x ? [spec.x, ...(spec.xMore ?? [])] : [];
+}
+
+/** The first column of the table view: the x field names, or "All messages" when nothing is grouped. */
+export function xHeader(spec: ChartSpec): string {
+  const names = xFields(spec).map((d) => shortPath(d.path));
+  return names.length > 0 ? names.join(" · ") : "All messages";
+}
+
+/** The spec with the x fields replaced; the first becomes the main one. */
+export function withXFields(spec: ChartSpec, fields: DimensionSlot[]): ChartSpec {
+  const [x = null, ...more] = fields;
+  return { ...spec, x, xMore: more.length > 0 ? more : undefined };
+}
+
+/** Whether the x axis is one field cut into periods: the only axis drawn in time order. */
+export function isTimeAxis(spec: ChartSpec): boolean {
+  return xFields(spec).length === 1 && spec.x?.bucket != null;
 }
 
 function dimension(field: ChartField): DimensionSlot {
@@ -115,6 +152,10 @@ export function legendPosition(spec: ChartSpec): LegendPosition {
   return spec.legend ?? "bottom";
 }
 
+export function palette(spec: ChartSpec): Palette {
+  return spec.palette ?? "default";
+}
+
 /** Chart types that show one slice per x group, so they can't also split into series. */
 function isSliceChart(chart: ChartType): boolean {
   return chart === "pie" || chart === "radial";
@@ -123,8 +164,18 @@ function isSliceChart(chart: ChartType): boolean {
 /** The chart drawn when none was picked: a line over time, bars for categories. */
 export function chartType(spec: ChartSpec): ChartType | "number" {
   if (!spec.x) return spec.series ? "bar" : "number";
-  if (spec.chart) return isSliceChart(spec.chart) && spec.series ? "bar" : spec.chart;
-  return spec.x.bucket ? "line" : "bar";
+  if (spec.chart) return spec.chart;
+  return isTimeAxis(spec) ? "line" : "bar";
+}
+
+/** Why the picked chart can't show this spec, or null when it can. */
+export function chartConflict(spec: ChartSpec): string | null {
+  const chart = chartType(spec);
+  if (chart === "number" || !isSliceChart(chart)) return null;
+  const name = chart === "pie" ? "A pie chart" : "A radial chart";
+  if (spec.series) return `${name} shows one slice per x value, so it can't also split by a series. Remove the series field or pick another chart type.`;
+  if (xFields(spec).length > 1) return `${name} shows one slice per x value, so it can't use several x fields. Keep one x field or pick another chart type.`;
+  return null;
 }
 
 /** Why the spec can't be charted yet, or null when it can. */
@@ -143,7 +194,7 @@ export function toRequest(spec: ChartSpec, now: number): ChartRequest | null {
     partition: null,
     ...range,
     query: spec.filter?.trim() || null,
-    x: spec.x && { field: spec.x.path, bucket: spec.x.bucket },
+    x: xFields(spec).map((d) => ({ field: d.path, bucket: d.bucket })),
     series: spec.series && { field: spec.series.path, bucket: spec.series.bucket },
     measures: spec.measures.map((m) => ({ field: m.path, aggregate: m.aggregate })),
     top: spec.top,

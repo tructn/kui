@@ -171,3 +171,13 @@ describe("periods", () => {
     expect(groupLabel({ kind: "other" }, null)).toBe("Other");
   });
 });
+
+describe("several x fields", () => {
+  test("a group is named by every part, each in its own precision", () => {
+    const spec: ChartSpec = { ...byDay, xMore: [{ path: "value.status", kind: "text", bucket: null }] };
+    const key: GroupKey = { kind: "combo", parts: [day("2026-10-01"), text("paid")] };
+    const plot = toPlot(data([{ x: key, series: null, values: [3] }]), spec);
+    expect(plot.points[0]?.label).toBe("2026-10-01 · paid");
+    expect(plot.groups).toEqual([key]);
+  });
+});

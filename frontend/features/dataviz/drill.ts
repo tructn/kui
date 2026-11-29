@@ -2,7 +2,7 @@
 // click drills in: the group becomes a condition the chart is read again with.
 
 import { nextPeriod } from "./plot";
-import type { ChartSpec } from "./spec";
+import { xFields, type ChartSpec } from "./spec";
 import type { GroupKey, TimeBucket } from "./types";
 
 /** The group names Rust keeps are cut at this many characters, so longer ones can't be matched back. */
@@ -13,9 +13,13 @@ const MAX_KEY_CHARS = 200;
  * apart in a filter ("Other" is many values) or the chart has no x axis.
  */
 export function drillFilter(spec: ChartSpec, group: GroupKey | null): string | null {
-  if (!spec.x || !group) return null;
-  const condition = groupCondition(spec.x.path, spec.x.bucket, group);
-  if (!condition) return null;
+  const fields = xFields(spec);
+  if (fields.length === 0 || !group) return null;
+  const parts = group.kind === "combo" ? group.parts : [group];
+  if (parts.length !== fields.length) return null;
+  const conditions = parts.map((part, i) => groupCondition(fields[i].path, fields[i].bucket, part));
+  if (conditions.some((c) => c === null)) return null;
+  const condition = conditions.join(" AND ");
   const current = spec.filter?.trim();
   if (!current) return condition;
   if (current.includes(condition)) return current;
@@ -32,6 +36,7 @@ function groupCondition(path: string, bucket: TimeBucket | null, group: GroupKey
     case "time":
       return bucket ? `${path} >= ${quote(dateText(group.ms, bucket))} AND ${path} < ${quote(dateText(nextPeriod(group.ms, bucket), bucket))}` : null;
     case "other":
+    case "combo":
       return null;
   }
 }

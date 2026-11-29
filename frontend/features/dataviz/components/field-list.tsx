@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import type { ListedField } from "../fields";
 import { COUNT_FIELD, shortPath, type ChartField, type FieldKind, type Shelf } from "../spec";
 
-export const SHELF_LABEL: Record<Shelf, string> = { x: "X axis", y: "Y axis", series: "Color" };
+export const SHELF_LABEL: Record<Shelf, string> = { x: "X axis", y: "Y axis", series: "Split by" };
 
 const KIND_ICON: Record<FieldKind, IconComponent> = {
   number: icons.numberField,

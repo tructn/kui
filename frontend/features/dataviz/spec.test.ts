@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
   aggregatesFor,
+  chartConflict,
   chartType,
   COUNT_FIELD,
   dropField,
@@ -9,9 +10,14 @@ import {
   legendPosition,
   MAX_MEASURES,
   MAX_MESSAGES,
+  isTimeAxis,
+  MAX_X_FIELDS,
   measureLabel,
   missingPart,
   toRequest,
+  withXFields,
+  xFields,
+  xHeader,
   type ChartSpec,
 } from "./spec";
 
@@ -55,10 +61,18 @@ describe("chart type", () => {
     expect(chartType({ ...dropField(spec, "x", status), chart: "area" })).toBe("area");
   });
 
-  test("a pie can't show series, so it falls back to bars", () => {
+  test("a pie or radial can't show series, and says why instead of drawing bars", () => {
     const s = { ...dropField(dropField(spec, "x", status), "series", status), chart: "pie" as const };
-    expect(chartType(s)).toBe("bar");
-    expect(chartType({ ...s, chart: "radial" })).toBe("bar");
+    expect(chartType(s)).toBe("pie");
+    expect(chartConflict(s)).toContain("series");
+    expect(chartConflict({ ...s, chart: "radial" })).toContain("series");
+    expect(chartConflict({ ...s, chart: "bar" })).toBeNull();
+  });
+
+  test("a pie can't show several x fields", () => {
+    const s = { ...dropField(dropField(spec, "x", status), "x", at), chart: "pie" as const };
+    expect(chartConflict(s)).toContain("x fields");
+    expect(chartConflict(dropField(spec, "x", status))).toBeNull();
   });
 
   test("a radar keeps its series, one polygon each", () => {
@@ -89,7 +103,7 @@ describe("requests", () => {
       value: null,
       limit: 10_000,
       query: "value.status = 'paid'",
-      x: { field: "value.occurredAt", bucket: "day" },
+      x: [{ field: "value.occurredAt", bucket: "day" }],
       series: null,
       measures: [{ field: "value.total", aggregate: "sum" }],
       top: 10,
@@ -126,5 +140,32 @@ describe("labels and aggregates", () => {
     );
     expect(aggregatesFor({ path: "value.status", aggregate: "count" }, "text")).toEqual(["count", "distinct"]);
     expect(aggregatesFor({ path: null, aggregate: "count" }, undefined)).toEqual(["count"]);
+  });
+});
+
+describe("several x fields", () => {
+  const country = { path: "value.country", kind: "text" } as const;
+
+  test("later drops add fields, without repeats and up to the limit", () => {
+    let s = dropField(dropField(spec, "x", status), "x", country);
+    expect(xFields(s).map((d) => d.path)).toEqual(["value.status", "value.country"]);
+    expect(dropField(s, "x", country)).toBe(s);
+    s = dropField(dropField(s, "x", at), "x", total);
+    expect(xFields(s)).toHaveLength(MAX_X_FIELDS);
+  });
+
+  test("they are sent in order and chart as bars even when the first is a time", () => {
+    const s = dropField(dropField(spec, "x", at), "x", status);
+    expect(toRequest(dropField(s, "y", COUNT_FIELD), 0)?.x.map((d) => d.field)).toEqual(["value.occurredAt", "value.status"]);
+    expect(isTimeAxis(s)).toBe(false);
+    expect(chartType(s)).toBe("bar");
+  });
+
+  test("removing the first promotes the next", () => {
+    const s = dropField(dropField(spec, "x", status), "x", country);
+    const next = withXFields(s, xFields(s).slice(1));
+    expect(next.x?.path).toBe("value.country");
+    expect(next.xMore).toBeUndefined();
+    expect(xHeader(s)).toBe("status · country");
   });
 });

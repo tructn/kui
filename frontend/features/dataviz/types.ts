@@ -24,7 +24,7 @@ export interface ChartRequest {
   /** Most messages to read, before the filter. */
   limit: number;
   query: string | null;
-  x: Dimension | null;
+  x: Dimension[];
   series: Dimension | null;
   measures: Measure[];
   top: number;
@@ -35,7 +35,9 @@ export type GroupKey =
   /** Start of a time period, epoch millis. */
   | { kind: "time"; ms: number }
   | { kind: "missing" }
-  | { kind: "other" };
+  | { kind: "other" }
+  /** One part per x field, in the order they were given. */
+  | { kind: "combo"; parts: GroupKey[] };
 
 export interface ChartRow {
   x: GroupKey | null;
