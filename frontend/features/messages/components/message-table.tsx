@@ -4,6 +4,7 @@ import { CopyButton } from "@/components/copy-button";
 import { PartitionLabel } from "@/components/partition-head";
 import { SortableTableHead } from "@/components/sortable-table-head";
 import { TableFrame } from "@/components/table-frame";
+import { RowIconButton } from "@/components/row-icon-button";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableStateRow } from "@/components/ui/table";
@@ -147,9 +148,7 @@ export function MessageTable({
               </TableHead>
             )}
             <TableHead pinnable={false} className="w-10 px-1 text-center">
-              <Button
-                variant="ghost"
-                size="icon-xs"
+              <RowIconButton
                 disabled={items.length === 0 || expanding}
                 aria-label={anyExpanded ? "Collapse all rows" : "Expand all rows"}
                 title={anyExpanded ? "Collapse all rows" : "Expand all rows"}
@@ -160,7 +159,7 @@ export function MessageTable({
                 ) : (
                   <icons.expandAll />
                 )}
-              </Button>
+              </RowIconButton>
             </TableHead>
             {selectable && (
               <TableHead pinnable={false} className="w-10 px-0">
@@ -223,9 +222,7 @@ export function MessageTable({
                 </TableCell>
               )}
               <TableCell className="px-1 text-center">
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
+                <RowIconButton
                   // Rows are reached with the arrow keys; Right / Left do the same as this button.
                   tabIndex={-1}
                   aria-expanded={open}
@@ -236,9 +233,9 @@ export function MessageTable({
                   }}
                 >
                   <icons.chevronRight
-                    className={cn("size-(--text-code) transition-transform", open && "rotate-90")}
+                    className={cn("transition-transform", open && "rotate-90")}
                   />
-                </Button>
+                </RowIconButton>
               </TableCell>
               {selectable && (
                 // Keep checkbox clicks from opening the message.

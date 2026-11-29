@@ -1,3 +1,4 @@
+import { RowIconButton } from "@/components/row-icon-button";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -28,7 +29,7 @@ interface SendToActionButtonProps {
 // Grey like the other row icons; red only on the hovered row (`group/row` is the message table's row)
 // or while its menu is open.
 const TRIGGER_BUTTON = cn(
-  "text-muted-foreground [&_svg]:size-(--text-code) hover:bg-red-500/15 hover:text-red-700 dark:hover:text-red-400",
+  "text-muted-foreground hover:bg-red-500/15 hover:text-red-700 dark:hover:text-red-400",
   "group-hover/row:text-red-600 dark:group-hover/row:text-red-500",
   "data-[state=open]:bg-red-500/15 data-[state=open]:text-red-600 dark:data-[state=open]:text-red-500",
 );
@@ -43,16 +44,14 @@ export function SendToActionButton({ clusterId, actions, message, variant = "row
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         {variant === "row" ? (
-          <Button
-            variant="ghost"
-            size="icon-xs"
+          <RowIconButton
             className={TRIGGER_BUTTON}
             aria-busy={send.isPending}
             aria-label={`Trigger a lambda with partition ${partition}, offset ${offset}`}
             title="Trigger a lambda with this message"
           >
             {icon}
-          </Button>
+          </RowIconButton>
         ) : (
           <Button variant="outline" size="sm" aria-busy={send.isPending}>
             {icon} Trigger lambda

@@ -6,6 +6,7 @@ import { SortableTableHead } from "@/components/sortable-table-head";
 import { TableFrame } from "@/components/table-frame";
 import { emptyText, ErrorState } from "@/components/query-states";
 import { Badge } from "@/components/ui/badge";
+import { RowIconButton } from "@/components/row-icon-button";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
@@ -231,14 +232,12 @@ export function TopicsPage() {
                         clusterId={clusterId}
                         topic={t.name}
                         trigger={
-                          <Button
-                            variant="ghost"
-                            size="icon-xs"
+                          <RowIconButton
                             aria-label={`Delete ${t.name}`}
                             className="text-muted-foreground hover:text-destructive"
                           >
                             <icons.delete />
-                          </Button>
+                          </RowIconButton>
                         }
                       />
                     )}

@@ -277,6 +277,11 @@
   html {
     @apply font-sans;
     }
+  /* Tailwind v4's preflight leaves buttons on the default arrow cursor. */
+  button:not(:disabled, [aria-disabled="true"]),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+    }
   .font-mono, .cm-scroller {
     font-variant-ligatures: var(--app-code-ligatures);
     }
