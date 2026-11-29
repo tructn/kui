@@ -58,3 +58,15 @@ export const useUpdates = create<UpdateState>()(
     },
   ),
 );
+
+declare global {
+  interface Window {
+    /** Lets e2e specs offer an update without a signed release. Only in e2e builds (VITE_E2E=1). */
+    __KUI_OFFER_UPDATE__?: (update: AvailableUpdate) => void;
+  }
+}
+
+// Vite inlines the flag, so release builds drop this.
+if (import.meta.env.VITE_E2E) {
+  window.__KUI_OFFER_UPDATE__ = (available) => useUpdates.setState({ available, dialogOpen: true });
+}

@@ -1,9 +1,9 @@
 import { Channel } from "@tauri-apps/api/core";
-import { Download01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { Markdown } from "@/components/markdown";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
+import { icons } from "@/lib/icons";
 import { callCommand } from "@/lib/invoke";
 import { formatBytes } from "@/lib/format";
 
@@ -66,8 +67,12 @@ export function UpdateDialog() {
         </DialogHeader>
 
         {available.notes && (
-          <div className="max-h-72 overflow-y-auto rounded-md border bg-muted/40 p-3 text-xs whitespace-pre-wrap">
-            {available.notes}
+          <div
+            aria-label="Release notes"
+            role="region"
+            className="max-h-72 overflow-y-auto rounded-md border bg-muted/40 p-3"
+          >
+            <Markdown source={available.notes} className="text-xs" />
           </div>
         )}
 
@@ -84,7 +89,7 @@ export function UpdateDialog() {
             Later
           </Button>
           <Button disabled={busy} onClick={start}>
-            {busy ? <Spinner /> : <HugeiconsIcon icon={Download01Icon} />}
+            {busy ? <Spinner /> : <HugeiconsIcon icon={icons.download} />}
             {install.step === "failed" ? "Try again" : "Install and restart"}
           </Button>
         </DialogFooter>
@@ -121,7 +126,8 @@ export function useAutomaticUpdateCheck() {
   const includeReleaseCandidates = useUpdates((s) => s.includeReleaseCandidates);
 
   useEffect(() => {
-    if (!checkAutomatically) return;
+    // E2E builds offer updates by hand; a startup check finishing later would clear the offered one.
+    if (!checkAutomatically || import.meta.env.VITE_E2E) return;
     let offered: string | null = null;
     const run = () =>
       useUpdates
