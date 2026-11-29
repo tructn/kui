@@ -58,9 +58,18 @@ impl LaunchPlan {
 }
 
 /// `host:port/function`: no scheme, which the runtime clients add themselves.
+/// The runtime clients only speak plain HTTP and the function hands every
+/// event's result to this address, so it must be the Test Tool on this machine.
 pub fn runtime_api(target: &LambdaTarget) -> Result<String> {
     let url = Url::parse(target.endpoint.trim()).map_err(|_| Error::msg("The action's endpoint isn't a URL"))?;
     let host = url.host_str().ok_or_else(|| Error::msg("The action's endpoint has no host"))?;
+    let loopback = host.eq_ignore_ascii_case("localhost")
+        || host.trim_matches(['[', ']']).parse::<std::net::IpAddr>().is_ok_and(|ip| ip.is_loopback());
+    if url.scheme() != "http" || !loopback {
+        return Err(Error::msg(
+            "A linked function runs against the Lambda Test Tool on this machine. Use an http://localhost endpoint",
+        ));
+    }
     let port = url.port_or_known_default().unwrap_or(80);
     Ok(format!("{host}:{port}/{}", target.function_name))
 }
@@ -177,6 +186,17 @@ mod tests {
         assert_eq!(runtime_api(&target()).unwrap(), "localhost:5050/OrderProcessor");
         let default_port = LambdaTarget { endpoint: "http://127.0.0.1".into(), ..target() };
         assert_eq!(runtime_api(&default_port).unwrap(), "127.0.0.1:80/OrderProcessor");
+        let ipv6 = LambdaTarget { endpoint: "http://[::1]:5050".into(), ..target() };
+        assert_eq!(runtime_api(&ipv6).unwrap(), "[::1]:5050/OrderProcessor");
+    }
+
+    #[test]
+    fn only_points_the_runtime_api_at_this_machine_over_http() {
+        for endpoint in ["http://10.0.0.5:5050", "http://attacker.example", "https://localhost:5050", "http://0.0.0.0"]
+        {
+            let remote = LambdaTarget { endpoint: endpoint.into(), ..target() };
+            assert!(runtime_api(&remote).is_err(), "{endpoint}");
+        }
     }
 
     #[test]
