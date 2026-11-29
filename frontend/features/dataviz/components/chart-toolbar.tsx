@@ -5,6 +5,7 @@ import { icons } from "@/lib/icons";
 import { CHART_TYPES, LEGEND_LABELS, PALETTE_LABELS, SORT_LABELS, TOPS, VIEWS, type View } from "../options";
 import {
   chartType,
+  DEFAULT_PALETTE,
   isTimeAxis,
   LEGEND_POSITIONS,
   legendPosition,
@@ -110,7 +111,7 @@ export function ChartToolbar({ spec, onChange, view, onViewChange }: ChartToolba
           label="Colors"
           width="w-40"
           value={palette(spec)}
-          onChange={(v) => onChange((s) => ({ ...s, palette: PALETTES.find((p) => p === v && p !== "default") }))}
+          onChange={(v) => onChange((s) => ({ ...s, palette: PALETTES.find((p) => p === v && p !== DEFAULT_PALETTE) }))}
         >
           {PALETTES.map((p) => (
             <SelectItem key={p} value={p}>

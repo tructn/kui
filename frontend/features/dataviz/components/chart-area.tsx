@@ -11,7 +11,7 @@ import { pickLoadingPhrase } from "../loading-phrases";
 import type { View } from "../options";
 import { plotTable, type Plot } from "../plot";
 import type { useChartData } from "../queries";
-import { chartConflict, chartType, legendPosition, missingPart, xHeader, type ChartSpec } from "../spec";
+import { chartConflict, chartType, legendPosition, missingPart, palette, xHeader, type ChartSpec } from "../spec";
 import { DataTable } from "./data-table";
 import { DataVizChart } from "./dataviz-chart";
 import { ScanSummary } from "./scan-summary";
@@ -56,7 +56,7 @@ export function ChartArea({ spec, chart, plot, view, chartRef, onSelect, onCount
   return (
     <div className="flex min-h-80 flex-1 flex-col gap-2">
       {chart.error && <ErrorState error={chart.error} onRetry={() => chart.refetch()} />}
-      <Card ref={chartRef} data-palette={spec.palette} className="relative min-h-0 flex-1">
+      <Card ref={chartRef} data-palette={palette(spec)} className="relative min-h-0 flex-1">
         <CardContent className="min-h-0 flex-1">
           {plot && table && plot.points.length > 0 ? (
             view === "table" ? (

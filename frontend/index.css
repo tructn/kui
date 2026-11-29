@@ -499,7 +499,11 @@
  * Chart palettes, chosen per chart in Data viz and set as data-palette on the chart's card.
  * Each redefines the eight --chart-N series colours; light keeps 3:1 on the background, dark lifts lightness.
  * "colorblind" is the Okabe-Ito set, distinguishable under the common colour-vision deficiencies.
+ * "recharts" keeps the hues of the Recharts example colours (#8884d8, #82ca9d, #ffc658, #ff7300, #0088fe, #00c49f,
+ * pink, sky) with lightness stepped into range, ordered so neighbouring series stay apart under colour-blindness.
  */
+[data-palette="recharts"] { --chart-1: #6861ba; --chart-2: #50a373; --chart-3: #0368c4; --chart-4: #0a9f81; --chart-5: #cd5c05; --chart-6: #1da1ba; --chart-7: #bd8901; --chart-8: #db467d; }
+.dark [data-palette="recharts"] { --chart-1: #7a74cf; --chart-2: #4da170; --chart-3: #027fed; --chart-4: #01a081; --chart-5: #d55f00; --chart-6: #1ca1b9; --chart-7: #be8901; --chart-8: #de4980; }
 [data-palette="colorblind"] { --chart-1: #0072b2; --chart-2: #d55e00; --chart-3: #009e73; --chart-4: #b8860b; --chart-5: #cc79a7; --chart-6: #3a9bd5; --chart-7: #e69f00; --chart-8: #555555; }
 .dark [data-palette="colorblind"] { --chart-1: #56b4e9; --chart-2: #e8793a; --chart-3: #2fc99b; --chart-4: #f0e442; --chart-5: #e49bc4; --chart-6: #7cc1ee; --chart-7: #f5b93a; --chart-8: #c8c8c8; }
 [data-palette="vivid"] { --chart-1: oklch(0.58 0.24 265); --chart-2: oklch(0.65 0.22 140); --chart-3: oklch(0.6 0.26 25); --chart-4: oklch(0.7 0.17 85); --chart-5: oklch(0.55 0.27 305); --chart-6: oklch(0.62 0.2 200); --chart-7: oklch(0.6 0.25 350); --chart-8: oklch(0.62 0.22 50); }

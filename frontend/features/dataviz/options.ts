@@ -44,7 +44,8 @@ export const LEGEND_LABELS: Record<LegendPosition, string> = {
 };
 
 export const PALETTE_LABELS: Record<Palette, string> = {
-  default: "Default",
+  recharts: "Recharts",
+  app: "KUI",
   vivid: "Vivid",
   colorblind: "Colour-blind safe",
   ocean: "Ocean",

@@ -45,6 +45,7 @@ describe("reading saved charts back", () => {
 
   test("accepts only known palettes", () => {
     expect(isChartSpec({ ...EMPTY_SPEC, palette: "ocean" })).toBe(true);
+    expect(isChartSpec({ ...EMPTY_SPEC, palette: "app" })).toBe(true);
     expect(isChartSpec({ ...EMPTY_SPEC, palette: "neon" })).toBe(false);
   });
 

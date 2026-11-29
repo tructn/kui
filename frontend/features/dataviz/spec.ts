@@ -58,9 +58,10 @@ export interface ChartSpec {
 export const SORT_ORDERS = ["value-desc", "value-asc", "label-asc", "label-desc"] as const;
 export type SortOrder = (typeof SORT_ORDERS)[number];
 
-/** Chart colour sets; "default" is the app's own `--chart-N` colours. Each is defined in `index.css`. */
-export const PALETTES = ["default", "vivid", "colorblind", "ocean", "sunset", "forest", "mono"] as const;
+/** Chart colour sets, each defined in `index.css`; "app" is the app's own `--chart-N` colours used outside Data viz. */
+export const PALETTES = ["recharts", "app", "vivid", "colorblind", "ocean", "sunset", "forest", "mono"] as const;
 export type Palette = (typeof PALETTES)[number];
+export const DEFAULT_PALETTE: Palette = "recharts";
 
 export type Shelf = "x" | "y";
 
@@ -149,7 +150,7 @@ export function legendPosition(spec: ChartSpec): LegendPosition {
 }
 
 export function palette(spec: ChartSpec): Palette {
-  return spec.palette ?? "default";
+  return spec.palette ?? DEFAULT_PALETTE;
 }
 
 /** Chart types that show one slice per x group. */
