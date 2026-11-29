@@ -14,7 +14,7 @@ export const UI_FONTS = {
   inter: { label: "Inter", stack: "'Inter Variable', ui-sans-serif, system-ui, sans-serif" },
   "mona-sans": { label: "Mona Sans", stack: "'Mona Sans Variable', ui-sans-serif, system-ui, sans-serif" },
   "be-vietnam-pro": { label: "Be Vietnam Pro", stack: "'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif" },
-  "patrick-hand": { label: "Sketch (Patrick Hand)", stack: "'Patrick Hand', 'Comic Sans MS', ui-sans-serif, cursive" },
+  "shantell-sans": { label: "Sketch (Shantell Sans)", stack: "'Shantell Sans Variable', 'Comic Sans MS', ui-sans-serif, cursive" },
   system: { label: "System", stack: "ui-sans-serif, system-ui, -apple-system, sans-serif" },
 } as const;
 
