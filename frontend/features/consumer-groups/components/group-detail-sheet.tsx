@@ -1,38 +1,18 @@
 import { useRef } from "react";
 import { toast } from "sonner";
 
-import { useNavigation } from "@/app/stores/navigation-store";
-import { emptyText, ErrorState } from "@/components/query-states";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ErrorState } from "@/components/query-states";
 import { ResizableSheetContent } from "@/components/resizable-sheet-content";
-import { SortableTableHead } from "@/components/sortable-table-head";
 import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TableFrame } from "@/components/table-frame";
-import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
-import { useColumnResize } from "@/hooks/use-column-resize";
-import { usePagination } from "@/hooks/use-pagination";
-import { useSort, type SortColumns } from "@/hooks/use-sort";
 import { formatNumber } from "@/lib/format";
-import { icons } from "@/lib/icons";
 
 import { useConsumerGroup, useDeleteConsumerGroup } from "../queries";
-import type { GroupDetail, GroupMember } from "../types";
+import type { GroupDetail } from "../types";
+import { DeleteGroupButton } from "./delete-group-button";
 import { GroupStateBadge } from "./group-state-badge";
-import { ProgressLegend } from "./progress-bar";
-import { ProgressSection } from "./progress-section";
+import { GroupTopicsSection } from "./group-topics-section";
+import { MembersTable } from "./members-table";
 
 interface GroupDetailSheetProps {
   clusterId: string;
@@ -40,13 +20,6 @@ interface GroupDetailSheetProps {
   group: string | null;
   onClose: () => void;
 }
-
-const MEMBER_COLUMNS: SortColumns<GroupMember, "clientId" | "host" | "assignment"> = {
-  clientId: (m) => m.clientId,
-  host: (m) => m.host,
-  // By how many partitions the member holds.
-  assignment: (m) => Object.values(m.assignment).reduce((n, partitions) => n + partitions.length, 0),
-};
 
 export function GroupDetailSheet({ clusterId, group, onClose }: GroupDetailSheetProps) {
   const detail = useConsumerGroup(clusterId, group);
@@ -86,8 +59,6 @@ export function GroupDetailSheet({ clusterId, group, onClose }: GroupDetailSheet
   );
 }
 
-const NO_MEMBERS: GroupMember[] = [];
-
 /** The sheet's contents; sections render empty until `detail` loads. */
 function GroupDetailBody({
   clusterId,
@@ -104,11 +75,7 @@ function GroupDetailBody({
   onDeleted: () => void;
 }) {
   const deleteGroup = useDeleteConsumerGroup(clusterId);
-  const navigate = useNavigation((s) => s.navigate);
-  const topics = detail?.topics ?? [];
-  const memberSort = useSort("group-members", detail?.members ?? NO_MEMBERS, MEMBER_COLUMNS);
-  const members = usePagination(memberSort.rows, memberSort.key);
-  const memberResize = useColumnResize("group-members", 3, [clusterId, name]);
+
   function handleDelete() {
     deleteGroup.mutate(name, {
       onSuccess: () => {
@@ -138,100 +105,13 @@ function GroupDetailBody({
           )}
         </div>
         <div className="flex-1" />
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            {/* Kafka only allows deleting groups without active members. */}
-            <Button variant="destructive" size="sm" disabled={!detail || detail.members.length > 0}>
-              <icons.delete /> Delete group
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Delete {name}?</AlertDialogTitle>
-              <AlertDialogDescription>
-                Its committed offsets are removed permanently. Consumers rejoining will start from their
-                auto.offset.reset position.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction variant="destructive" onClick={handleDelete}>
-                Delete
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <DeleteGroupButton name={name} disabled={!detail || detail.members.length > 0} onConfirm={handleDelete} />
       </div>
 
-      <section className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-medium">Topics{detail && ` (${topics.length})`}</h3>
-          <ProgressLegend />
-        </div>
-        {topics.length === 0 && (
-          <p className="text-sm text-muted-foreground">{emptyText(status, "No committed offsets.")}</p>
-        )}
-        {topics.map((t) => (
-          <ProgressSection
-            key={t.topic}
-            pinScope={[clusterId, name, t.topic]}
-            title={t.topic}
-            progress={t}
-            offsets={detail?.offsets.filter((o) => o.topic === t.topic) ?? []}
-            defaultOpen={topics.length === 1}
-            extra={
-              <>
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label={`Open ${t.topic}`}
-                  onClick={() => navigate({ page: "topic", topic: t.topic })}
-                >
-                  <icons.open />
-                </Button>
-              </>
-            }
-          />
-        ))}
-      </section>
+      <GroupTopicsSection clusterId={clusterId} group={name} detail={detail} status={status} />
       <section className="flex flex-col gap-2">
         <h3 className="text-sm font-medium">Members{detail && ` (${detail.members.length})`}</h3>
-        {memberSort.rows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{emptyText(status, "No active members.")}</p>
-        ) : (
-          <TableFrame pager={members} fill={false}>
-            <Table resize={memberResize}>
-              <TableHeader>
-                <TableRow>
-                  <SortableTableHead column="clientId" sort={memberSort.sort} onSort={memberSort.toggle}>
-                    Client ID
-                  </SortableTableHead>
-                  <SortableTableHead column="host" sort={memberSort.sort} onSort={memberSort.toggle}>
-                    Host
-                  </SortableTableHead>
-                  <SortableTableHead column="assignment" sort={memberSort.sort} onSort={memberSort.toggle}>
-                    Assignment
-                  </SortableTableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {members.items.map((m) => (
-                  <TableRow key={m.id}>
-                    <TableCell className="font-mono text-code">{m.clientId}</TableCell>
-                    <TableCell className="font-mono text-code">{m.host}</TableCell>
-                    <TableCell className="flex flex-wrap gap-1">
-                      {Object.entries(m.assignment).map(([topic, partitions]) => (
-                        <Badge key={topic} variant="outline" className="font-mono">
-                          {topic} [{partitions.join(", ")}]
-                        </Badge>
-                      ))}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableFrame>
-        )}
+        <MembersTable clusterId={clusterId} group={name} members={detail?.members} status={status} />
       </section>
     </>
   );

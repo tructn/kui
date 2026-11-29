@@ -38,6 +38,7 @@ pub fn run() {
             )?;
             app.manage(AppState::new(store));
             app.manage(settings::SettingsStore::load(config_dir.join("settings.json"))?);
+            kui_actions::function::install_journal(config_dir.join("function-processes.json"));
             app.manage(actions::ActionsState::new(
                 actions::store::ActionStore::load(config_dir.join("actions.json"))?,
                 actions::projects::ProjectStore::load(config_dir.join("function-projects.json"))?,
@@ -102,6 +103,8 @@ pub fn run() {
             actions::commands::start_function,
             actions::commands::stop_function,
             actions::commands::function_output,
+            actions::commands::list_stray_functions,
+            actions::commands::stop_stray_function,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

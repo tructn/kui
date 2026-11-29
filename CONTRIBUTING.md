@@ -56,7 +56,8 @@ $env:OPENSSL_LIBS = "libssl_static:libcrypto_static"; $env:OPENSSL_STATIC = "1"
 
 ## Code standards
 
-See [docs/CODE_STANDARDS.md](docs/CODE_STANDARDS.md).
+See [docs/CODE_STANDARDS.md](docs/CODE_STANDARDS.md). For how Data Viz charts are built from message data and
+drawn, see [docs/DATAVIZ.md](docs/DATAVIZ.md).
 
 ## Workflow
 

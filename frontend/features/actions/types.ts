@@ -123,6 +123,13 @@ export interface FunctionOutput {
   lines: OutputLine[];
 }
 
+export interface StrayFunction {
+  pid: number;
+  runtime: string;
+  name: string;
+  runningFor: string;
+}
+
 export type EndpointCheck =
   | { kind: "ready" }
   | { kind: "notRunning"; message: string }

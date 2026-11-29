@@ -235,3 +235,6 @@ export function measureLabel(measure: MeasureSlot): string {
   if (measure.path === null) return "Messages";
   return `${aggregateLabel(measure.aggregate)} of ${shortPath(measure.path)}`;
 }
+
+/** Applies a change to the chart being edited, so every control edits the same draft. */
+export type UpdateSpec = (change: (spec: ChartSpec) => ChartSpec) => void;

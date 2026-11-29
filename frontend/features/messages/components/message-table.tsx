@@ -1,23 +1,25 @@
-import { Fragment, memo, useState, useTransition, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, type KeyboardEvent, type ReactNode } from "react";
 
-import { CopyButton } from "@/components/copy-button";
 import { PartitionLabel } from "@/components/partition-head";
 import { SortableTableHead } from "@/components/sortable-table-head";
 import { TableFrame } from "@/components/table-frame";
 import { RowIconButton } from "@/components/row-icon-button";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableStateRow } from "@/components/ui/table";
 import { useColumnResize } from "@/hooks/use-column-resize";
 import { usePagination, type Pager } from "@/hooks/use-pagination";
 import { useRowNavigation } from "@/hooks/use-row-navigation";
 import { useSort, type SortColumns } from "@/hooks/use-sort";
-import { formatBytes, formatTimestamp, previewLine } from "@/lib/format";
+import { formatTimestamp, previewLine } from "@/lib/format";
 import { icons } from "@/lib/icons";
+import { rowStripe } from "@/lib/row-stripe";
 import { cn } from "@/lib/utils";
 
-import type { KafkaMessage, MessageRef, Payload } from "../types";
-import { encodingLabel, PayloadBody, PayloadViewTabs, TruncationNotice, usePayloadView } from "./payload-view-tabs";
+import { countChecked, messageKey, setChecked } from "../message-selection";
+import type { KafkaMessage, MessageRef } from "../types";
+import { useRowExpansion } from "../use-row-expansion";
+import { MessagePreviewRow } from "./message-preview-row";
+import { NullValue } from "./null-value";
 
 interface MessageTableProps {
   messages: KafkaMessage[];
@@ -37,8 +39,6 @@ interface MessageTableProps {
   /** Names the topic, so its pinned columns are its own (see `useColumnResize`). */
   pinScope: readonly string[];
 }
-
-export const messageKey = (m: MessageRef) => `${m.partition}/${m.offset}`;
 
 type Column = "partition" | "offset" | "timestamp" | "key" | "value";
 
@@ -76,50 +76,15 @@ export function MessageTable({
   const resize = useColumnResize(
     `messages${rowAction ? "-action" : ""}-expand${selectable ? "-select" : ""}`,
     columnCount,
-    pinScope,
+    pinScope
   );
-  const pageChecked = selectable ? items.filter((m) => checked.has(messageKey(m))).length : 0;
+  const pageChecked = selectable ? countChecked(checked, items) : 0;
   const allChecked = items.length > 0 && pageChecked === items.length;
+  const toggle = (on: boolean, page: readonly KafkaMessage[]) => {
+    if (checked) onCheckedChange?.(setChecked(checked, page, on));
+  };
 
-  function toggle(on: boolean, page: readonly KafkaMessage[]) {
-    const next = new Map(checked);
-    for (const m of page) {
-      if (on) next.set(messageKey(m), { partition: m.partition, offset: m.offset });
-      else next.delete(messageKey(m));
-    }
-    onCheckedChange?.(next);
-  }
-
-  // Expanded rows by `messageKey`, so they stay open across sorting and paging back.
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
-  const [expanding, startExpanding] = useTransition();
-  const anyExpanded = items.some((m) => expanded.has(messageKey(m)));
-
-  function setRowExpanded(key: string, open: boolean) {
-    setExpanded((current) => {
-      if (current.has(key) === open) return current;
-      const next = new Set(current);
-      if (open) next.add(key);
-      else next.delete(key);
-      return next;
-    });
-  }
-
-  /**
-   * Collapses every row on this page if any is open, otherwise expands them all.
-   * A transition, since a full page of previews is a big render: the UI stays responsive and
-   * shows the busy overlay meanwhile.
-   */
-  function toggleAllExpanded() {
-    startExpanding(() => setExpanded((current) => {
-      const next = new Set(current);
-      for (const m of items) {
-        if (anyExpanded) next.delete(messageKey(m));
-        else next.add(messageKey(m));
-      }
-      return next;
-    }));
-  }
+  const rows = useRowExpansion(items, messageKey);
 
   const head = (column: Column, label: ReactNode, className: string, align?: "right") => (
     <SortableTableHead
@@ -134,7 +99,7 @@ export function MessageTable({
     </SortableTableHead>
   );
   return (
-    <TableFrame pager={pager} busy={loading || expanding}>
+    <TableFrame pager={pager} busy={loading || rows.pending}>
       <Table
         resize={resize}
         className="table-fixed"
@@ -149,16 +114,12 @@ export function MessageTable({
             )}
             <TableHead pinnable={false} className="w-10 px-1 text-center">
               <RowIconButton
-                disabled={items.length === 0 || expanding}
-                aria-label={anyExpanded ? "Collapse all rows" : "Expand all rows"}
-                title={anyExpanded ? "Collapse all rows" : "Expand all rows"}
-                onClick={toggleAllExpanded}
+                disabled={items.length === 0 || rows.pending}
+                aria-label={rows.anyExpanded ? "Collapse all rows" : "Expand all rows"}
+                title={rows.anyExpanded ? "Collapse all rows" : "Expand all rows"}
+                onClick={rows.toggleAll}
               >
-                {anyExpanded ? (
-                  <icons.collapseAll />
-                ) : (
-                  <icons.expandAll />
-                )}
+                {rows.anyExpanded ? <icons.collapseAll /> : <icons.expandAll />}
               </RowIconButton>
             </TableHead>
             {selectable && (
@@ -184,78 +145,75 @@ export function MessageTable({
             const key = messageKey(m);
             const row = rowProps(i, () => onSelect(m));
             const isChecked = checked?.has(key) ?? false;
-            const open = expanded.has(key);
+            const open = rows.isOpen(key);
             // Preview rows sit between messages, so `even:` striping would drift; stripe by index instead.
-            // (Both classes carry `even:` so they replace the row's own `even:` stripe.)
-            const stripe =
-              i % 2 === 1
-                ? "[--row-tint:var(--color-row-stripe)] even:[--row-tint:var(--color-row-stripe)]"
-                : "even:[--row-tint:transparent]";
+            const stripe = rowStripe(i % 2 === 1);
             return (
-            <Fragment key={key}>
-            <TableRow
-              {...row}
-              onKeyDown={(event: KeyboardEvent<HTMLTableRowElement>) => {
-                if (event.target === event.currentTarget && (event.key === "ArrowRight" || event.key === "ArrowLeft")) {
-                  event.preventDefault();
-                  setRowExpanded(key, event.key === "ArrowRight");
-                } else row.onKeyDown(event);
-              }}
-              data-state={isChecked ? "selected" : undefined}
-              className={cn(
-                "group/row",
-                row.className,
-                stripe,
-                open && "border-b-0",
-                animate && "animate-in duration-500 fade-in",
-              )}
-            >
-              {rowAction && (
-                // Events from a portalled menu still bubble here through React: clicks shouldn't
-                // open the message, nor arrow keys move between or expand rows.
-                <TableCell
-                  className="px-1 text-center"
-                  onClick={(e) => e.stopPropagation()}
-                  onKeyDown={(e) => e.stopPropagation()}
-                >
-                  {rowAction(m)}
-                </TableCell>
-              )}
-              <TableCell className="px-1 text-center">
-                <RowIconButton
-                  // Rows are reached with the arrow keys; Right / Left do the same as this button.
-                  tabIndex={-1}
-                  aria-expanded={open}
-                  aria-label={open ? "Collapse message" : "Expand message"}
-                  onClick={(event) => {
-                    event.stopPropagation(); // don't also open the side panel
-                    setRowExpanded(key, !open);
+              <Fragment key={key}>
+                <TableRow
+                  {...row}
+                  onKeyDown={(event: KeyboardEvent<HTMLTableRowElement>) => {
+                    if (
+                      event.target === event.currentTarget &&
+                      (event.key === "ArrowRight" || event.key === "ArrowLeft")
+                    ) {
+                      event.preventDefault();
+                      rows.setOpen(key, event.key === "ArrowRight");
+                    } else row.onKeyDown(event);
                   }}
+                  data-state={isChecked ? "selected" : undefined}
+                  className={cn(
+                    "group/row",
+                    row.className,
+                    stripe,
+                    open && "border-b-0",
+                    animate && "animate-in duration-500 fade-in"
+                  )}
                 >
-                  <icons.chevronRight
-                    className={cn("transition-transform", open && "rotate-90")}
-                  />
-                </RowIconButton>
-              </TableCell>
-              {selectable && (
-                // Keep checkbox clicks from opening the message.
-                <TableCell className="px-0" onClick={(e) => e.stopPropagation()}>
-                  <Checkbox
-                    className="mx-auto"
-                    aria-label={`Select partition ${m.partition}, offset ${m.offset}`}
-                    checked={isChecked}
-                    onCheckedChange={(on) => toggle(on === true, [m])}
-                  />
-                </TableCell>
-              )}
-              <TableCell className="text-right tabular-nums">{m.partition}</TableCell>
-              <TableCell className="text-right tabular-nums">{m.offset}</TableCell>
-              <TableCell className="text-muted-foreground tabular-nums">{formatTimestamp(m.timestamp)}</TableCell>
-              <TableCell className="truncate">{m.key ? previewLine(m.key.text) : <Null />}</TableCell>
-              <TableCell className="truncate">{m.value ? previewLine(m.value.text) : <Null />}</TableCell>
-            </TableRow>
-            {open && <MessagePreview message={m} colSpan={columnCount} />}
-            </Fragment>
+                  {rowAction && (
+                    // Events from a portalled menu still bubble here through React: clicks shouldn't
+                    // open the message, nor arrow keys move between or expand rows.
+                    <TableCell
+                      className="px-1 text-center"
+                      onClick={(e) => e.stopPropagation()}
+                      onKeyDown={(e) => e.stopPropagation()}
+                    >
+                      {rowAction(m)}
+                    </TableCell>
+                  )}
+                  <TableCell className="px-1 text-center">
+                    <RowIconButton
+                      // Rows are reached with the arrow keys; Right / Left do the same as this button.
+                      tabIndex={-1}
+                      aria-expanded={open}
+                      aria-label={open ? "Collapse message" : "Expand message"}
+                      onClick={(event) => {
+                        event.stopPropagation(); // don't also open the side panel
+                        rows.setOpen(key, !open);
+                      }}
+                    >
+                      <icons.chevronRight className={cn("transition-transform", open && "rotate-90")} />
+                    </RowIconButton>
+                  </TableCell>
+                  {selectable && (
+                    // Keep checkbox clicks from opening the message.
+                    <TableCell className="px-0" onClick={(e) => e.stopPropagation()}>
+                      <Checkbox
+                        className="mx-auto"
+                        aria-label={`Select partition ${m.partition}, offset ${m.offset}`}
+                        checked={isChecked}
+                        onCheckedChange={(on) => toggle(on === true, [m])}
+                      />
+                    </TableCell>
+                  )}
+                  <TableCell className="text-right tabular-nums">{m.partition}</TableCell>
+                  <TableCell className="text-right tabular-nums">{m.offset}</TableCell>
+                  <TableCell className="text-muted-foreground tabular-nums">{formatTimestamp(m.timestamp)}</TableCell>
+                  <TableCell className="truncate">{m.key ? previewLine(m.key.text) : <NullValue />}</TableCell>
+                  <TableCell className="truncate">{m.value ? previewLine(m.value.text) : <NullValue />}</TableCell>
+                </TableRow>
+                {open && <MessagePreviewRow message={m} colSpan={columnCount} />}
+              </Fragment>
             );
           })}
           {messages.length === 0 && (
@@ -267,82 +225,4 @@ export function MessageTable({
       </Table>
     </TableFrame>
   );
-}
-
-/**
- * The row under an expanded message: key, headers and value, for a quick look
- * without opening the side panel. The key is shown as plain text; the value
- * switches between JSON and Base64 and copies like it does there. Pinned to the visible width of the table frame,
- * like `TableStateRow`, so it doesn't scroll away sideways.
- */
-// Memoized: expanding one row re-renders the table, but not the previews already open.
-const MessagePreview = memo(function MessagePreview({ message, colSpan }: { message: KafkaMessage; colSpan: number }) {
-  return (
-    // data-preview opts out of the row enter animation (see index.css).
-    <tr data-slot="table-row" data-preview="" className="border-b bg-muted/40">
-      <td colSpan={colSpan} className="p-0">
-        {/* content-visibility skips layout and paint for previews scrolled out of view. */}
-        <dl className="sticky left-0 grid [contain-intrinsic-size:auto_10rem] [content-visibility:auto] w-[100cqw] grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-2 pt-1 pr-3 pb-3 pl-10">
-          <dt className="text-muted-foreground">Key</dt>
-          <dd className="break-all whitespace-pre-wrap">{message.key?.text ?? <Null />}</dd>
-          <dt className="text-muted-foreground">Headers</dt>
-          <dd className="flex flex-wrap gap-x-3 gap-y-0.5">
-            {message.headers.length === 0 && <span className="text-muted-foreground italic">none</span>}
-            {message.headers.map((h, i) => (
-              <span key={i} className="break-all">
-                <span className="text-muted-foreground">{h.key}=</span>
-                {h.value ?? <Null />}
-              </span>
-            ))}
-          </dd>
-          <PreviewValue payload={message.value} />
-        </dl>
-      </td>
-    </tr>
-  );
-});
-
-/** The value in the preview: its Tree / JSON / Base64 switch, encoding, size and a copy button, then the text. */
-function PreviewValue({ payload }: { payload: Payload | null }) {
-  const { views, shown, setView, text } = usePayloadView(payload);
-  return (
-    <>
-      <dt className="pt-1 text-muted-foreground">Value</dt>
-      <dd className="flex min-w-0 flex-col gap-1">
-        {payload == null || text == null ? (
-          <span className="pt-1">
-            <Null />
-          </span>
-        ) : (
-          <>
-            <div className="flex items-center gap-2 font-sans text-muted-foreground">
-              <PayloadViewTabs views={views} value={shown} onChange={setView} compact label="Show value as" />
-              <span>
-                {encodingLabel(payload)} · {formatBytes(payload.size)}
-              </span>
-              {payload.truncated ? (
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  disabled
-                  aria-label="Copy value (unavailable: payload is truncated)"
-                  title="Truncated payload: copy would give a partial value"
-                >
-                  <icons.copy />
-                </Button>
-              ) : (
-                <CopyButton value={text} label="Copy value" />
-              )}
-            </div>
-            <TruncationNotice payload={payload} />
-            <PayloadBody view={shown} text={text} className="max-h-[70vh] min-h-48 rounded-md border bg-background" />
-          </>
-        )}
-      </dd>
-    </>
-  );
-}
-
-function Null() {
-  return <span className="text-muted-foreground italic">null</span>;
 }

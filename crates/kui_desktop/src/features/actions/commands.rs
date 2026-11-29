@@ -1,7 +1,7 @@
 use tauri::{State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
-use kui_actions::function;
+use kui_actions::function::{self, stray::StrayFunction};
 use kui_actions::model::{
     Action, EndpointCheck, ExecutionDetail, ExecutionSummary, FunctionOutput, FunctionProject, LambdaRuntime,
     PickedFolder, ProjectView, RunStatus, SetupResult,
@@ -209,4 +209,16 @@ pub fn stop_function(actions: State<'_, ActionsState>, action_id: String) -> boo
 #[tauri::command]
 pub fn function_output(actions: State<'_, ActionsState>, action_id: String) -> FunctionOutput {
     service::function::output(&actions, &action_id)
+}
+
+/// Function processes still running that this KUI didn't start.
+#[tauri::command]
+pub async fn list_stray_functions() -> Result<Vec<StrayFunction>> {
+    run_blocking(|| Ok(function::stray::list())).await
+}
+
+/// Ends one of `list_stray_functions`, named by the user.
+#[tauri::command]
+pub async fn stop_stray_function(pid: u32) -> Result<()> {
+    run_blocking(move || Ok(function::stray::stop(pid)?)).await
 }

@@ -10,7 +10,8 @@ import { cn } from "@/lib/utils";
 import { messagesApi } from "../api";
 import type { FieldCatalog } from "../query/catalog";
 import type { QueryProblem } from "../types";
-import { flattenQuery, QueryEditor } from "./query-editor";
+import { flattenQuery } from "../query/flatten-query";
+import { QueryEditor } from "./query-editor";
 
 interface QueryBarProps {
   /** The filter in effect; null = none. */

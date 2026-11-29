@@ -2,10 +2,10 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { useClusters, WelcomeScreen } from "@/features/clusters";
 import { TopicSearch } from "@/features/topics";
 
-import { AppSidebar } from "./app-sidebar";
+import { AppSidebar } from "./sidebar/app-sidebar";
 import { useNavigation } from "./stores/navigation-store";
 import { Router } from "./router";
-import { SettingsDialog } from "./settings-dialog";
+import { SettingsDialog } from "./settings/settings-dialog";
 import { UpdateDialog, useAutomaticUpdateCheck } from "./update-dialog";
 
 /** Sidebar + main area. Shows the welcome screen until a cluster is selected. */

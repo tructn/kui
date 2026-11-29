@@ -12,6 +12,7 @@ import type {
   ProjectView,
   RunStatus,
   SetupResult,
+  StrayFunction,
 } from "./types";
 
 export const actionsApi = {
@@ -49,4 +50,7 @@ export const actionsApi = {
   startFunction: (actionId: string) => callCommand<FunctionOutput>("start_function", { actionId }),
   stopFunction: (actionId: string) => callCommand<boolean>("stop_function", { actionId }),
   functionOutput: (actionId: string) => callCommand<FunctionOutput>("function_output", { actionId }),
+  /** Function processes still running that KUI didn't start, such as ones an earlier KUI left behind. */
+  strayFunctions: () => callCommand<StrayFunction[]>("list_stray_functions"),
+  stopStrayFunction: (pid: number) => callCommand<void>("stop_stray_function", { pid }),
 };

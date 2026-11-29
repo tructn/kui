@@ -43,6 +43,11 @@ export function defaultGroupId(name: string): string {
   return GROUP_PREFIX + (slug || "action");
 }
 
+/** The draft renamed, with its consumer group following the new name. */
+export function withName(draft: Action, name: string): Action {
+  return { ...draft, name, source: { ...draft.source, groupId: defaultGroupId(name) } };
+}
+
 export type DraftField = "name" | "topic" | "groupId" | "endpoint" | "functionName" | "timeoutSecs" | "concurrency";
 
 /** What's missing or wrong, by field. Empty when the draft can be saved. */

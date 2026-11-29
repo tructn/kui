@@ -7,6 +7,7 @@ import {
   isActive,
   isEndpoint,
   newDraft,
+  withName,
 } from "./draft";
 import type { Action } from "./types";
 
@@ -72,4 +73,14 @@ test("formatDuration", () => {
   expect(formatDuration(1234)).toBe("1.23 s");
   expect(formatDuration(12_345)).toBe("12.3 s");
   expect(formatDuration(125_000)).toBe("2m 5s");
+});
+
+describe("withName", () => {
+  test("renames the draft and points its consumer group at the new name", () => {
+    const draft = newDraft("c1");
+    const renamed = withName(draft, "Order Mailer");
+    expect(renamed.name).toBe("Order Mailer");
+    expect(renamed.source.groupId).toBe(defaultGroupId("Order Mailer"));
+    expect(draft.name).not.toBe("Order Mailer");
+  });
 });

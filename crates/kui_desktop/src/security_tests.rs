@@ -217,6 +217,7 @@ const READ_ONLY_COMMANDS: &[&str] = &[
     "check_lambda_endpoint",
     "function_project",
     "function_output",
+    "list_stray_functions",
 ];
 
 #[test]
@@ -353,9 +354,10 @@ fn security_ui_truncated_payloads_cannot_be_copied_and_say_so() {
     // The UI guards for truncated payloads have no component tests; this fails if they are removed.
     let dir = repo().join("frontend/features/messages/components");
     let read = |name: &str| fs::read_to_string(dir.join(name)).unwrap();
-    let (sheet, table, tabs) = (read("message-sheet.tsx"), read("message-table.tsx"), read("payload-view-tabs.tsx"));
+    let (sheet, table, tabs) =
+        (read("message-sheet.tsx"), read("message-preview-row.tsx"), read("payload-view-tabs.tsx"));
     assert!(sheet.contains("disabled={payload.truncated}"), "detail sheet Copy must be disabled for a cut payload");
-    assert!(table.contains("payload.truncated ?") && table.contains("disabled"), "row preview copy must be guarded");
+    assert!(table.contains("payload.truncated") && table.contains("disabled"), "row preview copy must be guarded");
     for view in [&sheet, &table] {
         assert!(view.contains("<TruncationNotice payload={payload}"), "a cut payload must show the notice");
     }

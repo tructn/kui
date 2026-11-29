@@ -8,22 +8,25 @@ mod console;
 mod detect;
 mod dotnet;
 mod host;
+mod journal;
 mod jsonc;
 mod launch;
 mod lines;
 mod process;
 mod setup;
+pub mod stray;
 
 use std::path::Path;
 
 pub use console::MAX_LINES;
 pub use detect::{detect, suggest_name};
 pub use host::Host;
+pub use journal::install as install_journal;
 pub use launch::{LaunchPlan, Step, needs_handler, plan, runtime_api};
 pub use process::FunctionRun;
 pub use setup::set_up;
 
-use crate::model::{Action, Executor, FunctionProject, LambdaRuntime, LambdaTarget, Launch, ProjectView};
+use crate::model::{Action, Executor, FunctionProject, LambdaRuntime, LambdaTarget, Language, Launch, ProjectView};
 use crate::{Error, Result};
 
 pub const MAX_HANDLER: usize = 256;
@@ -76,7 +79,23 @@ pub fn start(project: &FunctionProject, target: &LambdaTarget, host: &Host) -> R
     if !project.dir.is_dir() {
         return Err(Error::msg("The function's folder is gone. Choose it again"));
     }
+    if let Some(pid) = stray_dotnet_function(project) {
+        return Err(Error::msg(format!(
+            "A .NET function from this project is already running outside KUI (process {pid}), probably left by an earlier session. \
+             It would take the events meant for this one. End it with `kill {pid}`, then start again"
+        )));
+    }
     FunctionRun::start(plan(project, target, host)?, host.search_path(std::env::var_os("PATH")))
+}
+
+/// A Test Tool function of this project that KUI didn't start and still polls for events.
+fn stray_dotnet_function(project: &FunctionProject) -> Option<u32> {
+    if project.language != Language::Dotnet {
+        return None;
+    }
+    let dotnet = dotnet::read(&project.dir).ok().filter(|d| !d.executable)?;
+    let marker = process::regex_literal(&format!("exec --depsfile ./{}.deps.json", dotnet.assembly));
+    process::unmanaged_matching(&marker).into_iter().next()
 }
 
 fn read_small(path: &Path) -> Result<String> {

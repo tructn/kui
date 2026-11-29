@@ -1,6 +1,7 @@
 import { keepPreviousData, queryOptions, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { clusterKeys } from "@/features/clusters";
+import { retryWithDelays } from "@/lib/retry";
 
 import { actionsApi } from "./api";
 import { isActive } from "./draft";
@@ -20,6 +21,7 @@ export const actionKeys = {
   // Machine-local, like run logs: not part of the cluster scope.
   project: (actionId: string) => ["actions", actionId, "project"] as const,
   functionOutput: (actionId: string) => ["actions", actionId, "function"] as const,
+  strays: ["actions", "strays"] as const,
 };
 
 /** One message, picked in the message table, on its way to an Action's target. */
@@ -220,6 +222,25 @@ function functionOutputOptions(actionId: string) {
   });
 }
 
+const STRAY_INTERVAL = 10_000;
+
+/** Function processes left running outside KUI; they keep taking events and memory until stopped. */
+export function useStrayFunctions() {
+  return useQuery({
+    queryKey: actionKeys.strays,
+    queryFn: actionsApi.strayFunctions,
+    refetchInterval: STRAY_INTERVAL,
+  });
+}
+
+export function useStopStrayFunction() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: actionsApi.stopStrayFunction,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: actionKeys.strays }),
+  });
+}
+
 export function useFunctionOutput(actionId: string) {
   return useQuery(functionOutputOptions(actionId));
 }
@@ -247,16 +268,8 @@ export function useStopFunction(actionId: string) {
 /** Gaps between tries at the target: a function that just launched needs a moment before its runtime API answers. */
 const TARGET_RETRY_DELAYS_MS = [500, 1000, 1500, 2000, 3000, 3000];
 
-async function joinGroupWhenReady(actionId: string) {
-  for (const delay of TARGET_RETRY_DELAYS_MS) {
-    try {
-      return await actionsApi.start(actionId);
-    } catch {
-      await new Promise((resolve) => setTimeout(resolve, delay));
-    }
-  }
-  return actionsApi.start(actionId);
-}
+const joinGroupWhenReady = (actionId: string) =>
+  retryWithDelays(() => actionsApi.start(actionId), TARGET_RETRY_DELAYS_MS);
 
 /**
  * Brings the Action fully up: launches the function, then joins the consumer group so messages reach it.

@@ -1,19 +1,8 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { MOD_KEY } from "@/components/shortcut-hint";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,14 +11,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useShortcut } from "@/hooks/use-shortcut";
 import { icons } from "@/lib/icons";
 
-import { cleanName, isEdited, MAX_NAME_LENGTH, suggestName, uniqueName, type SavedChart } from "../saved";
+import { isEdited, suggestName, uniqueName, type SavedChart } from "../saved";
 import { useSavedCharts } from "../saved-store";
 import { missingPart, type ChartSpec } from "../spec";
+import { DiscardChangesDialog } from "./discard-changes-dialog";
+import { NameDialog, type Naming } from "./name-dialog";
 
 interface ChartMenuProps {
   clusterId: string;
@@ -41,8 +30,6 @@ interface ChartMenuProps {
   onSaved: (id: string | null) => void;
 }
 
-type Naming = { mode: "create" | "rename"; initial: string };
-
 /** Opens, creates, saves, renames and deletes the cluster's saved charts. */
 export function ChartMenu({ clusterId, spec, savedId, onOpen, onNew, onSaved }: ChartMenuProps) {
   const all = useSavedCharts((s) => s.charts);
@@ -50,7 +37,7 @@ export function ChartMenu({ clusterId, spec, savedId, onOpen, onNew, onSaved }: 
   const remove = useSavedCharts((s) => s.remove);
   const saved = useMemo(
     () => all.filter((i) => i.clusterId === clusterId).sort((a, b) => a.name.localeCompare(b.name)),
-    [all, clusterId],
+    [all, clusterId]
   );
   const current = saved.find((i) => i.id === savedId);
   const edited = isEdited(spec, current);
@@ -76,7 +63,13 @@ export function ChartMenu({ clusterId, spec, savedId, onOpen, onNew, onSaved }: 
     if (naming?.mode === "rename" && current) {
       put({ ...current, name: uniqueName(name, namesExcept(current.id)) });
     } else {
-      const chart = { id: crypto.randomUUID(), name: uniqueName(name, namesExcept(null)), clusterId, spec, updatedAt: Date.now() };
+      const chart = {
+        id: crypto.randomUUID(),
+        name: uniqueName(name, namesExcept(null)),
+        clusterId,
+        spec,
+        updatedAt: Date.now(),
+      };
       put(chart);
       onSaved(chart.id);
       toast.success(`Saved “${chart.name}”`);
@@ -109,7 +102,12 @@ export function ChartMenu({ clusterId, spec, savedId, onOpen, onNew, onSaved }: 
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" className="max-w-72" aria-label={`Chart: ${current?.name ?? "new, not saved"}${edited ? ", edited" : ""}`}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="max-w-72"
+            aria-label={`Chart: ${current?.name ?? "new, not saved"}${edited ? ", edited" : ""}`}
+          >
             <icons.dataViz />
             <span className="truncate">{current?.name ?? "New chart"}</span>
             {edited && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-primary" title="Edited" />}
@@ -149,7 +147,9 @@ export function ChartMenu({ clusterId, spec, savedId, onOpen, onNew, onSaved }: 
               </DropdownMenuItem>
               <DropdownMenuItem
                 disabled={missingPart(spec) !== null}
-                onSelect={() => setNaming({ mode: "create", initial: uniqueName(`${current.name} copy`, namesExcept(null)) })}
+                onSelect={() =>
+                  setNaming({ mode: "create", initial: uniqueName(`${current.name} copy`, namesExcept(null)) })
+                }
               >
                 <icons.copy /> Save as new…
               </DropdownMenuItem>
@@ -166,79 +166,15 @@ export function ChartMenu({ clusterId, spec, savedId, onOpen, onNew, onSaved }: 
 
       <NameDialog naming={naming} onCancel={() => setNaming(null)} onSubmit={commitName} />
 
-      <AlertDialog open={discarding !== null} onOpenChange={(open) => !open && setDiscarding(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Discard changes?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {current ? `Your changes to “${current.name}” aren't saved.` : "This chart isn't saved."} They will be lost.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep editing</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={() => {
-                discarding?.();
-                setDiscarding(null);
-              }}
-            >
-              Discard
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DiscardChangesDialog
+        open={discarding !== null}
+        chartName={current?.name ?? null}
+        onCancel={() => setDiscarding(null)}
+        onDiscard={() => {
+          discarding?.();
+          setDiscarding(null);
+        }}
+      />
     </>
-  );
-}
-
-interface NameDialogProps {
-  naming: Naming | null;
-  onCancel: () => void;
-  onSubmit: (name: string) => void;
-}
-
-function NameDialog({ naming, onCancel, onSubmit }: NameDialogProps) {
-  return (
-    <Dialog open={naming !== null} onOpenChange={(open) => !open && onCancel()}>
-      <DialogContent className="sm:max-w-md">
-        {/* Keyed so each opening starts from its own suggested name. */}
-        {naming && <NameForm key={`${naming.mode}/${naming.initial}`} naming={naming} onSubmit={onSubmit} />}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function NameForm({ naming, onSubmit }: { naming: Naming; onSubmit: (name: string) => void }) {
-  const [name, setName] = useState(naming.initial);
-  const clean = cleanName(name);
-
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    if (clean) onSubmit(clean);
-  }
-
-  return (
-    <form onSubmit={submit} className="grid gap-4">
-      <DialogHeader>
-        <DialogTitle>{naming.mode === "rename" ? "Rename chart" : "Save chart"}</DialogTitle>
-      </DialogHeader>
-      <div className="grid gap-1.5">
-        <Label htmlFor="chart-name">Name</Label>
-        <Input
-          id="chart-name"
-          value={name}
-          maxLength={MAX_NAME_LENGTH}
-          onChange={(e) => setName(e.target.value)}
-          onFocus={(e) => e.currentTarget.select()}
-          autoFocus
-        />
-      </div>
-      <DialogFooter>
-        <Button type="submit" disabled={!clean}>
-          {naming.mode === "rename" ? "Rename" : "Save"}
-        </Button>
-      </DialogFooter>
-    </form>
   );
 }

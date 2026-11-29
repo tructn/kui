@@ -195,6 +195,7 @@ export const CHANGING_COMMANDS = [
   "set_up_function",
   "start_function",
   "stop_function",
+  "stop_stray_function",
 ];
 
 declare global {

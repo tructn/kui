@@ -90,7 +90,7 @@ impl ActionsState {
     /// When KUI quits: the functions' processes would otherwise outlive it.
     pub fn stop_functions(&self) {
         for function in lock(&self.functions).values() {
-            function.stop();
+            function.kill();
         }
     }
 }
