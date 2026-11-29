@@ -114,7 +114,7 @@ export function ActionEditorForm({
     setUntrusted(null);
     setHandlerEdit(null);
     if (action) {
-      link.mutate(action.id, { onSuccess: () => void writeLaunchSettings(action.id) });
+      link.mutate({ actionId: action.id, dir: found.dir }, { onSuccess: () => void writeLaunchSettings(action.id) });
       return;
     }
     setPicked(found);
@@ -130,7 +130,7 @@ export function ActionEditorForm({
       const saved = await save.mutateAsync(draft);
       // A retry after a failed link must update this Action, not create a second one.
       setDraft((d) => ({ ...d, id: saved.id }));
-      if (picked) await link.mutateAsync(saved.id);
+      if (picked) await link.mutateAsync({ actionId: saved.id, dir: picked.dir });
       if (folder && handler.trim() !== folder.handler) {
         await setHandler.mutateAsync({ actionId: saved.id, handler });
       }

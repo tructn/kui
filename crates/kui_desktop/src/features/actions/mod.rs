@@ -18,12 +18,16 @@ use crate::lock::lock;
 use projects::ProjectStore;
 use store::ActionStore;
 
+const MAX_PICKED: usize = 8;
+
 /// Managed by Tauri next to `AppState`.
 pub struct ActionsState {
     pub store: Mutex<ActionStore>,
     pub projects: Mutex<ProjectStore>,
-    /// The folder picked for an Action that isn't saved yet; linked once it is.
-    pending_project: Mutex<Option<FunctionProject>>,
+    /// Folders picked in the native window but not linked yet, by the path the UI was shown.
+    /// Linking names the path, so only the folder the user trusted is linked, even after
+    /// they cancelled a later pick.
+    picked_projects: Mutex<HashMap<String, FunctionProject>>,
     /// Kept after a run ends, so its history stays readable.
     runs: Mutex<HashMap<String, Arc<RunLog>>>,
     /// Each Action's function process, kept after it exits so its console stays readable.
@@ -35,18 +39,24 @@ impl ActionsState {
         Self {
             store: Mutex::new(store),
             projects: Mutex::new(projects),
-            pending_project: Mutex::default(),
+            picked_projects: Mutex::default(),
             runs: Mutex::default(),
             functions: Mutex::default(),
         }
     }
 
-    pub fn set_pending_project(&self, project: FunctionProject) {
-        *lock(&self.pending_project) = Some(project);
+    pub fn add_picked_project(&self, project: FunctionProject) {
+        let dir = project.dir.display().to_string();
+        let mut picked = lock(&self.picked_projects);
+        // Each pick the user cancels leaves one behind; a few are enough for the open forms.
+        if picked.len() >= MAX_PICKED {
+            picked.clear();
+        }
+        picked.insert(dir, project);
     }
 
-    pub fn take_pending_project(&self) -> Option<FunctionProject> {
-        lock(&self.pending_project).take()
+    pub fn take_picked_project(&self, dir: &str) -> Option<FunctionProject> {
+        lock(&self.picked_projects).remove(dir)
     }
 
     pub fn log(&self, action_id: &str) -> Arc<RunLog> {

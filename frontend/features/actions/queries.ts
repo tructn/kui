@@ -181,8 +181,8 @@ export function usePickFolder() {
 export function useLinkPickedFolder() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: actionsApi.linkPicked,
-    onSuccess: (_, actionId) => queryClient.invalidateQueries({ queryKey: actionKeys.project(actionId) }),
+    mutationFn: ({ actionId, dir }: { actionId: string; dir: string }) => actionsApi.linkPicked(actionId, dir),
+    onSuccess: (_, { actionId }) => queryClient.invalidateQueries({ queryKey: actionKeys.project(actionId) }),
   });
 }
 

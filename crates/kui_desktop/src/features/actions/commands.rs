@@ -307,20 +307,21 @@ pub async fn pick_function_folder(
     })
     .await?;
     let Some((project, folder)) = picked else { return Ok(None) };
-    actions.set_pending_project(project);
+    actions.add_picked_project(project);
     Ok(Some(folder))
 }
 
-/// Links the folder from `pick_function_folder` to a saved Test Tool Action,
-/// once the user has said they trust it.
+/// Links a folder from `pick_function_folder`, named by the `dir` it returned, to a
+/// saved Test Tool Action once the user has said they trust it. Only folders picked
+/// in the native window are known here, so `dir` can't name any other.
 #[tauri::command]
-pub fn link_picked_function(actions: State<'_, ActionsState>, action_id: String) -> Result<()> {
+pub fn link_picked_function(actions: State<'_, ActionsState>, action_id: String, dir: String) -> Result<()> {
     if actions.function_is_active(&action_id) {
         return Err(Error::msg("Stop the function before choosing another folder"));
     }
     let action = lock(&actions.store).get(&action_id)?;
     function::test_tool_target(&action)?;
-    let project = actions.take_pending_project().ok_or_else(|| Error::msg("Choose the function's folder first"))?;
+    let project = actions.take_picked_project(&dir).ok_or_else(|| Error::msg("Choose the function's folder again"))?;
     lock(&actions.projects).set(&action_id, project)
 }
 

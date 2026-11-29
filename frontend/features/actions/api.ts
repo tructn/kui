@@ -40,7 +40,7 @@ export const actionsApi = {
   /** Opens a folder window in Rust, which keeps the folder until it is linked. `null` when the user cancels. */
   pickFolder: () => callCommand<PickedFolder | null>("pick_function_folder"),
   /** Links the folder from `pickFolder` to a saved Action, once the user trusts it. */
-  linkPicked: (actionId: string) => callCommand<void>("link_picked_function", { actionId }),
+  linkPicked: (actionId: string, dir: string) => callCommand<void>("link_picked_function", { actionId, dir }),
   setHandler: (actionId: string, handler: string) =>
     callCommand<ProjectView>("set_function_handler", { actionId, handler }),
   forgetProject: (actionId: string) => callCommand<void>("forget_function_project", { actionId }),
