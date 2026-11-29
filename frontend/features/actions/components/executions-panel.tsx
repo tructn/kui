@@ -53,19 +53,30 @@ export function ExecutionsPanel({ action, live, openId, onOpen, onCleared }: Exe
       title="Executions"
       icon={icons.executions}
       className="flex-1"
-      meta={<span className="text-xs text-muted-foreground tabular-nums">{all.length}</span>}
+      meta={
+        <span className="text-xs text-muted-foreground tabular-nums">
+          {filtering.active > 0 ? `${filtering.rows.length} of ${all.length}` : all.length}
+        </span>
+      }
       actions={
-        <Button
-          size="xs"
-          variant="ghost"
-          disabled={all.length === 0 || clear.isPending}
-          onClick={() => {
-            onCleared();
-            clear.mutate(action.id);
-          }}
-        >
-          <icons.delete /> Clear
-        </Button>
+        <>
+          {filtering.active > 0 && (
+            <Button size="xs" variant="ghost" onClick={filtering.clear}>
+              <icons.clear /> Clear filters ({filtering.active})
+            </Button>
+          )}
+          <Button
+            size="xs"
+            variant="ghost"
+            disabled={all.length === 0 || clear.isPending}
+            onClick={() => {
+              onCleared();
+              clear.mutate(action.id);
+            }}
+          >
+            <icons.delete /> Clear
+          </Button>
+        </>
       }
     >
       <TableFrame pager={pager} className="rounded-none border-0">

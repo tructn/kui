@@ -36,9 +36,15 @@ export function ColumnFilterButton({ label, filter, onChange, options }: ColumnF
           size="icon-sm"
           aria-label={`Filter ${label.toLowerCase()}${active ? " (on)" : ""}`}
           aria-pressed={active}
-          className={cn("size-6", active ? "text-primary" : "text-muted-foreground opacity-60 hover:opacity-100")}
+          className={cn(
+            "relative size-6",
+            active ? "bg-primary/15 text-primary hover:bg-primary/25" : "text-muted-foreground opacity-60 hover:opacity-100",
+          )}
         >
           <icons.filter className="size-3.5" />
+          {active && (
+            <span aria-hidden className="absolute top-0.5 right-0.5 size-2 rounded-full bg-primary ring-2 ring-background" />
+          )}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-56 p-0" aria-label={`Filter ${label.toLowerCase()}`}>
