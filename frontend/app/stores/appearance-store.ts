@@ -2,10 +2,12 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 import { applyAccent, applyRibbon, DEFAULT_ACCENT, isAccent, type Accent } from "@/lib/accent";
+import { applyCodeTheme, DEFAULT_CODE_THEME, type CodeTheme } from "@/lib/code-theme";
 import { settingsStorage } from "@/lib/settings-storage";
 import { rememberSplashAccent } from "@/lib/splash";
 
 export { ACCENTS, type Accent } from "@/lib/accent";
+export { CODE_THEMES, type CodeTheme } from "@/lib/code-theme";
 
 /** Fonts the user can pick in Settings → Appearance. All but "system" ship with the app. */
 export const UI_FONTS = {
@@ -37,6 +39,8 @@ interface Appearance {
   accent: Accent;
   /** A raised, glossy 3D finish on accent-filled buttons, switches and checkboxes. */
   ribbon: boolean;
+  /** Syntax colors for payloads, the JSON tree and the editors. */
+  codeTheme: CodeTheme;
   uiFont: UiFont;
   codeFont: CodeFont;
   uiFontSize: number;
@@ -48,13 +52,14 @@ interface Appearance {
 
 interface AppearanceState extends Appearance {
   update: (patch: Partial<Appearance>) => void;
-  /** Restores the default fonts; the accent color and finish are kept. */
+  /** Restores the default fonts; the accent color, finish and code theme are kept. */
   resetFonts: () => void;
 }
 
 const DEFAULTS: Appearance = {
   accent: DEFAULT_ACCENT,
   ribbon: false,
+  codeTheme: DEFAULT_CODE_THEME,
   uiFont: "inter",
   codeFont: "jetbrains-mono",
   uiFontSize: 16,
@@ -67,20 +72,21 @@ export const useAppearance = create<AppearanceState>()(
     (set) => ({
       ...DEFAULTS,
       update: (patch) => set(patch),
-      resetFonts: () => set(({ accent, ribbon }) => ({ ...DEFAULTS, accent, ribbon })),
+      resetFonts: () => set(({ accent, ribbon, codeTheme }) => ({ ...DEFAULTS, accent, ribbon, codeTheme })),
     }),
     { name: "kui.appearance", storage: settingsStorage() },
   ),
 );
 
 /** `index.css` maps Tailwind's font-sans / font-mono onto these variables. */
-function applyAppearance({ accent, ribbon, uiFont, codeFont, uiFontSize, codeFontSize, codeLigatures }: Appearance) {
+function applyAppearance({ accent, ribbon, codeTheme, uiFont, codeFont, uiFontSize, codeFontSize, codeLigatures }: Appearance) {
   const root = document.documentElement;
   const style = root.style;
   // A stale or hand-edited accent falls back to the default.
   applyAccent(root, isAccent(accent) ? accent : DEFAULTS.accent);
   applyRibbon(root, ribbon === true);
   rememberSplashAccent();
+  applyCodeTheme(root, codeTheme);
   // A stale persisted key (e.g. a font that was removed) falls back to the default.
   style.setProperty("--app-font-sans", (UI_FONTS[uiFont] ?? UI_FONTS[DEFAULTS.uiFont]).stack);
   style.setProperty("--app-font-mono", (CODE_FONTS[codeFont] ?? CODE_FONTS[DEFAULTS.codeFont]).stack);

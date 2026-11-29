@@ -38,6 +38,8 @@
     --color-json-boolean: var(--json-boolean);
     --color-json-null: var(--json-null);
     --color-json-punct: var(--json-punct);
+    --color-json-keyword: var(--json-keyword);
+    --color-json-function: var(--json-function);
     --color-chart-5: var(--chart-5);
     --color-chart-4: var(--chart-4);
     --color-chart-3: var(--chart-3);
@@ -94,13 +96,15 @@
     --primary-foreground: var(--brand-foreground);
     --secondary: oklch(0.97 0 0);
     --secondary-foreground: oklch(0.205 0 0);
-    /* The message JSON tree's syntax colors. */
+    /* Syntax colors for payloads and editors; code themes below override them. */
     --json-key: oklch(0.45 0.14 265);
     --json-string: oklch(0.5 0.13 150);
     --json-number: oklch(0.56 0.15 55);
     --json-boolean: oklch(0.5 0.2 310);
     --json-null: oklch(0.55 0 0);
     --json-punct: oklch(0.54 0 0);
+    --json-keyword: oklch(0.491 0.27 292.581);
+    --json-function: oklch(0.546 0.245 262.881);
     --muted: oklch(0.97 0 0);
     /* Darker than shadcn's 0.556, which drops below 4.5:1 on the muted and hover backgrounds. */
     --muted-foreground: oklch(0.54 0 0);
@@ -147,6 +151,8 @@
     --json-boolean: oklch(0.8 0.14 310);
     --json-null: oklch(0.65 0 0);
     --json-punct: oklch(0.6 0 0);
+    --json-keyword: oklch(0.702 0.183 293.541);
+    --json-function: oklch(0.707 0.165 254.624);
     --muted: #2f2f2f;
     --muted-foreground: #b4b4b4;
     --accent: #2f2f2f;
@@ -189,6 +195,44 @@
 .dark[data-accent="orange"] { --brand: oklch(0.705 0.213 47.604); --brand-foreground: oklch(0.266 0.079 36.259); }
 [data-accent="neutral"] { --brand: oklch(0.205 0 0); --brand-foreground: oklch(0.985 0 0); }
 .dark[data-accent="neutral"] { --brand: oklch(0.922 0 0); --brand-foreground: oklch(0.205 0 0); }
+
+/*
+ * Code themes, set as data-code-theme on <html> by the appearance store. Only token colors change;
+ * code keeps the app's surfaces. The default (KUI) is the --json-* values in :root and .dark.
+ * Each light rule is paired with a .dark one so it can't outrank .dark by coming later.
+ */
+[data-code-theme="github"] {
+    --json-key: #0550ae; --json-string: #0a3069; --json-number: #953800; --json-boolean: #cf222e;
+    --json-null: #6e7781; --json-punct: #57606a; --json-keyword: #cf222e; --json-function: #8250df;
+}
+.dark[data-code-theme="github"] {
+    --json-key: #79c0ff; --json-string: #a5d6ff; --json-number: #ffa657; --json-boolean: #ff7b72;
+    --json-null: #8b949e; --json-punct: #8b949e; --json-keyword: #ff7b72; --json-function: #d2a8ff;
+}
+[data-code-theme="one"] {
+    --json-key: #e45649; --json-string: #50a14f; --json-number: #986801; --json-boolean: #0184bc;
+    --json-null: #a0a1a7; --json-punct: #696c77; --json-keyword: #a626a4; --json-function: #4078f2;
+}
+.dark[data-code-theme="one"] {
+    --json-key: #e06c75; --json-string: #98c379; --json-number: #d19a66; --json-boolean: #56b6c2;
+    --json-null: #7f848e; --json-punct: #abb2bf; --json-keyword: #c678dd; --json-function: #61afef;
+}
+[data-code-theme="solarized"] {
+    --json-key: #268bd2; --json-string: #2aa198; --json-number: #d33682; --json-boolean: #cb4b16;
+    --json-null: #93a1a1; --json-punct: #657b83; --json-keyword: #859900; --json-function: #b58900;
+}
+.dark[data-code-theme="solarized"] {
+    --json-key: #268bd2; --json-string: #2aa198; --json-number: #d33682; --json-boolean: #cb4b16;
+    --json-null: #586e75; --json-punct: #839496; --json-keyword: #859900; --json-function: #b58900;
+}
+[data-code-theme="gruvbox"] {
+    --json-key: #076678; --json-string: #79740e; --json-number: #8f3f71; --json-boolean: #af3a03;
+    --json-null: #928374; --json-punct: #7c6f64; --json-keyword: #9d0006; --json-function: #427b58;
+}
+.dark[data-code-theme="gruvbox"] {
+    --json-key: #83a598; --json-string: #b8bb26; --json-number: #d3869b; --json-boolean: #fe8019;
+    --json-null: #928374; --json-punct: #a89984; --json-keyword: #fb4934; --json-function: #8ec07c;
+}
 
 /*
  * Gradient accents. --brand stays a plain color (its first stop) because it is also text, rings

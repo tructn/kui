@@ -272,12 +272,12 @@ const singleLine = EditorState.transactionFilter.of((tr) => {
 
 const mark = (className: string) => Decoration.mark({ class: className });
 const MARKS = {
-  keyword: mark("font-semibold text-violet-600 dark:text-violet-400"),
-  root: mark("text-sky-700 dark:text-sky-400"),
-  function: mark("text-blue-600 dark:text-blue-400"),
-  string: mark("text-emerald-700 dark:text-emerald-400"),
-  number: mark("text-amber-700 dark:text-amber-400"),
-  punct: mark("text-muted-foreground"),
+  keyword: mark("font-semibold text-json-keyword"),
+  root: mark("text-json-key"),
+  function: mark("text-json-function"),
+  string: mark("text-json-string"),
+  number: mark("text-json-number"),
+  punct: mark("text-json-punct"),
 };
 
 function decorate(view: EditorView): DecorationSet {

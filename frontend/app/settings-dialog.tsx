@@ -13,12 +13,15 @@ import {
   CODE_FONT_SIZES,
   UI_FONT_SIZES,
   CODE_FONTS,
+  CODE_THEMES,
   UI_FONTS,
   useAppearance,
   type CodeFont,
+  type CodeTheme,
   type UiFont,
 } from "./stores/appearance-store";
 import { AccentPicker } from "@/components/accent-picker";
+import { JsonCode } from "@/components/json-code";
 import { MOD_KEY, ShortcutHint } from "@/components/shortcut-hint";
 import { useShortcut } from "@/hooks/use-shortcut";
 import { type IconComponent, icons } from "@/lib/icons";
@@ -156,7 +159,7 @@ function GeneralSettings() {
 }
 
 function AppearanceSettings() {
-  const { accent, ribbon, uiFont, codeFont, uiFontSize, codeFontSize, codeLigatures, update, resetFonts } = useAppearance();
+  const { accent, ribbon, codeTheme, uiFont, codeFont, uiFontSize, codeFontSize, codeLigatures, update, resetFonts } = useAppearance();
 
   return (
     <div className="flex flex-col gap-6">
@@ -169,6 +172,20 @@ function AppearanceSettings() {
         </SettingRow>
         <SettingRow label="3D ribbon" description="A raised, glossy finish on accent fills." htmlFor="accent-ribbon">
           <Switch id="accent-ribbon" checked={ribbon} onCheckedChange={(value) => update({ ribbon: value })} />
+        </SettingRow>
+        <SettingRow label="Code theme" description="Syntax colors in payloads and editors." htmlFor="code-theme">
+          <Select value={codeTheme} onValueChange={(v) => update({ codeTheme: v as CodeTheme })}>
+            <SelectTrigger size="sm" id="code-theme" className="w-44">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {Object.entries(CODE_THEMES).map(([id, theme]) => (
+                <SelectItem key={id} value={id}>
+                  {theme.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </SettingRow>
       </SettingsGroup>
 
@@ -248,9 +265,12 @@ function AppearanceSettings() {
             />
           </SettingRow>
 
-          <pre className="bg-muted/40 whitespace-pre-wrap px-4 py-3 font-mono text-code leading-relaxed">
-            {`{ "orderId": "o-1001", "total": 129.90, "status": "PAID" } // => 0O1lI`}
-          </pre>
+          <div className="bg-muted/40 px-4 py-3">
+            <p className="font-mono text-code leading-relaxed text-json-null italic">
+              {"// => -> != === <= >= && || :: 0O1lI"}
+            </p>
+            <JsonCode text={`{ "orderId": "o-1001", "total": 129.90, "paid": true, "note": null }`} />
+          </div>
         </SettingsGroup>
       </section>
     </div>
