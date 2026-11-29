@@ -188,7 +188,6 @@ export const CHANGING_COMMANDS = [
   "send_to_action",
   "stop_action",
   "clear_action_history",
-  "choose_function_project",
   "pick_function_folder",
   "link_picked_function",
   "set_function_handler",

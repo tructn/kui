@@ -37,11 +37,9 @@ export const actionsApi = {
   checkEndpoint: (endpoint: string, runtime: LambdaRuntime) =>
     callCommand<EndpointCheck>("check_lambda_endpoint", { endpoint, runtime }),
   project: (actionId: string) => callCommand<ProjectView | null>("function_project", { actionId }),
-  /** Opens a folder window in Rust and links the function found there. `null` when the user cancels. */
-  chooseProject: (actionId: string) => callCommand<ProjectView | null>("choose_function_project", { actionId }),
-  /** Opens a folder window in Rust for an Action not saved yet. `null` when the user cancels. */
+  /** Opens a folder window in Rust, which keeps the folder until it is linked. `null` when the user cancels. */
   pickFolder: () => callCommand<PickedFolder | null>("pick_function_folder"),
-  /** Links the folder from `pickFolder` to the Action once it is saved. */
+  /** Links the folder from `pickFolder` to a saved Action, once the user trusts it. */
   linkPicked: (actionId: string) => callCommand<void>("link_picked_function", { actionId }),
   setHandler: (actionId: string, handler: string) =>
     callCommand<ProjectView>("set_function_handler", { actionId, handler }),

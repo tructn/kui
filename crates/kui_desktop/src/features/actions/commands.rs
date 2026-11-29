@@ -1,5 +1,5 @@
 use tauri::{State, WebviewWindow};
-use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+use tauri_plugin_dialog::DialogExt;
 
 use kui_actions::function::{self, Host};
 use kui_actions::model::{
@@ -276,64 +276,26 @@ pub async fn function_project(actions: State<'_, ActionsState>, action_id: Strin
     run_blocking(move || Ok(Some(function::view(&project, &target, &Host::current())))).await
 }
 
-/// The native folder picker, then a native prompt to trust what's in it: Start
-/// builds and runs that folder's code and Set up writes into it, so a cloned
-/// repo is only linked once the user says they trust its authors. Both
-/// windows are Rust's, so the webview can't answer them. `None` on cancel.
-fn pick_trusted_project(window: &WebviewWindow) -> Result<Option<FunctionProject>> {
+/// The path never comes from the webview, since Start runs code from it:
+/// only a folder the user picked in this native window can be linked.
+fn pick_project(window: &WebviewWindow) -> Result<Option<FunctionProject>> {
     let chosen =
         window.dialog().file().set_parent(window).set_title("Choose the function's folder").blocking_pick_folder();
     let Some(chosen) = chosen else { return Ok(None) };
     let dir = chosen.as_path().ok_or_else(|| Error::msg("Can't open a folder from that location"))?;
-    let project = function::detect(dir)?;
-    let trusted = window
-        .dialog()
-        .message(format!(
-            "{}\n\nKUI will build and run the code in this folder when you press Start, and write its IDE launch \
-             settings when you press Set up. Only link folders whose authors you trust.",
-            project.dir.display()
-        ))
-        .title("Do you trust the authors of this folder?")
-        .kind(MessageDialogKind::Warning)
-        .buttons(MessageDialogButtons::OkCancelCustom("Trust and link".into(), "Cancel".into()))
-        .parent(window)
-        .blocking_show();
-    Ok(trusted.then_some(project))
+    Ok(Some(function::detect(dir)?))
 }
 
-/// Asks for the function's folder in a native window and links what it finds
-/// there. `None` when the user cancels. The path never comes from the
-/// webview, since Start runs code from it.
-#[tauri::command]
-pub async fn choose_function_project(
-    window: WebviewWindow,
-    actions: State<'_, ActionsState>,
-    action_id: String,
-) -> Result<Option<ProjectView>> {
-    if actions.function_is_active(&action_id) {
-        return Err(Error::msg("Stop the function before choosing another folder"));
-    }
-    let (target, _) = linked(&actions, &action_id)?;
-    let found = run_blocking(move || {
-        let Some(project) = pick_trusted_project(&window)? else { return Ok(None) };
-        let view = function::view(&project, &target, &Host::current());
-        Ok(Some((project, view)))
-    })
-    .await?;
-    let Some((project, view)) = found else { return Ok(None) };
-    lock(&actions.projects).set(&action_id, project)?;
-    Ok(Some(view))
-}
-
-/// Like `choose_function_project`, for the form that creates an Action: the
-/// folder waits in Rust until `link_picked_function` attaches it to the saved Action.
+/// Asks for the function's folder in a native window. `None` when the user
+/// cancels. The folder waits in Rust until the user trusts it and
+/// `link_picked_function` attaches it to a saved Action.
 #[tauri::command]
 pub async fn pick_function_folder(
     window: WebviewWindow,
     actions: State<'_, ActionsState>,
 ) -> Result<Option<PickedFolder>> {
     let picked = run_blocking(move || {
-        let Some(project) = pick_trusted_project(&window)? else { return Ok(None) };
+        let Some(project) = pick_project(&window)? else { return Ok(None) };
         let folder = PickedFolder {
             dir: project.dir.display().to_string(),
             language: project.language,
@@ -349,9 +311,13 @@ pub async fn pick_function_folder(
     Ok(Some(folder))
 }
 
-/// Links the folder from `pick_function_folder` to a saved Test Tool Action.
+/// Links the folder from `pick_function_folder` to a saved Test Tool Action,
+/// once the user has said they trust it.
 #[tauri::command]
 pub fn link_picked_function(actions: State<'_, ActionsState>, action_id: String) -> Result<()> {
+    if actions.function_is_active(&action_id) {
+        return Err(Error::msg("Stop the function before choosing another folder"));
+    }
     let action = lock(&actions.store).get(&action_id)?;
     function::test_tool_target(&action)?;
     let project = actions.take_pending_project().ok_or_else(|| Error::msg("Choose the function's folder first"))?;

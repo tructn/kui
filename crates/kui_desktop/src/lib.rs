@@ -92,7 +92,6 @@ pub fn run() {
             actions::commands::clear_action_history,
             actions::commands::check_lambda_endpoint,
             actions::commands::function_project,
-            actions::commands::choose_function_project,
             actions::commands::pick_function_folder,
             actions::commands::link_picked_function,
             actions::commands::set_function_handler,

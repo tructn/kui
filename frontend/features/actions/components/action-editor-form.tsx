@@ -12,7 +12,6 @@ import { defaultGroupId, draftProblems, MAX_TIMEOUT_SECS, newDraft } from "../dr
 import { type ExecutorKind } from "../destinations";
 import { folderName, LANGUAGES } from "../functions";
 import {
-  useChooseProject,
   useFunctionProject,
   useLinkPickedFolder,
   usePickFolder,
@@ -22,6 +21,7 @@ import {
 } from "../queries";
 import type { Action, LambdaTarget, Language, PickedFolder } from "../types";
 import { FolderField } from "./folder-field";
+import { TrustFolderDialog } from "./trust-folder-dialog";
 
 interface ActionEditorFormProps {
   clusterId: string;
@@ -67,12 +67,13 @@ export function ActionEditorForm({
   const save = useSaveAction(clusterId);
   const pick = usePickFolder();
   const link = useLinkPickedFolder();
-  const choose = useChooseProject(action?.id ?? "");
   const setHandler = useSetHandler();
   const setUp = useSetUpFunction();
   const project = useFunctionProject(action?.id ?? null);
-  // Only a new Action picks here; a saved one links its folder as soon as it is chosen.
+  // Only a new Action keeps its folder here; a saved one links it as soon as it is trusted.
   const [picked, setPicked] = useState<PickedFolder | null>(null);
+  // Picked but not yet trusted; nothing is linked or shown until the user says they trust it.
+  const [untrusted, setUntrusted] = useState<PickedFolder | null>(null);
   const [handlerEdit, setHandlerEdit] = useState<string | null>(null);
 
   const target = draft.executor;
@@ -105,25 +106,20 @@ export function ActionEditorForm({
   }
 
   function openFolder() {
+    pick.mutate(undefined, { onSuccess: (found) => found && setUntrusted(found) });
+  }
+
+  /** A saved Action links the folder right away; a new one keeps it until it is saved. */
+  function trustFolder(found: PickedFolder) {
+    setUntrusted(null);
+    setHandlerEdit(null);
     if (action) {
-      choose.mutate(undefined, {
-        onSuccess: (view) => {
-          if (!view) return;
-          setHandlerEdit(null);
-          void writeLaunchSettings(action.id);
-        },
-      });
+      link.mutate(action.id, { onSuccess: () => void writeLaunchSettings(action.id) });
       return;
     }
-    pick.mutate(undefined, {
-      onSuccess: (found) => {
-        if (!found) return;
-        setPicked(found);
-        setHandlerEdit(null);
-        if (found.functionName) setTarget({ functionName: found.functionName });
-        if (!nameTouched) setName(folderName(found.dir));
-      },
-    });
+    setPicked(found);
+    if (found.functionName) setTarget({ functionName: found.functionName });
+    if (!nameTouched) setName(folderName(found.dir));
   }
 
   async function submit(event: FormEvent) {
@@ -146,11 +142,16 @@ export function ActionEditorForm({
     }
   }
 
-  const failure = (save.error ?? link.error ?? setHandler.error ?? choose.error ?? pick.error)?.message;
+  const failure = (save.error ?? link.error ?? setHandler.error ?? pick.error)?.message;
 
   return (
     <form onSubmit={submit} className={cn("flex min-h-0 flex-1 flex-col", className)} noValidate>
       {header}
+      <TrustFolderDialog
+        dir={untrusted?.dir ?? null}
+        onTrust={() => untrusted && trustFolder(untrusted)}
+        onCancel={() => setUntrusted(null)}
+      />
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5">
         <fieldset disabled={busy} className="min-w-0">
@@ -190,7 +191,7 @@ export function ActionEditorForm({
             <Section title="Function">
               <FolderField
                 folder={folder}
-                pending={pick.isPending || choose.isPending}
+                pending={pick.isPending || link.isPending}
                 error={folderError}
                 onOpen={openFolder}
               />

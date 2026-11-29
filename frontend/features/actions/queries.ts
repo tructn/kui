@@ -4,7 +4,7 @@ import { clusterKeys } from "@/features/clusters";
 
 import { actionsApi } from "./api";
 import { isActive } from "./draft";
-import type { Action, FunctionState, ProjectView, RunStatus } from "./types";
+import type { Action, FunctionState, RunStatus } from "./types";
 
 /** How often running Actions refresh their status and history. */
 const LIVE_INTERVAL = 1000;
@@ -172,22 +172,6 @@ export function useFunctionProject(actionId: string | null) {
     queryFn: () => actionsApi.project(actionId ?? ""),
     enabled: actionId != null,
   });
-}
-
-/** Linking, unlinking and changing the handler all answer with the new project, or none. */
-function useProjectMutation<A>(actionId: string, mutationFn: (arg: A) => Promise<ProjectView | null | void>) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn,
-    onSuccess: (project) => {
-      if (project !== null) queryClient.setQueryData(actionKeys.project(actionId), project ?? null);
-    },
-  });
-}
-
-/** `null` from the folder window means the user cancelled, which keeps the linked project. */
-export function useChooseProject(actionId: string) {
-  return useProjectMutation(actionId, () => actionsApi.chooseProject(actionId));
 }
 
 export function usePickFolder() {
