@@ -10,6 +10,7 @@ import { formatNumber } from "@/lib/format";
 import { useConsumerGroup, useDeleteConsumerGroup } from "../queries";
 import type { GroupDetail } from "../types";
 import { DeleteGroupButton } from "./delete-group-button";
+import { GroupActivitySection } from "./group-activity-section";
 import { GroupStateBadge } from "./group-state-badge";
 import { GroupTopicsSection } from "./group-topics-section";
 import { MembersTable } from "./members-table";
@@ -108,6 +109,7 @@ function GroupDetailBody({
         <DeleteGroupButton name={name} disabled={!detail || detail.members.length > 0} onConfirm={handleDelete} />
       </div>
 
+      <GroupActivitySection clusterId={clusterId} group={name} />
       <GroupTopicsSection clusterId={clusterId} group={name} detail={detail} status={status} />
       <section className="flex flex-col gap-2">
         <h3 className="text-sm font-medium">Members{detail && ` (${detail.members.length})`}</h3>

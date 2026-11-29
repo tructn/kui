@@ -1,6 +1,7 @@
 import { ActionPage, ActionsPage } from "@/features/actions";
 import { BrokersPage } from "@/features/brokers";
 import { ConsumerGroupsPage } from "@/features/consumer-groups";
+import { DashboardPage } from "@/features/dashboard";
 import { DataVizPage } from "@/features/dataviz";
 import { TopicPage, TopicsPage } from "@/features/topics";
 
@@ -26,6 +27,8 @@ function Page() {
 
   // `key` resets page state (filters, dialogs) when switching clusters.
   switch (route.page) {
+    case "dashboard":
+      return <DashboardPage key={clusterId} />;
     case "brokers":
       return <BrokersPage key={clusterId} />;
     case "topics":

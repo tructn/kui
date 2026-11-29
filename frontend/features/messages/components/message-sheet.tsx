@@ -1,3 +1,4 @@
+import { useDateFormatter } from "@/app/stores/date-format-store";
 import { CopyIndicator, useCopy } from "@/components/copy-button";
 import { Badge } from "@/components/ui/badge";
 import type { ReactNode } from "react";
@@ -6,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ResizableSheetContent } from "@/components/resizable-sheet-content";
 import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { formatBytes, formatTimestamp } from "@/lib/format";
+import { formatBytes } from "@/lib/format";
 
 import type { CopyTarget, KafkaMessage, Payload } from "../types";
 import { CopyMessageDialog } from "./copy-message-dialog";
@@ -34,6 +35,7 @@ export function MessageSheet({
   messageAction,
   onClose,
 }: MessageSheetProps) {
+  const { formatTimestamp } = useDateFormatter();
   return (
     <Sheet open={message != null} onOpenChange={(open) => !open && onClose()}>
       <ResizableSheetContent panelId="message" defaultWidth={672}>

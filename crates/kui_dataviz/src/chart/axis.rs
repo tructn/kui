@@ -8,7 +8,7 @@ use crate::{Dimension, GroupKey, TimeBucket};
 /// Keys one message adds to an axis (each element of `[*]` is one).
 const MAX_KEYS_PER_MESSAGE: usize = 100;
 
-/// An x axis or series: what each message is grouped by.
+/// An x axis: what each message is grouped by.
 pub(super) struct Axis {
     field: Field,
     pub(super) bucket: Option<TimeBucket>,

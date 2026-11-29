@@ -13,6 +13,7 @@ import type { Action } from "../types";
 import { ActionDetailsPane } from "./action-details-pane";
 import { DeleteAction } from "./delete-action";
 import { ExecutionsPanel } from "./executions-panel";
+import { ConsoleToggleButton } from "./console-toggle-button";
 import { FunctionConsole } from "./function-console";
 import { LambdaControls } from "./lambda-controls";
 import { PanelFrame } from "./panel-frame";
@@ -55,6 +56,7 @@ function LoadedActionPage({ clusterId, action, crumbs }: LoadedActionPageProps) 
   const running = isFunctionActive(output.data?.state);
   const [tabs, setTabs] = useState(INITIAL_PANE_TABS);
   const [collapsed, setCollapsed] = useState(false);
+  const [consoleCollapsed, setConsoleCollapsed] = useState(false);
   const blocker = project.data ? startBlocker(project.data.launch) : "Open the function's folder in the settings";
 
   return (
@@ -90,6 +92,7 @@ function LoadedActionPage({ clusterId, action, crumbs }: LoadedActionPageProps) 
       <div className="flex min-h-0 flex-1 flex-col overflow-auto lg:flex-row lg:overflow-hidden">
         <VerticalSplit
           label="Resize executions and console"
+          bottomCollapsed={consoleCollapsed}
           className="min-w-0 flex-1 gap-2 p-4 max-lg:h-[40rem] max-lg:flex-none"
           top={
             <ExecutionsPanel
@@ -107,8 +110,12 @@ function LoadedActionPage({ clusterId, action, crumbs }: LoadedActionPageProps) 
             <PanelFrame
               title="Console"
               icon={icons.console}
-              className="flex-1"
+              className={consoleCollapsed ? undefined : "flex-1"}
+              collapsed={consoleCollapsed}
               meta={<FunctionStateBadge state={output.data?.state} />}
+              actions={
+                <ConsoleToggleButton collapsed={consoleCollapsed} onToggle={() => setConsoleCollapsed((c) => !c)} />
+              }
             >
               <FunctionConsole output={output.data} className="flex-1 rounded-none border-0" />
             </PanelFrame>

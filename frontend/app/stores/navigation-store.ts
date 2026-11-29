@@ -8,6 +8,7 @@ import { settingsStorage } from "@/lib/settings-storage";
  * and a case in `app/router.tsx`.
  */
 export type Route =
+  | { page: "dashboard" }
   | { page: "brokers" }
   | { page: "topics" }
   | { page: "topic"; topic: string }
@@ -16,8 +17,8 @@ export type Route =
   | { page: "actions" }
   | { page: "action"; actionId: string };
 
-/** The page a cluster opens on: its brokers, first in the sidebar. */
-const HOME_ROUTE: Route = { page: "brokers" };
+/** The page a cluster opens on: its dashboard, first in the sidebar. */
+const HOME_ROUTE: Route = { page: "dashboard" };
 
 interface NavigationState {
   /** The cluster every page is showing, or null when none is selected. */

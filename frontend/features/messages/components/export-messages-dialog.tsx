@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
+import { useDateFormatter } from "@/app/stores/date-format-store";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,7 +16,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import { formatDateTime, formatNumber } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
 import { icons } from "@/lib/icons";
 
 import { useExportMessages } from "../queries";
@@ -45,6 +46,7 @@ interface ExportMessagesDialogProps {
 
 /** Saves messages to a JSON, NDJSON or CSV file. The save window opens from the app itself. */
 export function ExportMessagesDialog({ clusterId, request, pageCount, selected, disabled }: ExportMessagesDialogProps) {
+  const { formatDateTime } = useDateFormatter();
   const [open, setOpen] = useState(false);
   const [scope, setScope] = useState<Scope>("page");
   const [format, setFormat] = useState<ExportFormat>("json");
@@ -109,7 +111,7 @@ export function ExportMessagesDialog({ clusterId, request, pageCount, selected, 
                   {selected.length > 0 && (
                     <SelectItem value="selected">Selected ({formatNumber(selected.length)})</SelectItem>
                   )}
-                  <SelectItem value="range">{rangeLabel(request)}</SelectItem>
+                  <SelectItem value="range">{rangeLabel(request, formatDateTime)}</SelectItem>
                 </SelectContent>
               </Select>
             </Field>
@@ -164,7 +166,7 @@ export function ExportMessagesDialog({ clusterId, request, pageCount, selected, 
 }
 
 /** The "everything matching" option, worded after where the browse starts. */
-function rangeLabel(request: BrowseRequest): string {
+function rangeLabel(request: BrowseRequest, formatDateTime: (epochMs: number) => string): string {
   const where =
     (request.partition == null ? "" : ` on partition ${request.partition}`) + (request.query ? ", matching the filter" : "");
   switch (request.from) {

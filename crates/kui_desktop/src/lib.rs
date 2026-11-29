@@ -78,6 +78,8 @@ pub fn run() {
             tasks::cancel_task,
             consumer_groups::commands::list_consumer_groups,
             consumer_groups::commands::consumer_group_detail,
+            consumer_groups::commands::consumer_group_activity,
+            consumer_groups::commands::consumer_group_activities,
             consumer_groups::commands::consumer_group_lags,
             consumer_groups::commands::topic_consumer_groups,
             consumer_groups::commands::delete_consumer_group,

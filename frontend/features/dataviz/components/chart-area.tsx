@@ -69,7 +69,6 @@ export function ChartArea({ spec, chart, plot, view, chartRef, onSelect, onCount
               <DataVizChart
                 plot={plot}
                 type={chartType(spec)}
-                stacked={spec.series !== null}
                 legend={legendPosition(spec)}
                 onSelect={onSelect}
               />

@@ -22,11 +22,15 @@ describe("times are UTC", () => {
   const at = Date.UTC(2026, 9, 12, 8, 15, 2, 123);
 
   test("formatTimestamp keeps milliseconds", () => {
-    expect(formatTimestamp(at)).toBe("2026-10-12 08:15:02.123 UTC");
+    expect(formatTimestamp(at)).toBe("12/10/2026 08:15:02.123 UTC");
     expect(formatTimestamp(null)).toBe("—");
   });
 
   test("formatDateTime stops at the second", () => {
-    expect(formatDateTime(at)).toBe("2026-10-12 08:15:02 UTC");
+    expect(formatDateTime(at)).toBe("12/10/2026 08:15:02 UTC");
+  });
+
+  test("a chosen pattern applies", () => {
+    expect(formatDateTime(at, { pattern: "yyyy-MM-dd HH:mm:ss z", timeZone: "UTC" })).toBe("2026-10-12 08:15:02 UTC");
   });
 });

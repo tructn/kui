@@ -54,7 +54,7 @@ export function UpdateSettings() {
 
       <SettingRow
         label="Check for updates automatically"
-        description="At startup and every few hours while KUI is open."
+        description="At startup and every few hours."
         htmlFor="check-updates"
       >
         <Switch
@@ -66,7 +66,7 @@ export function UpdateSettings() {
 
       <SettingRow
         label="Include release candidates"
-        description="Get versions such as 0.3.0-rc.1 before their release, to try new features early. They may have bugs."
+        description="Try new features early, e.g. 0.3.0-rc.1. May have bugs."
         htmlFor="release-candidates"
       >
         <Switch

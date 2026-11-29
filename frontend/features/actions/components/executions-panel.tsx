@@ -1,11 +1,15 @@
+import { useMemo, useRef } from "react";
+
+import { useDateFormatter } from "@/app/stores/date-format-store";
 import { LoadingText } from "@/components/query-states";
 import { TableFrame } from "@/components/table-frame";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableStateRow } from "@/components/ui/table";
 import { useColumnFilters } from "@/hooks/use-column-filters";
+import { useNewIds } from "@/hooks/use-new-ids";
 import { usePagination } from "@/hooks/use-pagination";
+import { useRowMotion } from "@/hooks/use-row-motion";
 import { useRowNavigation } from "@/hooks/use-row-navigation";
-import { formatTimestamp } from "@/lib/format";
 import { icons } from "@/lib/icons";
 import { rowStripe } from "@/lib/row-stripe";
 import { cn } from "@/lib/utils";
@@ -14,7 +18,7 @@ import { formatDuration } from "../draft";
 import { useActionHistory, useClearHistory } from "../queries";
 import type { Action } from "../types";
 import { FilterHead } from "./filter-head";
-import { HISTORY_FILTERS, STATUS_OPTIONS } from "./history-filters";
+import { historyFilters, STATUS_OPTIONS } from "./history-filters";
 import { PanelFrame } from "./panel-frame";
 import { ExecutionStatusBadge, ExecutionStatusInfo } from "./status-badges";
 
@@ -29,13 +33,19 @@ interface ExecutionsPanelProps {
 
 /** The executions of the messages sent to an Action, newest first. */
 export function ExecutionsPanel({ action, live, openId, onOpen, onCleared }: ExecutionsPanelProps) {
+  const { formatTimestamp } = useDateFormatter();
+  const columns = useMemo(() => historyFilters(formatTimestamp), [formatTimestamp]);
   const history = useActionHistory(action.id, live);
   const clear = useClearHistory();
   const all = history.data ?? [];
   // History holds at most 500 rows and is already fetched whole, so filtering here costs no round trip.
-  const filtering = useColumnFilters("actions.history", all, HISTORY_FILTERS);
+  const filtering = useColumnFilters("actions.history", all, columns);
   const pager = usePagination(filtering.rows, filtering.filters);
   const rows = pager.items;
+  const allIds = useMemo(() => (history.data ?? []).map((row) => row.id), [history.data]);
+  const newIds = useNewIds(allIds);
+  const body = useRef<HTMLTableSectionElement>(null);
+  useRowMotion(body, rows, newIds);
   const rowProps = useRowNavigation(rows.length);
 
   return (
@@ -76,12 +86,13 @@ export function ExecutionsPanel({ action, live, openId, onOpen, onCleared }: Exe
               <TableHead className="w-24 text-right">Duration</TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>
+          <TableBody ref={body}>
             {rows.map((row, i) => {
               const nav = rowProps(i, () => onOpen(row.id));
               return (
                 <TableRow
                   key={row.id}
+                  data-row-key={row.id}
                   data-state={row.id === openId ? "selected" : undefined}
                   {...nav}
                   // New executions are prepended, which would flip every row's `even:` stripe on each poll.

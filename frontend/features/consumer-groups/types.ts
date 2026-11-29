@@ -9,6 +9,7 @@ export interface GroupSummary {
   /** Partition assignor, e.g. range or uniform. */
   protocol: string;
   members: number;
+  /** Distinct client ids of the members. */
 }
 
 /** Loaded separately from the list: needs one offset request per group. */
@@ -81,4 +82,16 @@ export interface TopicConsumer {
   members: number;
   progress: TopicProgress;
   offsets: PartitionOffset[];
+}
+
+/** When a group was last active, read from its `__consumer_offsets` records. */
+export interface GroupActivity {
+  /** Epoch ms of the newest offset commit; null when none is retained. */
+  lastCommitMs: number | null;
+  /** Epoch ms of the oldest retained record; null when the partition was too large to read from its start. */
+  firstSeenMs: number | null;
+}
+
+export interface GroupActivityRow extends GroupActivity {
+  name: string;
 }

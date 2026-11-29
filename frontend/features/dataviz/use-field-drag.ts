@@ -11,7 +11,7 @@ import { useState } from "react";
 
 import type { ChartField, Shelf } from "./spec";
 
-const SHELVES: readonly string[] = ["x", "y", "series"] satisfies Shelf[];
+const SHELVES: readonly string[] = ["x", "y"] satisfies Shelf[];
 
 function isShelf(id: unknown): id is Shelf {
   return typeof id === "string" && SHELVES.includes(id);

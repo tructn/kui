@@ -399,7 +399,6 @@ async fn chart_messages() {
         query: query.map(str::to_string),
         spec: ChartSpec {
             x: vec![Dimension { field: "value.status".into(), bucket: None }],
-            series: None,
             measures: vec![
                 Measure { field: None, aggregate: Aggregate::Count },
                 Measure { field: Some("value.total".into()), aggregate: Aggregate::Sum },

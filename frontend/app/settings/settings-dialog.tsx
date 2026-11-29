@@ -60,7 +60,7 @@ export function SettingsDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {/* Fixed height, one section at a time: switching sections doesn't make the dialog jump. */}
-      <DialogContent className="flex h-[min(52rem,92vh)] gap-0 overflow-hidden p-0 sm:max-w-4xl">
+      <DialogContent className="flex h-[min(48.5rem,92vh)] gap-0 overflow-hidden p-0 sm:max-w-4xl">
         <Tabs orientation="vertical" defaultValue={SECTIONS[0].id} className="min-h-0 min-w-0 flex-1 gap-0">
           <div className="flex w-48 shrink-0 flex-col gap-3 border-r bg-muted/40 p-3">
             <DialogTitle className="px-2 pt-1.5 text-base">Settings</DialogTitle>

@@ -110,3 +110,23 @@ pub struct TopicConsumer {
     pub progress: TopicProgress,
     pub offsets: Vec<PartitionOffset>,
 }
+
+/// When a group was last active, from its `__consumer_offsets` records.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GroupActivity {
+    /// Epoch milliseconds of the newest offset commit.
+    pub last_commit_ms: Option<i64>,
+    /// Epoch milliseconds of the oldest record still retained for the group;
+    /// `None` when the partition was too large to read from its start.
+    pub first_seen_ms: Option<i64>,
+}
+
+/// A group's [`GroupActivity`], for the groups table.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GroupActivityRow {
+    pub name: String,
+    #[serde(flatten)]
+    pub activity: GroupActivity,
+}

@@ -13,13 +13,12 @@ type Radius = [number, number, number, number];
 interface AxisViewProps {
   plot: Plot;
   type: "bar" | "hbar" | "line" | "area";
-  stacked: boolean;
   legend: LegendPosition;
   onSelect: (index: number) => void;
 }
 
 /** Charts with category and value axes: the series are drawn against the same x groups. */
-export function AxisView({ plot, type, stacked, legend, onSelect }: AxisViewProps) {
+export function AxisView({ plot, type, legend, onSelect }: AxisViewProps) {
   const showLegend = plot.series.length > 1 ? legend : "hidden";
   const horizontal = type === "hbar";
   const axes = (
@@ -54,7 +53,7 @@ export function AxisView({ plot, type, stacked, legend, onSelect }: AxisViewProp
       {renderLegend(showLegend)}
     </>
   );
-  const stackId = stacked ? "total" : undefined;
+  const radius: Radius = horizontal ? [0, 3, 3, 0] : [3, 3, 0, 0];
   const select = (state: { activeTooltipIndex?: unknown }) => clickedPoint(state, onSelect);
 
   return (
@@ -62,20 +61,9 @@ export function AxisView({ plot, type, stacked, legend, onSelect }: AxisViewProp
       {type === "bar" || type === "hbar" ? (
         <BarChart data={plot.points} layout={horizontal ? "vertical" : "horizontal"} onClick={select} accessibilityLayer>
           {axes}
-          {plot.series.map((s, i) => {
-            const end = !stacked || i === plot.series.length - 1;
-            const radius: Radius = !end ? [0, 0, 0, 0] : horizontal ? [0, 3, 3, 0] : [3, 3, 0, 0];
-            return (
-              <Bar
-                key={s.key}
-                dataKey={s.key}
-                fill={`var(--color-${s.key})`}
-                stackId={stackId}
-                radius={radius}
-                maxBarSize={56}
-              />
-            );
-          })}
+          {plot.series.map((s) => (
+            <Bar key={s.key} dataKey={s.key} fill={`var(--color-${s.key})`} radius={radius} maxBarSize={56} />
+          ))}
         </BarChart>
       ) : type === "line" ? (
         <LineChart data={plot.points} onClick={select} accessibilityLayer>
@@ -100,7 +88,6 @@ export function AxisView({ plot, type, stacked, legend, onSelect }: AxisViewProp
               key={s.key}
               dataKey={s.key}
               type="monotone"
-              stackId={stackId}
               stroke={`var(--color-${s.key})`}
               fill={`var(--color-${s.key})`}
               fillOpacity={0.25}

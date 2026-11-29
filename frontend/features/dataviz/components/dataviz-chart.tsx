@@ -8,8 +8,6 @@ import { SliceView } from "./charts/slice-view";
 interface DataVizChartProps {
   plot: Plot;
   type: ChartType | "number";
-  /** Series split one measure, so their bars and areas stack into the group's total. */
-  stacked: boolean;
   legend: LegendPosition;
   /** A click on a bar, point or slice, as its index in `plot.points`. */
   onSelect: (index: number) => void;
@@ -20,7 +18,7 @@ interface DataVizChartProps {
  * nodes through React, so they are escaped like any other text; series keys (`s0`, `m1`)
  * are ours, so the colour CSS the chart writes never contains message data.
  */
-export function DataVizChart({ plot, type, stacked, legend, onSelect }: DataVizChartProps) {
+export function DataVizChart({ plot, type, legend, onSelect }: DataVizChartProps) {
   switch (type) {
     case "number":
       return <Numbers plot={plot} />;
@@ -33,6 +31,6 @@ export function DataVizChart({ plot, type, stacked, legend, onSelect }: DataVizC
     case "hbar":
     case "line":
     case "area":
-      return <AxisView plot={plot} type={type} stacked={stacked} legend={legend} onSelect={onSelect} />;
+      return <AxisView plot={plot} type={type} legend={legend} onSelect={onSelect} />;
   }
 }

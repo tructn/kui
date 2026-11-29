@@ -1,5 +1,4 @@
-//! Turns messages into chart rows: groups them by up to two dimensions (the x axis and a
-//! series) and aggregates measures in each group.
+//! Turns messages into chart rows: groups them by the x axis and aggregates measures in each group.
 //!
 //! Messages come in through `kui_mql::Record`, so this crate knows nothing about Kafka
 //! clients or the app shell; which messages are read, and when to stop, is the caller's job.
@@ -39,7 +38,7 @@ pub enum TimeBucket {
     Month,
 }
 
-/// What a chart axis or series groups by: a field's value, or its time period with a `bucket`.
+/// What a chart axis groups by: a field's value, or its time period with a `bucket`.
 #[derive(Debug, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct Dimension {
@@ -61,8 +60,6 @@ pub struct Measure {
 pub struct ChartSpec {
     /// Empty puts every message in one group; several make one group per combination of values.
     pub x: Vec<Dimension>,
-    /// Splits each x group, e.g. one bar segment or line per country.
-    pub series: Option<Dimension>,
     pub measures: Vec<Measure>,
     /// Most x groups shown (the rest are merged into `Other`); time axes keep every period.
     pub top: usize,
@@ -93,7 +90,6 @@ pub enum GroupKey {
 #[serde(rename_all = "camelCase")]
 pub struct ChartRow {
     pub x: Option<GroupKey>,
-    pub series: Option<GroupKey>,
     /// One per measure; `None` when no message in the group had a number for it.
     pub values: Vec<Option<f64>>,
 }

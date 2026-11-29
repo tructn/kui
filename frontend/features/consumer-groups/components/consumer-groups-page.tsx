@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 
+import { useDateFormatter } from "@/app/stores/date-format-store";
 import { useClusterId } from "@/app/stores/navigation-store";
 import { PageHeader } from "@/components/page-header";
 import { emptyText, ErrorState } from "@/components/query-states";
@@ -18,7 +19,7 @@ import { useViewSearch } from "@/hooks/use-view-state";
 import { formatNumber } from "@/lib/format";
 import { icons } from "@/lib/icons";
 
-import { useConsumerGroupLags, useConsumerGroups } from "../queries";
+import { useConsumerGroupLags, useConsumerGroups, useGroupActivities } from "../queries";
 import type { GroupLag, GroupSummary } from "../types";
 import { GroupDetailSheet } from "./group-detail-sheet";
 import { GroupStateBadge } from "./group-state-badge";
@@ -28,6 +29,8 @@ export function ConsumerGroupsPage() {
   const groups = useConsumerGroups(clusterId);
   const lags = useConsumerGroupLags(clusterId);
   const lagByGroup = useMemo(() => new Map((lags.data ?? []).map((l) => [l.name, l])), [lags.data]);
+  const activities = useGroupActivities(clusterId);
+  const activityByGroup = useMemo(() => new Map((activities.data ?? []).map((a) => [a.name, a])), [activities.data]);
   const [searchInput, search, setSearchInput] = useViewSearch("consumer-groups.search");
   const [selected, setSelected] = useState<string | null>(null);
 
@@ -36,7 +39,9 @@ export function ConsumerGroupsPage() {
     [groups.data, search]
   );
   // Topics and lag come from a separate query, so these columns read the lag map.
-  const columns = useMemo<SortColumns<GroupSummary, "name" | "state" | "topics" | "assignor" | "members" | "lag">>(
+  const columns = useMemo<
+    SortColumns<GroupSummary, "name" | "state" | "topics" | "assignor" | "members" | "lag" | "lastCommit" | "firstSeen">
+  >(
     () => ({
       name: (g) => g.name,
       state: (g) => g.state,
@@ -44,17 +49,20 @@ export function ConsumerGroupsPage() {
       assignor: (g) => g.protocol || null,
       members: (g) => g.members,
       lag: (g) => lagByGroup.get(g.name)?.lag,
+      lastCommit: (g) => activityByGroup.get(g.name)?.lastCommitMs,
+      firstSeen: (g) => activityByGroup.get(g.name)?.firstSeenMs,
     }),
-    [lagByGroup]
+    [lagByGroup, activityByGroup]
   );
   const sorter = useSort("consumer-groups", visible, columns);
   const pager = usePagination(sorter.rows, `${search}|${sorter.key}`);
-  const resize = useColumnResize("consumer-groups", 6, [clusterId]);
+  const resize = useColumnResize("consumer-groups", 8, [clusterId]);
   const rowProps = useRowNavigation(pager.items.length);
 
   function refresh() {
     groups.refetch();
     lags.refetch();
+    activities.refetch();
   }
 
   return (
@@ -65,7 +73,7 @@ export function ConsumerGroupsPage() {
         actions={
           <Button variant="ghost" size="icon-sm" aria-label="Refresh" onClick={refresh}>
             <icons.refresh
-              className={groups.isFetching || lags.isFetching ? "animate-spin" : undefined}
+              className={groups.isFetching || lags.isFetching || activities.isFetching ? "animate-spin" : undefined}
             />
           </Button>
         }
@@ -106,6 +114,12 @@ export function ConsumerGroupsPage() {
                 <SortableTableHead column="lag" sort={sorter.sort} onSort={sorter.toggle} align="right" className="w-32">
                   Remaining
                 </SortableTableHead>
+                <SortableTableHead column="lastCommit" sort={sorter.sort} onSort={sorter.toggle} className="w-48">
+                  Last commit
+                </SortableTableHead>
+                <SortableTableHead column="firstSeen" sort={sorter.sort} onSort={sorter.toggle} className="w-48">
+                  Oldest record
+                </SortableTableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -123,10 +137,16 @@ export function ConsumerGroupsPage() {
                   <TableCell className="text-right font-mono tabular-nums">
                     <LagCell lag={lagByGroup.get(g.name)} loading={lags.isPending} />
                   </TableCell>
+                  <TableCell className="text-muted-foreground">
+                    <TimeCell epochMs={activityByGroup.get(g.name)?.lastCommitMs} loading={activities.isPending} />
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
+                    <TimeCell epochMs={activityByGroup.get(g.name)?.firstSeenMs} loading={activities.isPending} />
+                  </TableCell>
                 </TableRow>
               ))}
               {visible.length === 0 && (
-                <TableStateRow colSpan={6}>{emptyText(groups, "No consumer groups found.")}</TableStateRow>
+                <TableStateRow colSpan={8}>{emptyText(groups, "No consumer groups found.")}</TableStateRow>
               )}
             </TableBody>
           </Table>
@@ -160,4 +180,10 @@ function LagCell({ lag, loading }: { lag: GroupLag | undefined; loading: boolean
   return (
     <span className={lag.lag > 0 ? "text-amber-600 dark:text-amber-400" : undefined}>{formatNumber(lag.lag)}</span>
   );
+}
+
+function TimeCell({ epochMs, loading }: { epochMs: number | null | undefined; loading: boolean }) {
+  const { formatDateTime } = useDateFormatter();
+  if (loading) return <Skeleton className="h-4 w-36" />;
+  return <>{epochMs == null ? "—" : formatDateTime(epochMs)}</>;
 }

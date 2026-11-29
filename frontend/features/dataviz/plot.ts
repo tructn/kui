@@ -72,44 +72,25 @@ export function periodLabel(ms: number, bucket: TimeBucket): string {
 export function toPlot(data: ChartData, spec: ChartSpec): Plot {
   const filled = isTimeAxis(spec) ? fillGaps(data.rows, spec) : data.rows;
   const rows = spec.sort ? sortRows(filled, spec.sort, spec) : filled;
-  return spec.series ? bySeries(rows, spec) : byMeasure(rows, spec);
+  return byMeasure(rows, spec);
 }
 
-interface GroupTotal {
-  key: GroupKey | null;
-  label: string;
-  total: number;
-}
-
-/**
- * Orders the x groups, keeping every group's own rows together and in their order.
- * "(none)" and "Other" stay last whichever way it goes.
- */
+/** Orders the x groups; "(none)" and "Other" stay last whichever way it goes. */
 function sortRows(rows: ChartRow[], order: SortOrder, spec: ChartSpec): ChartRow[] {
-  const first = spec.measures[0]?.aggregate;
-  const additive = first === undefined || first === "count" || first === "sum";
-  const groups = new Map<string, GroupTotal>();
-  for (const row of rows) {
-    const id = identity(row.x);
-    const group = groups.get(id) ?? { key: row.x, label: xLabel(row.x, spec), total: 0 };
-    const value = row.values[0] ?? 0;
-    // Series split a group's rows: their sum is the group's size for counts and sums, not for averages.
-    group.total = additive ? group.total + value : Math.max(group.total, value);
-    groups.set(id, group);
-  }
   const [by, direction] = order.split("-");
   const sign = direction === "asc" ? 1 : -1;
   // The order Rust puts them in: the groups with a name, then "(none)", then "Other".
-  const last = (g: GroupTotal) => (g.key?.kind === "missing" ? 1 : g.key?.kind === "other" ? 2 : 0);
-  const time = (g: GroupTotal) => (g.key?.kind === "time" ? g.key.ms : null);
-  const compare = (a: GroupTotal, b: GroupTotal) => {
+  const last = (row: ChartRow) => (row.x?.kind === "missing" ? 1 : row.x?.kind === "other" ? 2 : 0);
+  const time = (row: ChartRow) => (row.x?.kind === "time" ? row.x.ms : null);
+  const labels = new Map(rows.map((row) => [row, xLabel(row.x, spec)]));
+  const compare = (a: ChartRow, b: ChartRow) => {
     if (last(a) !== last(b)) return last(a) - last(b);
-    if (by === "value") return sign * (a.total - b.total);
+    if (by === "value") return sign * ((a.values[0] ?? 0) - (b.values[0] ?? 0));
     const [ta, tb] = [time(a), time(b)];
-    return sign * (ta !== null && tb !== null ? ta - tb : a.label.localeCompare(b.label, undefined, { numeric: true }));
+    const [la, lb] = [labels.get(a) ?? "", labels.get(b) ?? ""];
+    return sign * (ta !== null && tb !== null ? ta - tb : la.localeCompare(lb, undefined, { numeric: true }));
   };
-  const rank = new Map([...groups].sort(([, a], [, b]) => compare(a, b)).map(([id], i) => [id, i]));
-  return [...rows].sort((a, b) => (rank.get(identity(a.x)) ?? 0) - (rank.get(identity(b.x)) ?? 0));
+  return [...rows].sort(compare);
 }
 
 export interface PlotTable {
@@ -136,48 +117,6 @@ function byMeasure(rows: ChartRow[], spec: ChartSpec): Plot {
   return { points, series, groups: rows.map((row) => row.x) };
 }
 
-/** One key per series value, plotting the first measure. Rows arrive ordered by x, then series. */
-function bySeries(rows: ChartRow[], spec: ChartSpec): Plot {
-  const bucket = spec.series?.bucket ?? null;
-  const order = seriesOrder(rows, bucket !== null);
-  const series = order.map((key, i) => ({ key: `s${i}`, label: groupLabel(key, bucket), color: seriesColor(i, key) }));
-  const index = new Map(order.map((key, i) => [identity(key), `s${i}`]));
-  const points = new Map<string, PlotPoint>();
-  const groups: (GroupKey | null)[] = [];
-  for (const row of rows) {
-    const x = identity(row.x);
-    let point = points.get(x);
-    if (!point) {
-      point = { label: xLabel(row.x, spec) };
-      points.set(x, point);
-      groups.push(row.x);
-    }
-    const key = index.get(identity(row.series));
-    if (key) point[key] = row.values[0] ?? null;
-  }
-  return { points: [...points.values()], series, groups };
-}
-
-/** Series values largest first (time order for periods), with "(none)" and "Other" last. */
-function seriesOrder(rows: ChartRow[], chronological: boolean): (GroupKey | null)[] {
-  const totals = new Map<string, { key: GroupKey | null; total: number }>();
-  for (const row of rows) {
-    const id = identity(row.series);
-    const entry = totals.get(id) ?? { key: row.series, total: 0 };
-    entry.total += row.values[0] ?? 0;
-    totals.set(id, entry);
-  }
-  const last = (k: GroupKey | null) => (k?.kind === "missing" || k?.kind === "other" ? 1 : 0);
-  const time = (k: GroupKey | null) => (k?.kind === "time" ? k.ms : 0);
-  return [...totals.values()]
-    .sort((a, b) => last(a.key) - last(b.key) || (chronological ? time(a.key) - time(b.key) : b.total - a.total))
-    .map((e) => e.key);
-}
-
-function identity(key: GroupKey | null): string {
-  return JSON.stringify(key);
-}
-
 /**
  * Adds the periods no message fell in, so a line doesn't jump straight across a quiet day.
  * They count as zero for counts and sums and as no value for averages, minimums and maximums.
@@ -194,7 +133,7 @@ function fillGaps(rows: ChartRow[], spec: ChartSpec): ChartRow[] {
   let steps = 0;
   for (let ms = first; ms <= last; ms = nextPeriod(ms, bucket)) {
     if (++steps > MAX_FILLED_POINTS) return rows;
-    if (!seen.has(ms)) filled.push({ x: { kind: "time", ms }, series: null, values: empty });
+    if (!seen.has(ms)) filled.push({ x: { kind: "time", ms }, values: empty });
   }
   if (filled.length === 0) return rows;
   const timed = [...rows.filter((r) => r.x?.kind === "time"), ...filled].sort(

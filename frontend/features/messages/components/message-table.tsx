@@ -1,5 +1,6 @@
 import { Fragment, type KeyboardEvent, type ReactNode } from "react";
 
+import { useDateFormatter } from "@/app/stores/date-format-store";
 import { PartitionLabel } from "@/components/partition-head";
 import { SortableTableHead } from "@/components/sortable-table-head";
 import { TableFrame } from "@/components/table-frame";
@@ -10,7 +11,7 @@ import { useColumnResize } from "@/hooks/use-column-resize";
 import { usePagination, type Pager } from "@/hooks/use-pagination";
 import { useRowNavigation } from "@/hooks/use-row-navigation";
 import { useSort, type SortColumns } from "@/hooks/use-sort";
-import { formatTimestamp, previewLine } from "@/lib/format";
+import { previewLine } from "@/lib/format";
 import { icons } from "@/lib/icons";
 import { rowStripe } from "@/lib/row-stripe";
 import { cn } from "@/lib/utils";
@@ -62,6 +63,7 @@ export function MessageTable({
   rowAction,
   pinScope,
 }: MessageTableProps) {
+  const { formatTimestamp } = useDateFormatter();
   // With server-side paging only the loaded page is here, so sorting reorders
   // that page; otherwise it sorts every message before paging.
   const sorter = useSort("messages", serverPager ? serverPager.items : messages, COLUMNS);

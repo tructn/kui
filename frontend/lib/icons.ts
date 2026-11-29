@@ -34,6 +34,7 @@ import {
   FileOutputIcon,
   FilterIcon,
   FolderOpenIcon,
+  GaugeIcon,
   GripVerticalIcon,
   HashIcon,
   ImageIcon,
@@ -48,6 +49,7 @@ import {
   MousePointerClickIcon,
   OctagonXIcon,
   PaletteIcon,
+  PanelBottomIcon,
   PanelLeftIcon,
   PanelRightIcon,
   PencilIcon,
@@ -90,6 +92,7 @@ import {
  */
 export const icons = {
   // Kafka and KUI entities
+  dashboard: GaugeIcon,
   cluster: DatabaseIcon,
   broker: DatabaseZapIcon,
   topic: LogsIcon,
@@ -139,6 +142,7 @@ export const icons = {
   minimize: Minimize2Icon,
   toggleSidebar: PanelLeftIcon,
   toggleDetails: PanelRightIcon,
+  toggleConsole: PanelBottomIcon,
 
   // Navigation and disclosure
   chevronLeft: ChevronLeftIcon,

@@ -1,6 +1,6 @@
 use tauri::State;
 
-use super::model::{GroupDetail, GroupLag, GroupSummary, TopicConsumer};
+use super::model::{GroupActivity, GroupActivityRow, GroupDetail, GroupLag, GroupSummary, TopicConsumer};
 use super::service;
 use crate::blocking::run_blocking;
 use crate::error::Result;
@@ -20,6 +20,25 @@ pub async fn consumer_group_detail(
 ) -> Result<GroupDetail> {
     let clients = state.clients(&cluster_id)?;
     run_blocking(move || service::detail(&clients, &group)).await
+}
+
+#[tauri::command]
+pub async fn consumer_group_activity(
+    state: State<'_, AppState>,
+    cluster_id: String,
+    group: String,
+) -> Result<GroupActivity> {
+    let clients = state.clients(&cluster_id)?;
+    run_blocking(move || service::activity(&clients, &group)).await
+}
+
+#[tauri::command]
+pub async fn consumer_group_activities(
+    state: State<'_, AppState>,
+    cluster_id: String,
+) -> Result<Vec<GroupActivityRow>> {
+    let clients = state.clients(&cluster_id)?;
+    run_blocking(move || service::activities(&clients)).await
 }
 
 #[tauri::command]

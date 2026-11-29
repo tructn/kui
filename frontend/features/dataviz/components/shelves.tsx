@@ -41,7 +41,6 @@ const BUCKETS: { value: TimeBucket; label: string }[] = [
 const HINT: Record<Shelf, string> = {
   x: "Drop fields to group by: a category or a time. Add more to combine them",
   y: "Drop numbers to add up, or Count of messages",
-  series: "Optional: split each group by another field, one color per value",
 };
 
 interface ShelvesProps {
@@ -54,7 +53,6 @@ export function Shelves({ spec, onChange, kindOf }: ShelvesProps) {
   const xs = xFields(spec);
   const setX = (index: number, slot: DimensionSlot | null) =>
     onChange((s) => withXFields(s, xFields(s).flatMap((d, i) => (i !== index ? [d] : slot ? [slot] : []))));
-  const setSeries = (slot: DimensionSlot | null) => onChange((s) => ({ ...s, series: slot }));
   const setMeasures = (measures: MeasureSlot[]) => onChange((s) => ({ ...s, measures }));
 
   return (
@@ -73,9 +71,6 @@ export function Shelves({ spec, onChange, kindOf }: ShelvesProps) {
             onChange={(next) => setMeasures(next ? spec.measures.map((x, j) => (j === i ? next : x)) : spec.measures.filter((_, j) => j !== i))}
           />
         ))}
-      </ShelfZone>
-      <ShelfZone shelf="series" empty={!spec.series}>
-        {spec.series && <DimensionPill slot={spec.series} onChange={setSeries} />}
       </ShelfZone>
     </div>
   );

@@ -207,6 +207,8 @@ const READ_ONLY_COMMANDS: &[&str] = &[
     "cancel_task",
     "list_consumer_groups",
     "consumer_group_detail",
+    "consumer_group_activity",
+    "consumer_group_activities",
     "consumer_group_lags",
     "topic_consumer_groups",
     "list_actions",

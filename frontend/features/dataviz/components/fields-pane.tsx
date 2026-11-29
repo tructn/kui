@@ -39,7 +39,7 @@ export function FieldsPane({ clusterId, spec, onChange, topicFields, fields, onA
 
   function pickTopic(topic: string) {
     // Fields differ between topics, so the shelves start over; the range and chart type stay.
-    onChange((s) => ({ ...s, topic, filter: null, x: null, xMore: undefined, series: null, measures: [] }));
+    onChange((s) => ({ ...s, topic, filter: null, x: null, xMore: undefined, measures: [] }));
   }
 
   function pickRange(value: string) {

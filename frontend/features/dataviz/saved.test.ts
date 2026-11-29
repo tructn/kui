@@ -20,9 +20,6 @@ describe("names", () => {
 
   test("are suggested from what the chart shows", () => {
     expect(suggestName(spec)).toBe("Sum of total by status");
-    expect(suggestName({ ...spec, series: { path: "value.country", kind: "text", bucket: null } })).toBe(
-      "Sum of total by status and country",
-    );
     expect(suggestName({ ...spec, x: null, measures: [{ path: null, aggregate: "count" }] })).toBe("Messages");
   });
 

@@ -11,9 +11,9 @@ use std::collections::HashMap;
 use kui_mql::Record;
 
 use crate::{ChartRow, ChartSpec, GroupKey, SpecError};
-use axis::{Axis, axis_keys, x_keys};
+use axis::{Axis, x_keys};
 use measure::{Acc, Budget, MAX_TRACKED_VALUES, MeasureSpec, Samples};
-use rank::{Part, fold_rare, order};
+use rank::{fold_rare, order};
 
 type Result<T> = std::result::Result<T, SpecError>;
 
@@ -21,21 +21,18 @@ fn invalid(message: impl Into<String>) -> SpecError {
     SpecError(message.into())
 }
 
-/// Distinct (x, series) groups tracked. Values first seen after that go to `Other`.
+/// Distinct x groups tracked. Values first seen after that go to `Other`.
 const MAX_GROUPS: usize = 20_000;
 const MAX_TOP: usize = 100;
-/// Series kept per chart; past this many lines or stacks can't be told apart.
-const MAX_SERIES: usize = 10;
 const MAX_MEASURES: usize = 8;
 /// Fields the x axis can combine; each adds a factor to the number of groups.
 const MAX_X_AXES: usize = 3;
 
-/// (x, series); `None` where the chart has no such axis.
-type GroupId = (Option<GroupKey>, Option<GroupKey>);
+/// `None` where the chart has no x axis.
+type GroupId = Option<GroupKey>;
 
 pub struct Chart {
     x: Vec<Axis>,
-    series: Option<Axis>,
     measures: Vec<MeasureSpec>,
     top: usize,
     groups: HashMap<GroupId, Vec<Acc>>,
@@ -58,7 +55,6 @@ impl Chart {
         }
         Ok(Chart {
             x: spec.x.iter().map(Axis::parse).collect::<Result<_>>()?,
-            series: spec.series.as_ref().map(Axis::parse).transpose()?,
             measures: spec.measures.iter().map(MeasureSpec::parse).collect::<Result<_>>()?,
             top: spec.top.clamp(1, MAX_TOP),
             groups: HashMap::new(),
@@ -76,18 +72,12 @@ impl Chart {
                 *missing += 1;
             }
         }
-        let xs = x_keys(&self.x, record);
-        let series = axis_keys(self.series.as_ref(), record);
-        for x in &xs {
-            for s in &series {
-                let id = (x.clone(), s.clone());
-                let full = self.groups.len() >= MAX_GROUPS && !self.groups.contains_key(&id);
-                let id =
-                    if full { (x.as_ref().map(|_| GroupKey::Other), s.as_ref().map(|_| GroupKey::Other)) } else { id };
-                let accs = self.groups.entry(id).or_insert_with(|| vec![Acc::default(); samples.len()]);
-                for ((acc, spec), s) in accs.iter_mut().zip(&self.measures).zip(&samples) {
-                    acc.add(spec.aggregate, s, &mut self.budget);
-                }
+        for id in x_keys(&self.x, record) {
+            let full = self.groups.len() >= MAX_GROUPS && !self.groups.contains_key(&id);
+            let id = if full { id.as_ref().map(|_| GroupKey::Other) } else { id };
+            let accs = self.groups.entry(id).or_insert_with(|| vec![Acc::default(); samples.len()]);
+            for ((acc, spec), s) in accs.iter_mut().zip(&self.measures).zip(&samples) {
+                acc.add(spec.aggregate, s, &mut self.budget);
             }
         }
     }
@@ -106,32 +96,26 @@ impl Chart {
     }
 
     /// The rows to draw. Categories are ordered by the first measure, largest first, with
-    /// the ones past `ChartSpec::top` (or `MAX_SERIES` for series) merged into `Other`; the
-    /// periods of a time axis are all kept, in time order.
+    /// the ones past `ChartSpec::top` merged into `Other`; the periods of a time axis are
+    /// all kept, in time order.
     pub fn rows(&self) -> Vec<ChartRow> {
         let first = self.measures[0].aggregate;
         let mut groups = self.groups.clone();
         let x_categorical = self.x.iter().any(|a| a.bucket.is_none());
-        let series_categorical = self.series.as_ref().is_some_and(|a| a.bucket.is_none());
-        if series_categorical {
-            groups = fold_rare(groups, Part::Series, MAX_SERIES, first);
-        }
         if x_categorical {
-            groups = fold_rare(groups, Part::X, self.top, first);
+            groups = fold_rare(groups, self.top, first);
         }
-        let x_order = order(&groups, Part::X, first, !x_categorical);
-        let series_order = order(&groups, Part::Series, first, !series_categorical);
+        let x_order = order(&groups, first, !x_categorical);
 
-        let mut rows: Vec<(Option<usize>, Option<usize>, ChartRow)> = groups
+        let mut rows: Vec<(Option<usize>, ChartRow)> = groups
             .into_iter()
-            .map(|((x, series), accs)| {
+            .map(|(x, accs)| {
                 let values = accs.iter().zip(&self.measures).map(|(acc, m)| acc.result(m.aggregate)).collect();
-                let rank = (x.as_ref().map(|k| x_order[k]), series.as_ref().map(|k| series_order[k]));
-                (rank.0, rank.1, ChartRow { x, series, values })
+                (x.as_ref().map(|k| x_order[k]), ChartRow { x, values })
             })
             .collect();
-        rows.sort_by_key(|(x, s, _)| (*x, *s));
-        rows.into_iter().map(|(_, _, row)| row).collect()
+        rows.sort_by_key(|(rank, _)| *rank);
+        rows.into_iter().map(|(_, row)| row).collect()
     }
 }
 
@@ -185,8 +169,8 @@ mod tests {
         Measure { field: field.map(str::to_string), aggregate }
     }
 
-    fn request(x: Option<Dimension>, series: Option<Dimension>, measures: Vec<Measure>) -> ChartSpec {
-        ChartSpec { x: x.into_iter().collect(), series, measures, top: 10 }
+    fn request(x: Option<Dimension>, measures: Vec<Measure>) -> ChartSpec {
+        ChartSpec { x: x.into_iter().collect(), measures, top: 10 }
     }
 
     fn chart(request: &ChartSpec, values: &[&str]) -> Chart {
@@ -201,7 +185,7 @@ mod tests {
 
     #[test]
     fn sums_a_field_per_category_largest_first() {
-        let req = request(dim("value.status", None), None, vec![measure(Some("value.total"), Aggregate::Sum)]);
+        let req = request(dim("value.status", None), vec![measure(Some("value.total"), Aggregate::Sum)]);
         let c = chart(
             &req,
             &[
@@ -224,7 +208,7 @@ mod tests {
 
     #[test]
     fn categories_past_top_merge_into_other() {
-        let req = ChartSpec { top: 2, ..request(dim("value.c", None), None, vec![measure(None, Aggregate::Count)]) };
+        let req = ChartSpec { top: 2, ..request(dim("value.c", None), vec![measure(None, Aggregate::Count)]) };
         let c = chart(
             &req,
             &[
@@ -244,7 +228,7 @@ mod tests {
 
     #[test]
     fn time_axes_bucket_payload_dates_in_time_order() {
-        let req = request(dim("value.at", Some(TimeBucket::Day)), None, vec![measure(None, Aggregate::Count)]);
+        let req = request(dim("value.at", Some(TimeBucket::Day)), vec![measure(None, Aggregate::Count)]);
         let c = chart(
             &req,
             &[
@@ -264,7 +248,7 @@ mod tests {
 
     #[test]
     fn the_kafka_timestamp_can_be_the_time_axis() {
-        let req = request(dim("timestamp", Some(TimeBucket::Hour)), None, vec![measure(None, Aggregate::Count)]);
+        let req = request(dim("timestamp", Some(TimeBucket::Hour)), vec![measure(None, Aggregate::Count)]);
         let mut c = Chart::new(&req).unwrap();
         c.add(&message("{}", 3_600_000 + 5));
         c.add(&message("{}", 3_600_000 + 10));
@@ -276,7 +260,6 @@ mod tests {
     fn arrays_fan_out_to_each_group_and_each_number() {
         let req = request(
             dim("value.items[*].sku", None),
-            None,
             vec![
                 measure(None, Aggregate::Count),
                 measure(Some("value.items[*].qty"), Aggregate::Avg),
@@ -292,7 +275,7 @@ mod tests {
 
     #[test]
     fn several_x_fields_group_by_each_combination() {
-        let mut req = request(dim("value.country", None), None, vec![measure(None, Aggregate::Count)]);
+        let mut req = request(dim("value.country", None), vec![measure(None, Aggregate::Count)]);
         req.x.extend(dim("value.status", None));
         let c = chart(
             &req,
@@ -324,7 +307,7 @@ mod tests {
 
     #[test]
     fn too_many_x_fields_are_refused() {
-        let mut req = request(dim("value.a", None), None, vec![measure(None, Aggregate::Count)]);
+        let mut req = request(dim("value.a", None), vec![measure(None, Aggregate::Count)]);
         for field in ["value.b", "value.c", "value.d"] {
             req.x.extend(dim(field, None));
         }
@@ -332,43 +315,15 @@ mod tests {
     }
 
     #[test]
-    fn series_split_each_x_group() {
-        let req = request(
-            dim("value.day", None),
-            dim("value.country", None),
-            vec![measure(Some("value.total"), Aggregate::Sum)],
-        );
-        let c = chart(
-            &req,
-            &[
-                r#"{"day":"mon","country":"VN","total":5}"#,
-                r#"{"day":"mon","country":"US","total":9}"#,
-                r#"{"day":"tue","country":"VN","total":1}"#,
-            ],
-        );
-        let summary: Vec<_> = c.rows().into_iter().map(|r| (r.x, r.series, r.values[0])).collect();
-        assert_eq!(
-            summary,
-            vec![
-                (text("mon"), text("US"), Some(9.0)),
-                (text("mon"), text("VN"), Some(5.0)),
-                (text("tue"), text("VN"), Some(1.0))
-            ]
-        );
-    }
-
-    #[test]
     fn a_measure_with_no_numbers_has_no_value() {
-        let req =
-            request(None, None, vec![measure(Some("value.total"), Aggregate::Min), measure(None, Aggregate::Count)]);
+        let req = request(None, vec![measure(Some("value.total"), Aggregate::Min), measure(None, Aggregate::Count)]);
         let c = chart(&req, &[r#"{"total":"x"}"#]);
-        assert_eq!(c.rows(), vec![ChartRow { x: None, series: None, values: vec![None, Some(1.0)] }]);
+        assert_eq!(c.rows(), vec![ChartRow { x: None, values: vec![None, Some(1.0)] }]);
     }
 
     #[test]
     fn unique_values_past_the_group_cap_go_to_other() {
-        let req =
-            ChartSpec { top: MAX_TOP, ..request(dim("value.id", None), None, vec![measure(None, Aggregate::Count)]) };
+        let req = ChartSpec { top: MAX_TOP, ..request(dim("value.id", None), vec![measure(None, Aggregate::Count)]) };
         let mut c = Chart::new(&req).unwrap();
         for i in 0..MAX_GROUPS + 50 {
             c.add(&message(&format!(r#"{{"id":"{i}"}}"#), 0));
@@ -382,7 +337,7 @@ mod tests {
 
     #[test]
     fn median_takes_the_middle_or_averages_the_two_middle_numbers() {
-        let req = request(dim("value.k", None), None, vec![measure(Some("value.n"), Aggregate::Median)]);
+        let req = request(dim("value.k", None), vec![measure(Some("value.n"), Aggregate::Median)]);
         let c = chart(
             &req,
             &[
@@ -403,7 +358,6 @@ mod tests {
     fn distinct_counts_each_value_once_for_text_numbers_and_arrays() {
         let req = request(
             dim("value.k", None),
-            None,
             vec![measure(Some("value.user"), Aggregate::Distinct), measure(Some("value.tags[*]"), Aggregate::Distinct)],
         );
         let c = chart(
@@ -422,7 +376,7 @@ mod tests {
     fn distinct_merged_into_other_is_not_double_counted() {
         let req = ChartSpec {
             top: 1,
-            ..request(dim("value.k", None), None, vec![measure(Some("value.user"), Aggregate::Distinct)])
+            ..request(dim("value.k", None), vec![measure(Some("value.user"), Aggregate::Distinct)])
         };
         let c = chart(
             &req,
@@ -439,7 +393,7 @@ mod tests {
 
     #[test]
     fn medians_and_distinct_counts_stop_tracking_at_the_budget() {
-        let req = request(None, None, vec![measure(Some("value.n"), Aggregate::Distinct)]);
+        let req = request(None, vec![measure(Some("value.n"), Aggregate::Distinct)]);
         let mut c = Chart::new(&req).unwrap();
         c.budget.left = 3;
         for i in 0..10 {
@@ -451,13 +405,13 @@ mod tests {
 
     #[test]
     fn distinct_needs_a_field() {
-        assert!(Chart::new(&request(None, None, vec![measure(None, Aggregate::Distinct)])).is_err());
+        assert!(Chart::new(&request(None, vec![measure(None, Aggregate::Distinct)])).is_err());
     }
 
     #[test]
     fn bad_requests_fail_before_reading() {
-        assert!(Chart::new(&request(None, None, vec![])).is_err());
-        assert!(Chart::new(&request(None, None, vec![measure(None, Aggregate::Sum)])).is_err());
-        assert!(Chart::new(&request(dim("value.", None), None, vec![measure(None, Aggregate::Count)])).is_err());
+        assert!(Chart::new(&request(None, vec![])).is_err());
+        assert!(Chart::new(&request(None, vec![measure(None, Aggregate::Sum)])).is_err());
+        assert!(Chart::new(&request(dim("value.", None), vec![measure(None, Aggregate::Count)])).is_err());
     }
 }

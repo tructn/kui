@@ -34,14 +34,16 @@ describe("Nothing changes without the user's consent", () => {
 
   it("records the commands the UI sends", async () => {
     // Without this, every check below would pass trivially on a build without VITE_E2E.
-    // Brokers is the home page and already loaded, so visit pages that fetch on first open.
+    // The dashboard home page has already loaded the lists, so open a page that fetches on first open.
     await goTo("Topics");
-    await goTo("Consumer groups");
-    expect(await commandsSent()).toEqual(expect.arrayContaining(["list_topics", "list_consumer_groups"]));
+    await $("span=demo.orders").click();
+    await expect($("h1*=demo.orders")).toBeDisplayed();
+    expect(await commandsSent()).toEqual(expect.arrayContaining(["topic_detail"]));
   });
 
   it("browses every page, tab, message and group", async () => {
     await goTo("Brokers");
+    await goTo("Dashboard");
     await goTo("Topics");
     await $("span=demo.orders").click();
     await expect($("h1*=demo.orders")).toBeDisplayed();
@@ -141,6 +143,7 @@ describe("Nothing changes without the user's consent", () => {
     await openDialog().waitForExist({ reverse: true });
 
     for (const [key, heading] of [
+      ["0", "Dashboard"],
       ["1", "Brokers"],
       ["3", "Consumer groups"],
       ["4", "Actions"],

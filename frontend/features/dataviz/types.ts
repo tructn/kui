@@ -25,7 +25,6 @@ export interface ChartRequest {
   limit: number;
   query: string | null;
   x: Dimension[];
-  series: Dimension | null;
   measures: Measure[];
   top: number;
 }
@@ -41,7 +40,6 @@ export type GroupKey =
 
 export interface ChartRow {
   x: GroupKey | null;
-  series: GroupKey | null;
   /** One per measure; null when no message in the group had a number for it. */
   values: (number | null)[];
 }

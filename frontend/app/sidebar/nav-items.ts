@@ -17,9 +17,11 @@ export interface NavItem {
   stage?: ReleaseStage;
 }
 
-// Ordered the way a cluster is built up: the brokers, the topics they host,
-// then the consumer groups reading those topics.
+// The dashboard summarizes the rest, then the pages are ordered the way a cluster is built up:
+// the brokers, the topics they host, then the consumer groups reading those topics.
 export const CLUSTER_ITEMS: NavItem[] = [
+  // ⌘0, not ⌘1: Brokers through Data Viz kept the keys people already use.
+  { label: "Dashboard", icon: icons.dashboard, page: "dashboard", route: { page: "dashboard" }, key: "0" },
   { label: "Brokers", icon: icons.broker, page: "brokers", route: { page: "brokers" }, key: "1" },
   { label: "Topics", icon: icons.topic, page: "topics", route: { page: "topics" }, key: "2" },
   {

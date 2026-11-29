@@ -1,3 +1,5 @@
+import { DEFAULT_FORMAT, type DateFormat, formatEpoch } from "./date-format";
+
 const numberFormat = new Intl.NumberFormat();
 
 export function formatNumber(value: number): string {
@@ -16,17 +18,17 @@ export function formatBytes(bytes: number): string {
   return `${value.toFixed(1)} ${units[unit]}`;
 }
 
-// Every time in the UI is UTC, so it reads the same as broker logs and on every teammate's machine.
+// Times are UTC unless the user picks another zone, so they read the same as broker logs and on every
+// teammate's machine. Pattern and zone are set in Settings → General (see `date-format.ts`).
 
-/** UTC date-time with milliseconds, e.g. `2026-10-12 08:15:02.123 UTC`. */
-export function formatTimestamp(epochMs: number | null): string {
-  if (epochMs == null) return "—";
-  return `${new Date(epochMs).toISOString().slice(0, 23).replace("T", " ")} UTC`;
+/** Date-time with milliseconds, e.g. `12/10/2026 08:15:02.123 UTC` with the default pattern. */
+export function formatTimestamp(epochMs: number | null, format: DateFormat = DEFAULT_FORMAT): string {
+  return epochMs == null ? "—" : formatEpoch(epochMs, format, true);
 }
 
-/** UTC date-time to the second, e.g. `2026-10-12 08:15:02 UTC`. */
-export function formatDateTime(epochMs: number): string {
-  return `${new Date(epochMs).toISOString().slice(0, 19).replace("T", " ")} UTC`;
+/** Date-time to the second, e.g. `12/10/2026 08:15:02 UTC` with the default pattern. */
+export function formatDateTime(epochMs: number, format: DateFormat = DEFAULT_FORMAT): string {
+  return formatEpoch(epochMs, format);
 }
 
 /**

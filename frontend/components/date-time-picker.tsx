@@ -1,11 +1,12 @@
 import { useId, useState } from "react";
 
+import { useDateFormatter } from "@/app/stores/date-format-store";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { formatDateTime } from "@/lib/format";
+import { fromWallClock, toWallClock, TIME_ZONES } from "@/lib/date-format";
 import { icons } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
@@ -18,7 +19,7 @@ interface DateTimePickerProps {
 }
 
 /**
- * One field for a UTC date and time (to the second): the button shows both, and
+ * One field for a date and time (to the second) in the zone chosen in Settings: the button shows both, and
  * its popover holds the calendar with the time underneath. Picks are a draft
  * until Done (or Enter in the time field) applies them; Esc or a click outside
  * closes it without changing anything.
@@ -27,18 +28,22 @@ interface DateTimePickerProps {
  * days, Enter picks one), Tab moves on to the time field and Done.
  */
 export function DateTimePicker({ value, onChange, label, className }: DateTimePickerProps) {
+  const { formatDateTime, timeZone } = useDateFormatter();
   const [open, setOpen] = useState(false);
   const timeId = useId();
-  const [draft, setDraft] = useState(value);
+  // The draft is a wall clock: its UTC fields read as the date and time in the chosen zone,
+  // because the calendar and time input only work on UTC fields. `apply` converts it back.
+  const [draft, setDraft] = useState(() => new Date(toWallClock(value.getTime(), timeZone)));
   // The time field is edited segment by segment, and is empty while half typed,
   // so it keeps its own text and only updates the draft with complete times.
-  const [time, setTime] = useState(() => utcTime(value));
+  const [time, setTime] = useState(() => utcTime(draft));
 
   /** Opening starts a fresh draft from the applied value; closing discards it. */
   function toggle(next: boolean) {
     if (next) {
-      setDraft(value);
-      setTime(utcTime(value));
+      const wall = new Date(toWallClock(value.getTime(), timeZone));
+      setDraft(wall);
+      setTime(utcTime(wall));
     }
     setOpen(next);
   }
@@ -61,7 +66,8 @@ export function DateTimePicker({ value, onChange, label, className }: DateTimePi
   }
 
   function apply() {
-    if (draft.getTime() !== value.getTime()) onChange(draft);
+    const picked = new Date(fromWallClock(draft.getTime(), timeZone));
+    if (picked.getTime() !== value.getTime()) onChange(picked);
     setOpen(false);
   }
 
@@ -96,7 +102,7 @@ export function DateTimePicker({ value, onChange, label, className }: DateTimePi
         >
           <div className="flex flex-1 flex-col gap-1.5">
             <Label htmlFor={timeId} className="text-xs text-muted-foreground">
-              Time (UTC)
+              Time, {TIME_ZONES[timeZone]}
             </Label>
             <Input
               id={timeId}

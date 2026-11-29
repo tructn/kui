@@ -4,7 +4,7 @@ import { $, $$, browser, expect } from "@wdio/globals";
 export const KAFKA_BOOTSTRAP = process.env.KAFKA_BOOTSTRAP ?? "localhost:9092";
 export const CLUSTER_NAME = "E2E Kafka";
 /** The page a cluster opens on after it is selected or saved. */
-export const HOME_PAGE = "Brokers";
+export const HOME_PAGE = "Dashboard";
 
 /** A name no other test run has used, so specs never collide. */
 export function uniqueName(prefix: string): string {
@@ -42,7 +42,7 @@ export async function waitForToastsToClear() {
   });
 }
 
-export async function goTo(page: "Topics" | "Consumer groups" | "Brokers" | "Actions" | "Data Viz") {
+export async function goTo(page: "Dashboard" | "Topics" | "Consumer groups" | "Brokers" | "Actions" | "Data Viz") {
   // A sheet or dialog that is still fading out covers the sidebar and would intercept the click.
   await openSheet().waitForExist({ reverse: true });
   await openDialog().waitForExist({ reverse: true });
@@ -138,7 +138,7 @@ export async function snapshot(name: string) {
  */
 export async function ensureCluster() {
   // Wait for the app to render one of its two start screens before deciding.
-  // A selected cluster opens on its home page (Brokers); a fresh app shows the welcome screen.
+  // A selected cluster opens on its home page (Dashboard); a fresh app shows the welcome screen.
   await browser.waitUntil(
     async () => (await $(`h1=${HOME_PAGE}`).isExisting()) || (await $("button=Add cluster").isExisting()),
     { timeoutMsg: "The app showed neither the cluster home page nor the welcome screen" },

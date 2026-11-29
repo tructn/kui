@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import type { ListedField } from "../fields";
 import { COUNT_FIELD, shortPath, type ChartField, type FieldKind, type Shelf } from "../spec";
 
-export const SHELF_LABEL: Record<Shelf, string> = { x: "X axis", y: "Y axis", series: "Split by" };
+export const SHELF_LABEL: Record<Shelf, string> = { x: "X axis", y: "Y axis" };
 
 const KIND_ICON: Record<FieldKind, IconComponent> = {
   number: icons.numberField,
@@ -133,7 +133,7 @@ function FieldRow({ field, label, onAdd }: FieldRowProps) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuLabel className="text-xs">Add to</DropdownMenuLabel>
-          {(["x", "y", "series"] as const).map((shelf) => (
+          {(["x", "y"] as const).map((shelf) => (
             <DropdownMenuItem key={shelf} onSelect={() => onAdd(shelf, field)}>
               {SHELF_LABEL[shelf]}
             </DropdownMenuItem>

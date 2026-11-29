@@ -41,7 +41,7 @@ export function ChartMenu({ clusterId, spec, savedId, onOpen, onNew, onSaved }: 
   );
   const current = saved.find((i) => i.id === savedId);
   const edited = isEdited(spec, current);
-  const hasContent = spec.measures.length > 0 || spec.x !== null || spec.series !== null;
+  const hasContent = spec.measures.length > 0 || spec.x !== null;
   const canSave = missingPart(spec) === null && (!current || edited);
   const [naming, setNaming] = useState<Naming | null>(null);
   const [discarding, setDiscarding] = useState<(() => void) | null>(null);

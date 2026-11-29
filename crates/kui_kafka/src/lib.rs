@@ -7,6 +7,7 @@ mod cluster;
 pub mod connection;
 mod error;
 mod fetch;
+pub mod group_activity;
 #[allow(unsafe_code)] // librdkafka call rust-rdkafka does not wrap
 mod group_offsets;
 #[allow(unsafe_code)] // librdkafka calls rust-rdkafka does not wrap

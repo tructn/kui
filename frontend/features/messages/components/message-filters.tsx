@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 
+import { useDateFormatter } from "@/app/stores/date-format-store";
 import { DateTimePicker } from "@/components/date-time-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,7 +8,6 @@ import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatDateTime } from "@/lib/format";
 import { icons } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
@@ -38,6 +38,7 @@ interface MessageFiltersProps {
  * Dropdowns apply at once, typed values after a short pause.
  */
 export function MessageFilters({ partitions, filters, onChange, disabled }: MessageFiltersProps) {
+  const { formatDateTime } = useDateFormatter();
   const [offset, setOffset] = useState("0");
   const [time, setTime] = useState(() => new Date(Date.now() - 60 * 60 * 1000));
   const id = useId();
@@ -81,7 +82,7 @@ export function MessageFilters({ partitions, filters, onChange, disabled }: Mess
               variant="ghost"
               size="icon-xs"
               disabled={disabled}
-              aria-label={`Reading options: ${summary(filters)}`}
+              aria-label={`Reading options: ${summary(filters, formatDateTime)}`}
             >
               <icons.readingOptions
                 className={cn(isDefault(filters) ? "text-muted-foreground" : "text-primary")}
@@ -89,7 +90,7 @@ export function MessageFilters({ partitions, filters, onChange, disabled }: Mess
             </Button>
           </PopoverTrigger>
         </TooltipTrigger>
-        <TooltipContent>{summary(filters)}</TooltipContent>
+        <TooltipContent>{summary(filters, formatDateTime)}</TooltipContent>
       </Tooltip>
       <PopoverContent align="start" className="w-64 gap-3">
         <div className="flex flex-col gap-1.5">
@@ -155,12 +156,12 @@ function isDefault({ partition, from }: BrowseFilters): boolean {
 }
 
 /** e.g. "All partitions · Newest" or "Partition 2 · From offset 120". */
-function summary({ partition, from, value }: BrowseFilters): string {
+function summary({ partition, from, value }: BrowseFilters, formatDateTime: (epochMs: number) => string): string {
   const where = partition == null ? "All partitions" : `Partition ${partition}`;
-  return `${where} · ${startLabel(from, value)}`;
+  return `${where} · ${startLabel(from, value, formatDateTime)}`;
 }
 
-function startLabel(from: StartFrom, value: number | null): string {
+function startLabel(from: StartFrom, value: number | null, formatDateTime: (epochMs: number) => string): string {
   switch (from) {
     case "latest":
       return "Newest";

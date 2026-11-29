@@ -43,7 +43,6 @@ export interface ChartSpec {
   x: DimensionSlot | null;
   /** Further x fields: each group is a combination of values. Absent in charts saved before they existed. */
   xMore?: DimensionSlot[];
-  series: DimensionSlot | null;
   measures: MeasureSlot[];
   /** null: picked from the shelves (`chartType`). */
   chart: ChartType | null;
@@ -63,7 +62,7 @@ export type SortOrder = (typeof SORT_ORDERS)[number];
 export const PALETTES = ["default", "vivid", "colorblind", "ocean", "sunset", "forest", "mono"] as const;
 export type Palette = (typeof PALETTES)[number];
 
-export type Shelf = "x" | "y" | "series";
+export type Shelf = "x" | "y";
 
 export const MAX_MEASURES = 4;
 /** Mirrors `MAX_X_AXES` in the `kui_dataviz` crate. */
@@ -78,7 +77,6 @@ export const EMPTY_SPEC: ChartSpec = {
   range: { kind: "latest", limit: 10_000 },
   filter: null,
   x: null,
-  series: null,
   measures: [],
   chart: null,
   top: 10,
@@ -94,8 +92,6 @@ export function dropField(spec: ChartSpec, shelf: Shelf, field: ChartField): Cha
       if (placed.length >= MAX_X_FIELDS || placed.some((d) => d.path === slot.path)) return spec;
       return { ...spec, xMore: [...(spec.xMore ?? []), slot] };
     }
-    case "series":
-      return { ...spec, series: dimension(field) };
     case "y": {
       const measure = measureFor(field);
       const exists = spec.measures.some((m) => m.path === measure.path && m.aggregate === measure.aggregate);
@@ -156,14 +152,14 @@ export function palette(spec: ChartSpec): Palette {
   return spec.palette ?? "default";
 }
 
-/** Chart types that show one slice per x group, so they can't also split into series. */
+/** Chart types that show one slice per x group. */
 function isSliceChart(chart: ChartType): boolean {
   return chart === "pie" || chart === "radial";
 }
 
 /** The chart drawn when none was picked: a line over time, bars for categories. */
 export function chartType(spec: ChartSpec): ChartType | "number" {
-  if (!spec.x) return spec.series ? "bar" : "number";
+  if (!spec.x) return "number";
   if (spec.chart) return spec.chart;
   return isTimeAxis(spec) ? "line" : "bar";
 }
@@ -173,7 +169,6 @@ export function chartConflict(spec: ChartSpec): string | null {
   const chart = chartType(spec);
   if (chart === "number" || !isSliceChart(chart)) return null;
   const name = chart === "pie" ? "A pie chart" : "A radial chart";
-  if (spec.series) return `${name} shows one slice per x value, so it can't also split by a series. Remove the series field or pick another chart type.`;
   if (xFields(spec).length > 1) return `${name} shows one slice per x value, so it can't use several x fields. Keep one x field or pick another chart type.`;
   return null;
 }
@@ -195,7 +190,6 @@ export function toRequest(spec: ChartSpec, now: number): ChartRequest | null {
     ...range,
     query: spec.filter?.trim() || null,
     x: xFields(spec).map((d) => ({ field: d.path, bucket: d.bucket })),
-    series: spec.series && { field: spec.series.path, bucket: spec.series.bucket },
     measures: spec.measures.map((m) => ({ field: m.path, aggregate: m.aggregate })),
     top: spec.top,
   };

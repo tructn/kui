@@ -14,11 +14,13 @@ interface VerticalSplitProps {
   initial?: number;
   /** Names the divider for assistive tech, e.g. "Resize executions and console". */
   label: string;
+  /** Shrinks the bottom pane to its content and gives the top pane the rest; the divider is hidden. */
+  bottomCollapsed?: boolean;
   className?: string;
 }
 
 /** Two stacked panes with a draggable, keyboard-operable divider that overlays the boundary between them instead of taking space. Each pane is a flex column that sizes its own scrolling content. */
-export function VerticalSplit({ top, bottom, initial = 0.55, label, className }: VerticalSplitProps) {
+export function VerticalSplit({ top, bottom, initial = 0.55, label, bottomCollapsed = false, className }: VerticalSplitProps) {
   const container = useRef<HTMLDivElement>(null);
   const [fraction, setFraction] = useState(() => clampSplit(initial));
   const [dragging, setDragging] = useState(false);
@@ -47,28 +49,30 @@ export function VerticalSplit({ top, bottom, initial = 0.55, label, className }:
 
   return (
     <div ref={container} className={cn("flex min-h-0 flex-col", className)}>
-      <div className="flex min-h-0 flex-col" style={{ flex: `0 0 ${fraction * 100}%` }}>
+      <div className="flex min-h-0 flex-col" style={{ flex: bottomCollapsed ? "1 1 0%" : `0 0 ${fraction * 100}%` }}>
         {top}
       </div>
-      <div
-        role="separator"
-        aria-orientation="horizontal"
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(fraction * 100)}
-        tabIndex={0}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={endDrag}
-        onPointerCancel={endDrag}
-        onKeyDown={onKeyDown}
-        className="group relative z-10 h-0 shrink-0 touch-none outline-none"
-      >
-        <div className="absolute inset-x-0 -top-1.5 h-3 cursor-row-resize" />
-        <ResizeGrip orientation="horizontal" />
-      </div>
-      <div className="flex min-h-0 flex-1 flex-col">{bottom}</div>
+      {!bottomCollapsed && (
+        <div
+          role="separator"
+          aria-orientation="horizontal"
+          aria-label={label}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(fraction * 100)}
+          tabIndex={0}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          onKeyDown={onKeyDown}
+          className="group relative z-10 h-0 shrink-0 touch-none outline-none"
+        >
+          <div className="absolute inset-x-0 -top-1.5 h-3 cursor-row-resize" />
+          <ResizeGrip orientation="horizontal" />
+        </div>
+      )}
+      <div className={cn("flex min-h-0 flex-col", bottomCollapsed ? "shrink-0" : "flex-1")}>{bottom}</div>
     </div>
   );
 }

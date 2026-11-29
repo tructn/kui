@@ -49,7 +49,6 @@ describe("dropping fields", () => {
 
   test("a time on an axis groups by day, anything else by value", () => {
     expect(dropField(spec, "x", at).x).toEqual({ path: "value.occurredAt", kind: "time", bucket: "day" });
-    expect(dropField(spec, "series", status).series).toEqual({ path: "value.status", kind: "text", bucket: null });
   });
 });
 
@@ -61,23 +60,13 @@ describe("chart type", () => {
     expect(chartType({ ...dropField(spec, "x", status), chart: "area" })).toBe("area");
   });
 
-  test("a pie or radial can't show series, and says why instead of drawing bars", () => {
-    const s = { ...dropField(dropField(spec, "x", status), "series", status), chart: "pie" as const };
-    expect(chartType(s)).toBe("pie");
-    expect(chartConflict(s)).toContain("series");
-    expect(chartConflict({ ...s, chart: "radial" })).toContain("series");
-    expect(chartConflict({ ...s, chart: "bar" })).toBeNull();
-  });
-
-  test("a pie can't show several x fields", () => {
+  test("a pie or radial can't show several x fields, and says why instead of drawing bars", () => {
     const s = { ...dropField(dropField(spec, "x", status), "x", at), chart: "pie" as const };
+    expect(chartType(s)).toBe("pie");
     expect(chartConflict(s)).toContain("x fields");
+    expect(chartConflict({ ...s, chart: "radial" })).toContain("x fields");
+    expect(chartConflict({ ...s, chart: "bar" })).toBeNull();
     expect(chartConflict(dropField(spec, "x", status))).toBeNull();
-  });
-
-  test("a radar keeps its series, one polygon each", () => {
-    const s = { ...dropField(dropField(spec, "x", status), "series", status), chart: "radar" as const };
-    expect(chartType(s)).toBe("radar");
   });
 });
 
@@ -104,7 +93,6 @@ describe("requests", () => {
       limit: 10_000,
       query: "value.status = 'paid'",
       x: [{ field: "value.occurredAt", bucket: "day" }],
-      series: null,
       measures: [{ field: "value.total", aggregate: "sum" }],
       top: 10,
     });
