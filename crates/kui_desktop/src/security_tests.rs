@@ -200,6 +200,7 @@ const READ_ONLY_COMMANDS: &[&str] = &[
     "chart_messages",
     "tail_messages",
     "export_messages",
+    "export_chart",
     "check_message_query",
     "list_generators",
     "preview_records",

@@ -1,6 +1,6 @@
 // Mirrors the chart types in `crates/kui_desktop/src/features/messages/model.rs`.
 
-export type Aggregate = "count" | "sum" | "avg" | "min" | "max";
+export type Aggregate = "count" | "sum" | "avg" | "min" | "max" | "median" | "distinct";
 
 export type TimeBucket = "minute" | "hour" | "day" | "week" | "month";
 
@@ -53,4 +53,14 @@ export interface ChartData {
   /** Per measure: kept messages with no number for it. */
   missing: number[];
   stop: ChartStop;
+  /** A median or distinct count ran past its memory budget, so it may be a little off. */
+  approximate: boolean;
+}
+
+export interface ChartExport {
+  /** Suggested file name, without extension. */
+  name: string;
+  format: "csv" | "png";
+  /** The CSV text, or the PNG as base64. */
+  data: string;
 }

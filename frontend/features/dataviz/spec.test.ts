@@ -6,6 +6,7 @@ import {
   COUNT_FIELD,
   dropField,
   EMPTY_SPEC,
+  legendPosition,
   MAX_MEASURES,
   MAX_MESSAGES,
   measureLabel,
@@ -57,6 +58,19 @@ describe("chart type", () => {
   test("a pie can't show series, so it falls back to bars", () => {
     const s = { ...dropField(dropField(spec, "x", status), "series", status), chart: "pie" as const };
     expect(chartType(s)).toBe("bar");
+    expect(chartType({ ...s, chart: "radial" })).toBe("bar");
+  });
+
+  test("a radar keeps its series, one polygon each", () => {
+    const s = { ...dropField(dropField(spec, "x", status), "series", status), chart: "radar" as const };
+    expect(chartType(s)).toBe("radar");
+  });
+});
+
+describe("legend", () => {
+  test("sits at the bottom unless moved", () => {
+    expect(legendPosition(spec)).toBe("bottom");
+    expect(legendPosition({ ...spec, legend: "right" })).toBe("right");
   });
 });
 
@@ -106,9 +120,11 @@ describe("labels and aggregates", () => {
     expect(measureLabel({ path: "headers.source", aggregate: "count" })).toBe("Count of headers.source");
   });
 
-  test("text fields can only be counted", () => {
-    expect(aggregatesFor({ path: "value.total", aggregate: "sum" }, "number")).toContain("avg");
-    expect(aggregatesFor({ path: "value.status", aggregate: "count" }, "text")).toEqual(["count"]);
+  test("text fields can only be counted, plainly or by different values", () => {
+    expect(aggregatesFor({ path: "value.total", aggregate: "sum" }, "number")).toEqual(
+      expect.arrayContaining(["avg", "median", "distinct"]),
+    );
+    expect(aggregatesFor({ path: "value.status", aggregate: "count" }, "text")).toEqual(["count", "distinct"]);
     expect(aggregatesFor({ path: null, aggregate: "count" }, undefined)).toEqual(["count"]);
   });
 });

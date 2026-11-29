@@ -29,7 +29,7 @@ export function useShortcut(combo: string, handler: () => void, enabled = true) 
   }, [combo, enabled]);
 }
 
-function isEditable(target: EventTarget | null): boolean {
+export function isEditable(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   return (
     target.isContentEditable ||

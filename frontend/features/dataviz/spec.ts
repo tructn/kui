@@ -25,7 +25,10 @@ export interface MeasureSlot {
   aggregate: Aggregate;
 }
 
-export type ChartType = "bar" | "line" | "area" | "pie";
+export type ChartType = "bar" | "hbar" | "line" | "area" | "pie" | "radar" | "radial";
+
+export const LEGEND_POSITIONS = ["bottom", "top", "left", "right", "hidden"] as const;
+export type LegendPosition = (typeof LEGEND_POSITIONS)[number];
 
 export type RangeChoice =
   | { kind: "latest"; limit: number }
@@ -43,7 +46,14 @@ export interface ChartSpec {
   /** null: picked from the shelves (`chartType`). */
   chart: ChartType | null;
   top: number;
+  /** Absent in charts saved before the legend could move; those keep it at the bottom. */
+  legend?: LegendPosition;
+  /** Absent: as read, largest group first for categories and in time order for periods. */
+  sort?: SortOrder;
 }
+
+export const SORT_ORDERS = ["value-desc", "value-asc", "label-asc", "label-desc"] as const;
+export type SortOrder = (typeof SORT_ORDERS)[number];
 
 export type Shelf = "x" | "y" | "series";
 
@@ -91,16 +101,29 @@ function measureFor(field: ChartField): MeasureSlot {
   return { path: field.path, aggregate: field.kind === "number" ? "sum" : "count" };
 }
 
-/** The aggregates a measure can switch to: only counting makes sense for text. */
+/** The aggregates a measure can switch to: only counting and distinct counting make sense for text. */
 export function aggregatesFor(measure: MeasureSlot, kind: FieldKind | undefined): Aggregate[] {
   if (measure.path === null) return ["count"];
-  return kind === "number" ? ["sum", "avg", "min", "max", "count"] : ["count"];
+  return kind === "number" ? ["sum", "avg", "min", "max", "median", "distinct", "count"] : ["count", "distinct"];
+}
+
+export function isCounting(aggregate: Aggregate): boolean {
+  return aggregate === "count" || aggregate === "distinct";
+}
+
+export function legendPosition(spec: ChartSpec): LegendPosition {
+  return spec.legend ?? "bottom";
+}
+
+/** Chart types that show one slice per x group, so they can't also split into series. */
+function isSliceChart(chart: ChartType): boolean {
+  return chart === "pie" || chart === "radial";
 }
 
 /** The chart drawn when none was picked: a line over time, bars for categories. */
 export function chartType(spec: ChartSpec): ChartType | "number" {
   if (!spec.x) return spec.series ? "bar" : "number";
-  if (spec.chart) return spec.chart === "pie" && spec.series ? "bar" : spec.chart;
+  if (spec.chart) return isSliceChart(spec.chart) && spec.series ? "bar" : spec.chart;
   return spec.x.bucket ? "line" : "bar";
 }
 
@@ -144,6 +167,8 @@ const AGGREGATE_LABEL: Record<Aggregate, string> = {
   avg: "Average",
   min: "Min",
   max: "Max",
+  median: "Median",
+  distinct: "Distinct count",
 };
 
 export function aggregateLabel(aggregate: Aggregate): string {

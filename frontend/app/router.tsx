@@ -1,7 +1,7 @@
 import { ActionPage, ActionsPage } from "@/features/actions";
 import { BrokersPage } from "@/features/brokers";
 import { ConsumerGroupsPage } from "@/features/consumer-groups";
-import { InsightsPage } from "@/features/insights";
+import { DataVizPage } from "@/features/dataviz";
 import { TopicPage, TopicsPage } from "@/features/topics";
 
 import { useNavigation, type Route } from "./stores/navigation-store";
@@ -34,8 +34,8 @@ function Page() {
       return <TopicPage key={`${clusterId}/${route.topic}`} topic={route.topic} />;
     case "consumer-groups":
       return <ConsumerGroupsPage key={clusterId} />;
-    case "insights":
-      return <InsightsPage key={clusterId} />;
+    case "dataviz":
+      return <DataVizPage key={clusterId} />;
     case "actions":
       return <ActionsPage key={clusterId} />;
     case "action":

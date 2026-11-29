@@ -1,7 +1,7 @@
 // Turns aggregated rows into what a chart draws: one point per x group, one key per line,
 // bar or slice. Pure, so the reshaping is tested without rendering a chart.
 
-import { measureLabel, type ChartSpec } from "./spec";
+import { isCounting, measureLabel, type ChartSpec, type SortOrder } from "./spec";
 import type { ChartData, ChartRow, GroupKey, TimeBucket } from "./types";
 
 export interface PlotSeries {
@@ -16,6 +16,8 @@ export type PlotPoint = { label: string } & Record<string, number | string | nul
 export interface Plot {
   points: PlotPoint[];
   series: PlotSeries[];
+  /** The x group each point stands for, same order as `points`; what a click on it drills into. */
+  groups: (GroupKey | null)[];
 }
 
 const PALETTE_SIZE = 8;
@@ -57,8 +59,60 @@ export function periodLabel(ms: number, bucket: TimeBucket): string {
 }
 
 export function toPlot(data: ChartData, spec: ChartSpec): Plot {
-  const rows = spec.x?.bucket ? fillGaps(data.rows, spec) : data.rows;
+  const filled = spec.x?.bucket ? fillGaps(data.rows, spec) : data.rows;
+  const rows = spec.sort ? sortRows(filled, spec.sort, spec) : filled;
   return spec.series ? bySeries(rows, spec) : byMeasure(rows, spec);
+}
+
+interface GroupTotal {
+  key: GroupKey | null;
+  label: string;
+  total: number;
+}
+
+/**
+ * Orders the x groups, keeping every group's own rows together and in their order.
+ * "(none)" and "Other" stay last whichever way it goes.
+ */
+function sortRows(rows: ChartRow[], order: SortOrder, spec: ChartSpec): ChartRow[] {
+  const bucket = spec.x?.bucket ?? null;
+  const first = spec.measures[0]?.aggregate;
+  const additive = first === undefined || first === "count" || first === "sum";
+  const groups = new Map<string, GroupTotal>();
+  for (const row of rows) {
+    const id = identity(row.x);
+    const group = groups.get(id) ?? { key: row.x, label: groupLabel(row.x, bucket), total: 0 };
+    const value = row.values[0] ?? 0;
+    // Series split a group's rows: their sum is the group's size for counts and sums, not for averages.
+    group.total = additive ? group.total + value : Math.max(group.total, value);
+    groups.set(id, group);
+  }
+  const [by, direction] = order.split("-");
+  const sign = direction === "asc" ? 1 : -1;
+  // The order Rust puts them in: the groups with a name, then "(none)", then "Other".
+  const last = (g: GroupTotal) => (g.key?.kind === "missing" ? 1 : g.key?.kind === "other" ? 2 : 0);
+  const time = (g: GroupTotal) => (g.key?.kind === "time" ? g.key.ms : null);
+  const compare = (a: GroupTotal, b: GroupTotal) => {
+    if (last(a) !== last(b)) return last(a) - last(b);
+    if (by === "value") return sign * (a.total - b.total);
+    const [ta, tb] = [time(a), time(b)];
+    return sign * (ta !== null && tb !== null ? ta - tb : a.label.localeCompare(b.label, undefined, { numeric: true }));
+  };
+  const rank = new Map([...groups].sort(([, a], [, b]) => compare(a, b)).map(([id], i) => [id, i]));
+  return [...rows].sort((a, b) => (rank.get(identity(a.x)) ?? 0) - (rank.get(identity(b.x)) ?? 0));
+}
+
+export interface PlotTable {
+  columns: string[];
+  rows: (string | number | null)[][];
+}
+
+/** The plot as rows and columns: what the table view shows and a CSV export writes. */
+export function plotTable(plot: Plot, groupHeader: string): PlotTable {
+  return {
+    columns: [groupHeader, ...plot.series.map((s) => s.label)],
+    rows: plot.points.map((point) => [point.label, ...plot.series.map((s) => point[s.key] ?? null)]),
+  };
 }
 
 /** One key per measure. */
@@ -69,7 +123,7 @@ function byMeasure(rows: ChartRow[], spec: ChartSpec): Plot {
     row.values.forEach((v, i) => (point[`m${i}`] = v));
     return point;
   });
-  return { points, series };
+  return { points, series, groups: rows.map((row) => row.x) };
 }
 
 /** One key per series value, plotting the first measure. Rows arrive ordered by x, then series. */
@@ -79,17 +133,19 @@ function bySeries(rows: ChartRow[], spec: ChartSpec): Plot {
   const series = order.map((key, i) => ({ key: `s${i}`, label: groupLabel(key, bucket), color: seriesColor(i, key) }));
   const index = new Map(order.map((key, i) => [identity(key), `s${i}`]));
   const points = new Map<string, PlotPoint>();
+  const groups: (GroupKey | null)[] = [];
   for (const row of rows) {
     const x = identity(row.x);
     let point = points.get(x);
     if (!point) {
       point = { label: groupLabel(row.x, spec.x?.bucket ?? null) };
       points.set(x, point);
+      groups.push(row.x);
     }
     const key = index.get(identity(row.series));
     if (key) point[key] = row.values[0] ?? null;
   }
-  return { points: [...points.values()], series };
+  return { points: [...points.values()], series, groups };
 }
 
 /** Series values largest first (time order for periods), with "(none)" and "Other" last. */
@@ -123,7 +179,7 @@ function fillGaps(rows: ChartRow[], spec: ChartSpec): ChartRow[] {
   const first = Math.min(...times);
   const last = Math.max(...times);
   const seen = new Set(times);
-  const empty = spec.measures.map((m) => (m.aggregate === "count" || m.aggregate === "sum" ? 0 : null));
+  const empty = spec.measures.map((m) => (isCounting(m.aggregate) || m.aggregate === "sum" ? 0 : null));
   const filled: ChartRow[] = [];
   let steps = 0;
   for (let ms = first; ms <= last; ms = nextPeriod(ms, bucket)) {

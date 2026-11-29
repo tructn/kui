@@ -68,10 +68,10 @@ const CLUSTER_ITEMS: NavItem[] = [
 // Reading meaning out of the messages themselves, not the cluster's state.
 const ANALYTICS_ITEMS: NavItem[] = [
   {
-    label: "Insights",
-    icon: icons.insights,
-    page: "insights",
-    route: { page: "insights" },
+    label: "Data Viz",
+    icon: icons.dataViz,
+    page: "dataviz",
+    route: { page: "dataviz" },
     // Added after Actions had ⌘4, which people already use.
     key: "5",
     stage: "beta",
@@ -134,13 +134,6 @@ export function AppSidebar() {
             />
             <IconModeSeparator />
             <NavGroup
-              label="Analytics"
-              items={ANALYTICS_ITEMS}
-              activePage={activePage}
-              onNavigate={navigate}
-            />
-            <IconModeSeparator />
-            <NavGroup
               label="Automation"
               items={AUTOMATION_ITEMS}
               activePage={activePage}
@@ -149,6 +142,13 @@ export function AppSidebar() {
               indicators={
                 runningActions ? { actions: `${runningActions} running` } : {}
               }
+            />
+            <IconModeSeparator />
+            <NavGroup
+              label="Analytics"
+              items={ANALYTICS_ITEMS}
+              activePage={activePage}
+              onNavigate={navigate}
             />
             <IconModeSeparator />
           </>
@@ -186,13 +186,15 @@ function NavGroup({
 }: NavGroupProps) {
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>{label}</SidebarGroupLabel>
+      <SidebarGroupLabel className={GROUP_LABEL}>{label}</SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu>
           {items.map((item) => (
             <SidebarMenuItem key={item.page}>
               <SidebarMenuButton
-                tooltip={`${item.label}${item.stage ? ` · ${STAGE_LABEL[item.stage]}` : ""} (${MOD_KEY}${item.key})`}
+                tooltip={`${item.label}${
+                  item.stage ? ` · ${STAGE_LABEL[item.stage]}` : ""
+                } (${MOD_KEY}${item.key})`}
                 aria-keyshortcuts={`Meta+${item.key} Control+${item.key}`}
                 isActive={activePage === item.page}
                 aria-current={activePage === item.page ? "page" : undefined}
@@ -225,7 +227,7 @@ function NavGroup({
 /** Hidden in the icon strip, where the tooltip names the stage instead. */
 function StageBadge({ stage }: { stage: ReleaseStage }) {
   return (
-    <span className="shrink-0 rounded-full border border-primary/30 bg-primary/10 px-1.5 text-[10px] leading-4 font-medium text-primary group-data-[collapsible=icon]:hidden">
+    <span className="shrink-0 text-[11px] font-medium tracking-wide text-muted-foreground uppercase group-data-[collapsible=icon]:hidden">
       {STAGE_LABEL[stage]}
     </span>
   );
@@ -240,6 +242,9 @@ function IconModeSeparator() {
     <SidebarSeparator className="mx-auto hidden h-px w-5 group-data-[collapsible=icon]:block" />
   );
 }
+
+/** Group labels stay quieter than the items under them so the pages stand out. */
+const GROUP_LABEL = "text-sidebar-foreground/45";
 
 /** Shortcut labels sit at the right of a menu item and hide when the sidebar collapses to icons. */
 const HINT = "ml-auto group-data-[collapsible=icon]:hidden";
@@ -297,7 +302,7 @@ function SettingsGroup() {
   const settingsOpen = useSettingsDialog((s) => s.open);
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>General</SidebarGroupLabel>
+      <SidebarGroupLabel className={GROUP_LABEL}>General</SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu>
           <SidebarMenuItem>

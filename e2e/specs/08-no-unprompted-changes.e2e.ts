@@ -63,8 +63,8 @@ describe("Nothing changes without the user's consent", () => {
   });
 
   it("charts a topic's messages by reading them only", async () => {
-    await goTo("Insights");
-    await $("#insights-topic").click();
+    await goTo("Data Viz");
+    await $("#dataviz-topic").click();
     await $('[data-slot="command-input"]').setValue("demo.orders");
     await browser.keys(Key.Enter);
     // The + menu is the keyboard and click route to the shelves that dragging also reaches.
@@ -81,21 +81,21 @@ describe("Nothing changes without the user's consent", () => {
     }
     await expect($('[data-slot="chart"] .recharts-surface')).toBeDisplayed();
     await expect($("p*=Read 50 messages")).toBeDisplayed();
-    await snapshot("insights-chart");
+    await snapshot("dataviz-chart");
 
-    // Saved, cleared by a new insight, then opened again from the menu.
+    // Saved, cleared by a new chart, then opened again from the menu.
     await button("Save…").click();
-    await expect($("#insight-name")).toHaveValue("Messages by status");
+    await expect($("#chart-name")).toHaveValue("Messages by status");
     await browser.keys(Key.Enter);
     await openDialog().waitForExist({ reverse: true });
-    await $('button[aria-label^="Insight: Messages by status"]').click();
-    await $('[role="menuitem"]*=New insight').click();
+    await $('button[aria-label^="Chart: Messages by status"]').click();
+    await $('[role="menuitem"]*=New chart').click();
     await $('[role="menu"]').waitForExist({ reverse: true });
     await expect($("span*=Drop a field to group by")).toBeDisplayed();
-    await $('button[aria-label^="Insight: new"]').click();
+    await $('button[aria-label^="Chart: new"]').click();
     await $('[role="menuitem"]*=Messages by status').click();
     await expect($('[data-slot="chart"] .recharts-surface')).toBeDisplayed();
-    await snapshot("insights-saved");
+    await snapshot("dataviz-saved");
 
     expect(await commandsSent()).toContain("chart_messages");
     await expectSeedUntouched();
@@ -144,7 +144,7 @@ describe("Nothing changes without the user's consent", () => {
       ["1", "Brokers"],
       ["3", "Consumer groups"],
       ["4", "Actions"],
-      ["5", "Insights"],
+      ["5", "Data Viz"],
       ["2", "Topics"],
     ]) {
       await pressMod(key);

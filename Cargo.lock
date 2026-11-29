@@ -2194,6 +2194,7 @@ dependencies = [
 name = "kui_desktop"
 version = "0.3.0-beta.2"
 dependencies = [
+ "base64 0.22.1",
  "chrono",
  "fake",
  "keyring",

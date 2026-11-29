@@ -2,9 +2,10 @@ use tauri::ipc::Channel;
 use tauri::{State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
+use super::chart_export;
 use super::model::{
-    BrowsePage, BrowseRequest, ChartData, ChartRequest, CopyRequest, Delivered, ExportRequest, Exported, Message,
-    ProduceRequest, TailRequest,
+    BrowsePage, BrowseRequest, ChartData, ChartExport, ChartRequest, CopyRequest, Delivered, ExportRequest, Exported,
+    Message, ProduceRequest, TailRequest,
 };
 use super::query::{Query, QueryError};
 use super::service;
@@ -31,6 +32,28 @@ pub async fn chart_messages(
 ) -> Result<ChartData> {
     let clients = state.clients(&cluster_id)?;
     run_blocking(move || service::chart(&clients, &request)).await
+}
+
+/// Asks where to save a chart the UI drew (its data as CSV, or its image), then writes it.
+/// `None` when the user cancels. Like `export_messages`, the path is chosen and written here.
+#[tauri::command]
+pub async fn export_chart(window: WebviewWindow, export: ChartExport) -> Result<Option<String>> {
+    run_blocking(move || {
+        let file = chart_export::prepare(&export)?;
+        let chosen = window
+            .dialog()
+            .file()
+            .set_parent(&window)
+            .set_title("Export chart")
+            .set_file_name(&file.file_name)
+            .add_filter(file.extension.to_uppercase(), &[file.extension])
+            .blocking_save_file();
+        let Some(chosen) = chosen else { return Ok(None) };
+        let path = chosen.as_path().ok_or_else(|| Error::msg("Can't save to that location"))?;
+        std::fs::write(path, &file.bytes)?;
+        Ok(Some(path.display().to_string()))
+    })
+    .await
 }
 
 #[tauri::command]

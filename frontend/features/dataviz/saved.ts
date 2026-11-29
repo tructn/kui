@@ -1,11 +1,11 @@
-// Saved insights: a named chart setup the user can open again. They are read back from
+// Saved charts: a named chart setup the user can open again. They are read back from
 // settings.json, which may be from an older version or edited by hand, so every one is
 // checked before use.
 
-import { measureLabel, shortPath, type ChartSpec, type DimensionSlot, type MeasureSlot, type RangeChoice } from "./spec";
+import { LEGEND_POSITIONS, measureLabel, SORT_ORDERS, shortPath, type ChartSpec, type DimensionSlot, type MeasureSlot, type RangeChoice } from "./spec";
 import type { Aggregate, TimeBucket } from "./types";
 
-export interface SavedInsight {
+export interface SavedChart {
   id: string;
   name: string;
   clusterId: string;
@@ -22,7 +22,7 @@ export function cleanName(name: string): string | null {
   return clean === "" ? null : clean;
 }
 
-/** A name for a new insight from what it shows, e.g. "Sum of total by status". */
+/** A name for a new chart from what it shows, e.g. "Sum of total by status". */
 export function suggestName(spec: ChartSpec): string {
   const [first] = spec.measures;
   const what = first ? measureLabel(first) : "Chart";
@@ -30,7 +30,7 @@ export function suggestName(spec: ChartSpec): string {
   return cleanName(by.length > 0 ? `${what} by ${by.join(" and ")}` : what) ?? "Chart";
 }
 
-/** `name`, or `name (2)`, `name (3)`… when another insight of the cluster already has it. */
+/** `name`, or `name (2)`, `name (3)`… when another chart of the cluster already has it. */
 export function uniqueName(name: string, taken: readonly string[]): string {
   const names = new Set(taken.map((n) => n.toLowerCase()));
   if (!names.has(name.toLowerCase())) return name;
@@ -41,14 +41,14 @@ export function uniqueName(name: string, taken: readonly string[]): string {
 }
 
 /** Whether the chart differs from how it was saved. */
-export function isEdited(spec: ChartSpec, saved: SavedInsight | undefined): boolean {
+export function isEdited(spec: ChartSpec, saved: SavedChart | undefined): boolean {
   return saved !== undefined && JSON.stringify(spec) !== JSON.stringify(saved.spec);
 }
 
-const AGGREGATES: readonly Aggregate[] = ["count", "sum", "avg", "min", "max"];
+const AGGREGATES: readonly Aggregate[] = ["count", "sum", "avg", "min", "max", "median", "distinct"];
 const BUCKETS: readonly TimeBucket[] = ["minute", "hour", "day", "week", "month"];
 const KINDS = ["number", "text", "time"] as const;
-const CHARTS = ["bar", "line", "area", "pie"] as const;
+const CHARTS = ["bar", "hbar", "line", "area", "pie", "radar", "radial"] as const;
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -96,11 +96,13 @@ export function isChartSpec(v: unknown): v is ChartSpec {
     Array.isArray(v.measures) &&
     v.measures.every(isMeasure) &&
     (v.chart === null || oneOf(CHARTS, v.chart)) &&
-    typeof v.top === "number"
+    typeof v.top === "number" &&
+    (v.legend === undefined || oneOf(LEGEND_POSITIONS, v.legend)) &&
+    (v.sort === undefined || oneOf(SORT_ORDERS, v.sort))
   );
 }
 
-export function isSavedInsight(v: unknown): v is SavedInsight {
+export function isSavedChart(v: unknown): v is SavedChart {
   return (
     isRecord(v) &&
     typeof v.id === "string" &&

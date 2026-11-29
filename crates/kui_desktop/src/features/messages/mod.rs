@@ -5,6 +5,7 @@
 //! without Kafka.
 
 mod chart;
+mod chart_export;
 mod codec;
 pub mod commands;
 mod export;

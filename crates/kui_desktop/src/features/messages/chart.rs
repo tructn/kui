@@ -5,8 +5,9 @@
 //! Every message is added as it is read and then dropped; only the groups are kept, and
 //! their number is capped, so a topic of unique ids can't exhaust memory.
 
-use std::collections::HashMap;
-use std::collections::hash_map::Entry;
+use std::collections::hash_map::{DefaultHasher, Entry};
+use std::collections::{HashMap, HashSet};
+use std::hash::{Hash, Hasher};
 
 use chrono::{DateTime, Datelike, Days, NaiveTime, Utc};
 use kui_mql::{Field, Record};
@@ -67,38 +68,107 @@ impl MeasureSpec {
     fn parse(measure: &Measure) -> Result<MeasureSpec> {
         let field = measure.field.as_deref().map(parse_field).transpose()?;
         if field.is_none() && measure.aggregate != Aggregate::Count {
-            return Err(Error::msg(format!("{:?} needs a number field", measure.aggregate)));
+            return Err(Error::msg(format!("{:?} needs a field", measure.aggregate)));
         }
         Ok(MeasureSpec { field, aggregate: measure.aggregate })
     }
 
-    /// What `record` adds to its groups; empty when it has no number for this measure.
-    fn samples<R: Record + ?Sized>(&self, record: &R) -> Vec<f64> {
-        let Some(field) = &self.field else { return vec![1.0] };
+    /// What `record` adds to its groups; empty when it has nothing for this measure.
+    fn samples<R: Record + ?Sized>(&self, record: &R) -> Samples {
+        let Some(field) = &self.field else { return Samples::Numbers(vec![1.0]) };
         let values = field.values(record);
         match self.aggregate {
-            Aggregate::Count => vec![values.iter().filter(|v| !v.is_null()).count() as f64],
-            _ => values.iter().filter_map(number).collect(),
+            Aggregate::Count => Samples::Numbers(vec![values.iter().filter(|v| !v.is_null()).count() as f64]),
+            Aggregate::Distinct => {
+                Samples::Keys(values.iter().filter(|v| !v.is_null()).map(|v| hash_of(&text_of(v))).collect())
+            }
+            _ => Samples::Numbers(values.iter().filter_map(number).collect()),
         }
     }
 }
 
-#[derive(Clone, Copy)]
+enum Samples {
+    Numbers(Vec<f64>),
+    /// Hashes of the values, for counting different ones without keeping them.
+    Keys(Vec<u64>),
+}
+
+impl Samples {
+    fn is_empty(&self) -> bool {
+        match self {
+            Samples::Numbers(v) => v.is_empty(),
+            Samples::Keys(v) => v.is_empty(),
+        }
+    }
+}
+
+/// How many values medians and distinct counts may keep, across the whole chart. A topic of
+/// unique ids would otherwise grow without limit; past it they are approximate.
+const MAX_TRACKED_VALUES: usize = 1_000_000;
+
+struct Budget {
+    left: usize,
+    exceeded: bool,
+}
+
+impl Budget {
+    fn take(&mut self) -> bool {
+        if self.left == 0 {
+            self.exceeded = true;
+            return false;
+        }
+        self.left -= 1;
+        true
+    }
+}
+
+#[derive(Clone)]
 struct Acc {
     n: u64,
     sum: f64,
     min: f64,
     max: f64,
+    /// Only filled for `Distinct`.
+    distinct: HashSet<u64>,
+    /// Only filled for `Median`.
+    numbers: Vec<f64>,
+}
+
+impl Default for Acc {
+    fn default() -> Acc {
+        Acc {
+            n: 0,
+            sum: 0.0,
+            min: f64::INFINITY,
+            max: f64::NEG_INFINITY,
+            distinct: HashSet::new(),
+            numbers: Vec::new(),
+        }
+    }
 }
 
 impl Acc {
-    const EMPTY: Acc = Acc { n: 0, sum: 0.0, min: f64::INFINITY, max: f64::NEG_INFINITY };
-
-    fn add(&mut self, v: f64) {
-        self.n += 1;
-        self.sum += v;
-        self.min = self.min.min(v);
-        self.max = self.max.max(v);
+    fn add(&mut self, aggregate: Aggregate, samples: &Samples, budget: &mut Budget) {
+        match samples {
+            Samples::Numbers(values) => {
+                for &v in values {
+                    self.n += 1;
+                    self.sum += v;
+                    self.min = self.min.min(v);
+                    self.max = self.max.max(v);
+                    if aggregate == Aggregate::Median && budget.take() {
+                        self.numbers.push(v);
+                    }
+                }
+            }
+            Samples::Keys(keys) => {
+                for key in keys {
+                    if !self.distinct.contains(key) && budget.take() {
+                        self.distinct.insert(*key);
+                    }
+                }
+            }
+        }
     }
 
     fn merge(&mut self, other: &Acc) {
@@ -106,18 +176,38 @@ impl Acc {
         self.sum += other.sum;
         self.min = self.min.min(other.min);
         self.max = self.max.max(other.max);
+        self.distinct.extend(&other.distinct);
+        self.numbers.extend_from_slice(&other.numbers);
     }
 
     fn result(&self, aggregate: Aggregate) -> Option<f64> {
         match aggregate {
             Aggregate::Count => Some(self.sum),
+            Aggregate::Distinct => Some(self.distinct.len() as f64),
             _ if self.n == 0 => None,
             Aggregate::Sum => Some(self.sum),
             Aggregate::Avg => Some(self.sum / self.n as f64),
             Aggregate::Min => Some(self.min),
             Aggregate::Max => Some(self.max),
+            Aggregate::Median => median(&self.numbers),
         }
     }
+}
+
+fn median(numbers: &[f64]) -> Option<f64> {
+    if numbers.is_empty() {
+        return None;
+    }
+    let mut sorted = numbers.to_vec();
+    sorted.sort_unstable_by(f64::total_cmp);
+    let mid = sorted.len() / 2;
+    Some(if sorted.len() % 2 == 1 { sorted[mid] } else { (sorted[mid - 1] + sorted[mid]) / 2.0 })
+}
+
+fn hash_of(text: &str) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    text.hash(&mut hasher);
+    hasher.finish()
 }
 
 /// (x, series); `None` where the chart has no such axis.
@@ -130,6 +220,7 @@ pub struct Chart {
     groups: HashMap<GroupId, Vec<Acc>>,
     matched: u64,
     missing: Vec<u64>,
+    budget: Budget,
 }
 
 impl Chart {
@@ -147,12 +238,13 @@ impl Chart {
             groups: HashMap::new(),
             matched: 0,
             missing: vec![0; request.measures.len()],
+            budget: Budget { left: MAX_TRACKED_VALUES, exceeded: false },
         })
     }
 
     pub fn add<R: Record + ?Sized>(&mut self, record: &R) {
         self.matched += 1;
-        let samples: Vec<Vec<f64>> = self.measures.iter().map(|m| m.samples(record)).collect();
+        let samples: Vec<Samples> = self.measures.iter().map(|m| m.samples(record)).collect();
         for (missing, s) in self.missing.iter_mut().zip(&samples) {
             if s.is_empty() {
                 *missing += 1;
@@ -166,9 +258,9 @@ impl Chart {
                 let full = self.groups.len() >= MAX_GROUPS && !self.groups.contains_key(&id);
                 let id =
                     if full { (x.as_ref().map(|_| GroupKey::Other), s.as_ref().map(|_| GroupKey::Other)) } else { id };
-                let accs = self.groups.entry(id).or_insert_with(|| vec![Acc::EMPTY; samples.len()]);
-                for (acc, s) in accs.iter_mut().zip(&samples) {
-                    s.iter().for_each(|v| acc.add(*v));
+                let accs = self.groups.entry(id).or_insert_with(|| vec![Acc::default(); samples.len()]);
+                for ((acc, spec), s) in accs.iter_mut().zip(&self.measures).zip(&samples) {
+                    acc.add(spec.aggregate, s, &mut self.budget);
                 }
             }
         }
@@ -176,6 +268,11 @@ impl Chart {
 
     pub fn matched(&self) -> u64 {
         self.matched
+    }
+
+    /// Whether a median or distinct count stopped tracking values at the budget.
+    pub fn approximate(&self) -> bool {
+        self.budget.exceeded
     }
 
     pub fn missing(&self) -> &[u64] {
@@ -251,7 +348,7 @@ fn order(
     let mut totals: HashMap<&GroupKey, Acc> = HashMap::new();
     for (id, accs) in groups {
         if let Some(key) = part.of(id) {
-            totals.entry(key).or_insert(Acc::EMPTY).merge(&accs[0]);
+            totals.entry(key).or_default().merge(&accs[0]);
         }
     }
     let special = |k: &GroupKey| matches!(k, GroupKey::Missing | GroupKey::Other);
@@ -325,12 +422,15 @@ fn bucket_start(ms: i64, bucket: TimeBucket) -> Option<i64> {
     Some(start.and_time(NaiveTime::MIN).and_utc().timestamp_millis())
 }
 
-fn text_key(value: &Value) -> String {
-    let text = match value {
+fn text_of(value: &Value) -> std::borrow::Cow<'_, str> {
+    match value {
         Value::String(s) => std::borrow::Cow::Borrowed(s.as_str()),
         other => std::borrow::Cow::Owned(other.to_string()),
-    };
-    text.chars().take(MAX_KEY_CHARS).collect()
+    }
+}
+
+fn text_key(value: &Value) -> String {
+    text_of(value).chars().take(MAX_KEY_CHARS).collect()
 }
 
 #[cfg(test)]
@@ -530,6 +630,77 @@ mod tests {
         assert_eq!(rows.len(), MAX_TOP + 1);
         let total: f64 = rows.iter().filter_map(|r| r.values[0]).sum();
         assert_eq!(total, (MAX_GROUPS + 50) as f64, "nothing is dropped");
+    }
+
+    #[test]
+    fn median_takes_the_middle_or_averages_the_two_middle_numbers() {
+        let req = request(dim("value.k", None), None, vec![measure(Some("value.n"), Aggregate::Median)]);
+        let c = chart(
+            &req,
+            &[
+                r#"{"k":"odd","n":9}"#,
+                r#"{"k":"odd","n":1}"#,
+                r#"{"k":"odd","n":"5"}"#,
+                r#"{"k":"even","n":10}"#,
+                r#"{"k":"even","n":2}"#,
+                r#"{"k":"none","n":"x"}"#,
+            ],
+        );
+        let mut summary: Vec<_> = c.rows(10).into_iter().map(|r| (r.x, r.values[0])).collect();
+        summary.sort_by(|a, b| a.0.cmp(&b.0));
+        assert_eq!(summary, vec![(text("even"), Some(6.0)), (text("none"), None), (text("odd"), Some(5.0))]);
+    }
+
+    #[test]
+    fn distinct_counts_each_value_once_for_text_numbers_and_arrays() {
+        let req = request(
+            dim("value.k", None),
+            None,
+            vec![measure(Some("value.user"), Aggregate::Distinct), measure(Some("value.tags[*]"), Aggregate::Distinct)],
+        );
+        let c = chart(
+            &req,
+            &[
+                r#"{"k":"a","user":"ada","tags":["x","y"]}"#,
+                r#"{"k":"a","user":"ada","tags":["y","z"]}"#,
+                r#"{"k":"a","user":7,"tags":[]}"#,
+                r#"{"k":"a","user":null}"#,
+            ],
+        );
+        assert_eq!(c.rows(10)[0].values, vec![Some(2.0), Some(3.0)]);
+    }
+
+    #[test]
+    fn distinct_merged_into_other_is_not_double_counted() {
+        let req = request(dim("value.k", None), None, vec![measure(Some("value.user"), Aggregate::Distinct)]);
+        let c = chart(
+            &req,
+            &[
+                r#"{"k":"a","user":"u1"}"#,
+                r#"{"k":"b","user":"u1"}"#,
+                r#"{"k":"c","user":"u1"}"#,
+                r#"{"k":"c","user":"u2"}"#,
+            ],
+        );
+        let other = c.rows(1).into_iter().find(|r| r.x == Some(GroupKey::Other)).unwrap();
+        assert_eq!(other.values, vec![Some(1.0)], "u1 appears in both folded groups but is one user");
+    }
+
+    #[test]
+    fn medians_and_distinct_counts_stop_tracking_at_the_budget() {
+        let req = request(None, None, vec![measure(Some("value.n"), Aggregate::Distinct)]);
+        let mut c = Chart::new(&req).unwrap();
+        c.budget.left = 3;
+        for i in 0..10 {
+            c.add(&message(&format!(r#"{{"n":{i}}}"#), 0));
+        }
+        assert!(c.approximate());
+        assert_eq!(c.rows(10)[0].values, vec![Some(3.0)]);
+    }
+
+    #[test]
+    fn distinct_needs_a_field() {
+        assert!(Chart::new(&request(None, None, vec![measure(None, Aggregate::Distinct)])).is_err());
     }
 
     #[test]

@@ -19,7 +19,7 @@ chrono = { workspace = true }
 reqwest = { workspace = true, features = ["rustls-no-provider"] }
 rustls = { workspace = true }
 tokio = { version = "1", features = ["rt", "time", "sync"] }
-base64 = "0.22"
+base64 = { workspace = true }
 
 [lints]
 workspace = true

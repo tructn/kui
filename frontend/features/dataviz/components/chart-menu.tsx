@@ -27,27 +27,27 @@ import { Label } from "@/components/ui/label";
 import { useShortcut } from "@/hooks/use-shortcut";
 import { icons } from "@/lib/icons";
 
-import { cleanName, isEdited, MAX_NAME_LENGTH, suggestName, uniqueName, type SavedInsight } from "../saved";
-import { useSavedInsights } from "../saved-store";
+import { cleanName, isEdited, MAX_NAME_LENGTH, suggestName, uniqueName, type SavedChart } from "../saved";
+import { useSavedCharts } from "../saved-store";
 import { missingPart, type ChartSpec } from "../spec";
 
-interface InsightMenuProps {
+interface ChartMenuProps {
   clusterId: string;
   spec: ChartSpec;
   savedId: string | null;
-  onOpen: (insight: SavedInsight) => void;
+  onOpen: (chart: SavedChart) => void;
   onNew: () => void;
-  /** The chart is now (or, with null, no longer) this saved insight. */
+  /** The chart is now (or, with null, no longer) this saved chart. */
   onSaved: (id: string | null) => void;
 }
 
 type Naming = { mode: "create" | "rename"; initial: string };
 
-/** Opens, creates, saves, renames and deletes the cluster's saved insights. */
-export function InsightMenu({ clusterId, spec, savedId, onOpen, onNew, onSaved }: InsightMenuProps) {
-  const all = useSavedInsights((s) => s.insights);
-  const put = useSavedInsights((s) => s.put);
-  const remove = useSavedInsights((s) => s.remove);
+/** Opens, creates, saves, renames and deletes the cluster's saved charts. */
+export function ChartMenu({ clusterId, spec, savedId, onOpen, onNew, onSaved }: ChartMenuProps) {
+  const all = useSavedCharts((s) => s.charts);
+  const put = useSavedCharts((s) => s.put);
+  const remove = useSavedCharts((s) => s.remove);
   const saved = useMemo(
     () => all.filter((i) => i.clusterId === clusterId).sort((a, b) => a.name.localeCompare(b.name)),
     [all, clusterId],
@@ -76,10 +76,10 @@ export function InsightMenu({ clusterId, spec, savedId, onOpen, onNew, onSaved }
     if (naming?.mode === "rename" && current) {
       put({ ...current, name: uniqueName(name, namesExcept(current.id)) });
     } else {
-      const insight = { id: crypto.randomUUID(), name: uniqueName(name, namesExcept(null)), clusterId, spec, updatedAt: Date.now() };
-      put(insight);
-      onSaved(insight.id);
-      toast.success(`Saved “${insight.name}”`);
+      const chart = { id: crypto.randomUUID(), name: uniqueName(name, namesExcept(null)), clusterId, spec, updatedAt: Date.now() };
+      put(chart);
+      onSaved(chart.id);
+      toast.success(`Saved “${chart.name}”`);
     }
     setNaming(null);
   }
@@ -109,32 +109,32 @@ export function InsightMenu({ clusterId, spec, savedId, onOpen, onNew, onSaved }
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" className="max-w-72" aria-label={`Insight: ${current?.name ?? "new, not saved"}${edited ? ", edited" : ""}`}>
-            <icons.insights />
-            <span className="truncate">{current?.name ?? "New insight"}</span>
+          <Button variant="outline" size="sm" className="max-w-72" aria-label={`Chart: ${current?.name ?? "new, not saved"}${edited ? ", edited" : ""}`}>
+            <icons.dataViz />
+            <span className="truncate">{current?.name ?? "New chart"}</span>
             {edited && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-primary" title="Edited" />}
             <icons.dropdown className="text-muted-foreground" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-72">
           <DropdownMenuItem onSelect={() => leave(onNew)}>
-            <icons.add /> New insight
+            <icons.add /> New chart
           </DropdownMenuItem>
           {saved.length > 0 && (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuLabel className="text-xs text-muted-foreground">Saved insights</DropdownMenuLabel>
-              {saved.map((insight) => (
+              <DropdownMenuLabel className="text-xs text-muted-foreground">Saved charts</DropdownMenuLabel>
+              {saved.map((chart) => (
                 <DropdownMenuItem
-                  key={insight.id}
-                  onSelect={() => insight.id !== savedId && leave(() => onOpen(insight))}
-                  aria-current={insight.id === savedId ? "true" : undefined}
+                  key={chart.id}
+                  onSelect={() => chart.id !== savedId && leave(() => onOpen(chart))}
+                  aria-current={chart.id === savedId ? "true" : undefined}
                 >
-                  {insight.id === savedId ? <icons.selected /> : <span aria-hidden className="size-4" />}
-                  <span className="truncate">{insight.name}</span>
-                  {insight.spec.topic && (
+                  {chart.id === savedId ? <icons.selected /> : <span aria-hidden className="size-4" />}
+                  <span className="truncate">{chart.name}</span>
+                  {chart.spec.topic && (
                     <span className="ml-auto max-w-28 shrink-0 truncate font-mono text-xs text-muted-foreground">
-                      {insight.spec.topic}
+                      {chart.spec.topic}
                     </span>
                   )}
                 </DropdownMenuItem>
@@ -221,12 +221,12 @@ function NameForm({ naming, onSubmit }: { naming: Naming; onSubmit: (name: strin
   return (
     <form onSubmit={submit} className="grid gap-4">
       <DialogHeader>
-        <DialogTitle>{naming.mode === "rename" ? "Rename insight" : "Save insight"}</DialogTitle>
+        <DialogTitle>{naming.mode === "rename" ? "Rename chart" : "Save chart"}</DialogTitle>
       </DialogHeader>
       <div className="grid gap-1.5">
-        <Label htmlFor="insight-name">Name</Label>
+        <Label htmlFor="chart-name">Name</Label>
         <Input
-          id="insight-name"
+          id="chart-name"
           value={name}
           maxLength={MAX_NAME_LENGTH}
           onChange={(e) => setName(e.target.value)}

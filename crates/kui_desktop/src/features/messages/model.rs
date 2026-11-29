@@ -198,6 +198,9 @@ pub enum Aggregate {
     Avg,
     Min,
     Max,
+    Median,
+    /// Different values the field has in the group; it needs a field but not a number.
+    Distinct,
 }
 
 /// Groups times into calendar periods, in UTC (the zone the UI shows times in).
@@ -299,4 +302,24 @@ pub struct ChartData {
     /// Per measure: kept messages with no number for it (missing field, text, null).
     pub missing: Vec<u64>,
     pub stop: ChartStop,
+    /// A median or distinct count ran past its memory budget, so it may be a little off.
+    pub approximate: bool,
+}
+
+#[derive(Debug, Deserialize, Clone, Copy, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum ChartExportFormat {
+    Csv,
+    /// `ChartExport::data` is the image, base64 encoded.
+    Png,
+}
+
+/// A chart drawn by the UI, to be saved to a file the user picks.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChartExport {
+    /// Suggested file name, without extension.
+    pub name: String,
+    pub format: ChartExportFormat,
+    pub data: String,
 }

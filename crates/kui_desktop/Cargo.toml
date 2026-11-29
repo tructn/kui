@@ -33,6 +33,8 @@ uuid = { version = "1", features = ["v4"] }
 tokio = { version = "1", features = ["time", "rt"] }
 fake = { version = "5.1.0", features = ["uuid", "chrono", "random_color"] }
 chrono = { workspace = true }
+# Chart images arrive as base64 text; already in the tree through kui_actions.
+base64 = { workspace = true }
 
 # In-app updates from GitHub releases. reqwest and rustls are the versions and
 # TLS setup the updater already uses, so finding the newest release adds no

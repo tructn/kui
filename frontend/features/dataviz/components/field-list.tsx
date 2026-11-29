@@ -68,7 +68,7 @@ export function FieldList({ fields, onAdd }: FieldListProps) {
             g.fields.length > 0 && (
               <FieldGroup key={g.title} title={g.title}>
                 {g.fields.map((f) => (
-                  <FieldRow key={f.path} field={f} label={shortPath(f.path)} coverage={f.coverage} onAdd={onAdd} />
+                  <FieldRow key={f.path} field={f} label={shortPath(f.path)} onAdd={onAdd} />
                 ))}
               </FieldGroup>
             ),
@@ -93,11 +93,10 @@ function FieldGroup({ title, children }: { title: string; children: ReactNode })
 interface FieldRowProps {
   field: ChartField;
   label: string;
-  coverage?: number;
   onAdd: (shelf: Shelf, field: ChartField) => void;
 }
 
-function FieldRow({ field, label, coverage, onAdd }: FieldRowProps) {
+function FieldRow({ field, label, onAdd }: FieldRowProps) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `field:${field.path}`,
     data: { field },
@@ -120,11 +119,6 @@ function FieldRow({ field, label, coverage, onAdd }: FieldRowProps) {
         <icons.dragHandle aria-hidden className="size-3 shrink-0 text-muted-foreground/60 group-hover/field:text-muted-foreground" />
         <FieldGlyph field={field} />
         <span className="truncate font-mono text-xs">{label}</span>
-        {coverage !== undefined && coverage < 0.995 && (
-          <span className="ml-auto shrink-0 pl-1 text-[10px] text-muted-foreground tabular-nums" title="Share of sampled messages with this field">
-            {Math.round(coverage * 100)}%
-          </span>
-        )}
       </div>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>

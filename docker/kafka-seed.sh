@@ -7,7 +7,7 @@
 #   demo.catalog    30 wide product documents: dynamic-key maps, arrays of arrays, mixed arrays, edge-case numbers
 #   demo.webhooks   40 webhook envelopes whose payload is JSON encoded 2-3 levels deep, base64 or NDJSON
 #   demo.untrusted  6 messages carrying HTML/script payloads in keys, values, JSON keys and headers (e2e: they must render inert)
-# For Insights charts (trends, breakdowns, an incident to find), all with fixed dates in late 2026:
+# For Data Viz charts (trends, breakdowns, an incident to find), all with fixed dates in late 2026:
 #   demo.sales      2,000 orders, Sep-Nov: growth, weekend dips, a Black Friday spike
 #   demo.pageviews  3,000 page views over one week: daily rhythm, hot pages, mobile at weekends
 #   demo.requests   2,500 API requests over two days, with a checkout outage on Nov 29 14:00-14:45
@@ -244,7 +244,7 @@ else
   echo "Seeded demo.untrusted."
 fi
 
-# The Insights topics below. Each sets its own RANDOM seed so the data is the same on every broker.
+# The Data Viz topics below. Each sets its own RANDOM seed so the data is the same on every broker.
 # Their loops write thousands of messages, so they use bash builtins only: a subshell per value
 # (`$(date …)`) would take minutes.
 export TZ=UTC

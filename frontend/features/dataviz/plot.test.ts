@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import { groupLabel, nextPeriod, periodLabel, toPlot } from "./plot";
+import { groupLabel, nextPeriod, periodLabel, plotTable, toPlot } from "./plot";
 import { EMPTY_SPEC, type ChartSpec } from "./spec";
 import type { ChartData, ChartRow, GroupKey } from "./types";
 
 const text = (t: string): GroupKey => ({ kind: "text", text: t });
 const day = (d: string): GroupKey => ({ kind: "time", ms: Date.parse(`${d}T00:00:00Z`) });
-const data = (rows: ChartRow[]): ChartData => ({ rows, scanned: 10, matched: 10, missing: [0], stop: "end" });
+const data = (rows: ChartRow[]): ChartData => ({ rows, scanned: 10, matched: 10, missing: [0], stop: "end", approximate: false });
 
 const base: ChartSpec = { ...EMPTY_SPEC, topic: "orders", measures: [{ path: "value.total", aggregate: "sum" }] };
 const byStatus: ChartSpec = { ...base, x: { path: "value.status", kind: "text", bucket: null } };
@@ -64,6 +64,91 @@ describe("toPlot", () => {
       { x: { kind: "missing" } as const, series: null, values: [3] },
     ];
     expect(toPlot(data(rows), byDay).points.map((p) => p.label)).toEqual(["2026-10-01", "2026-10-02", "(none)"]);
+  });
+});
+
+describe("sorting", () => {
+  const rows: ChartRow[] = [
+    { x: text("b"), series: null, values: [5] },
+    { x: { kind: "other" }, series: null, values: [99] },
+    { x: text("a10"), series: null, values: [9] },
+    { x: text("a2"), series: null, values: [1] },
+    { x: { kind: "missing" }, series: null, values: [7] },
+  ];
+  const labels = (sort: ChartSpec["sort"]) => toPlot(data(rows), { ...byStatus, sort }).points.map((p) => p.label);
+
+  test("by value, either way, with (none) and Other kept last", () => {
+    expect(labels("value-desc")).toEqual(["a10", "b", "a2", "(none)", "Other"]);
+    expect(labels("value-asc")).toEqual(["a2", "b", "a10", "(none)", "Other"]);
+  });
+
+  test("by name, comparing numbers inside names as numbers", () => {
+    expect(labels("label-asc")).toEqual(["a2", "a10", "b", "(none)", "Other"]);
+    expect(labels("label-desc")).toEqual(["b", "a10", "a2", "(none)", "Other"]);
+  });
+
+  test("without a choice the rows stay as read", () => {
+    expect(labels(undefined)).toEqual(["b", "Other", "a10", "a2", "(none)"]);
+  });
+
+  test("periods sort by time, not by their text", () => {
+    const periods = [
+      { x: day("2026-10-02"), series: null, values: [1] },
+      { x: day("2026-10-01"), series: null, values: [2] },
+    ];
+    const plot = toPlot(data(periods), { ...byDay, sort: "label-desc" });
+    expect(plot.points.map((p) => p.label)).toEqual(["2026-10-02", "2026-10-01"]);
+  });
+
+  test("with series a group is ordered by its total and its rows stay together", () => {
+    const spec = { ...byStatus, series: { path: "value.c", kind: "text" as const, bucket: null }, sort: "value-desc" as const };
+    const plot = toPlot(
+      data([
+        { x: text("small"), series: text("VN"), values: [1] },
+        { x: text("big"), series: text("VN"), values: [4] },
+        { x: text("small"), series: text("US"), values: [1] },
+        { x: text("big"), series: text("US"), values: [4] },
+        { x: text("mid"), series: text("VN"), values: [5] },
+      ]),
+      spec,
+    );
+    expect(plot.points.map((p) => p.label)).toEqual(["big", "mid", "small"]);
+    expect(plot.points[0]).toEqual({ label: "big", s0: 4, s1: 4 });
+  });
+});
+
+describe("groups and tables", () => {
+  test("each point remembers its group, sorted or not, for drilling in", () => {
+    const rows: ChartRow[] = [
+      { x: text("a"), series: null, values: [1] },
+      { x: text("b"), series: null, values: [2] },
+    ];
+    expect(toPlot(data(rows), byStatus).groups).toEqual([text("a"), text("b")]);
+    expect(toPlot(data(rows), { ...byStatus, sort: "value-desc" }).groups).toEqual([text("b"), text("a")]);
+  });
+
+  test("the table has a column per series and a row per point", () => {
+    const rows: ChartRow[] = [
+      { x: text("paid"), series: null, values: [30, 2] },
+      { x: text("new"), series: null, values: [null, 1] },
+    ];
+    const spec = { ...byStatus, measures: [...base.measures, { path: null, aggregate: "count" as const }] };
+    expect(plotTable(toPlot(data(rows), spec), "status")).toEqual({
+      columns: ["status", "Sum of total", "Messages"],
+      rows: [
+        ["paid", 30, 2],
+        ["new", null, 1],
+      ],
+    });
+  });
+
+  test("quiet periods count as zero for a distinct count", () => {
+    const rows = [
+      { x: day("2026-10-01"), series: null, values: [3] },
+      { x: day("2026-10-03"), series: null, values: [4] },
+    ];
+    const spec = { ...byDay, measures: [{ path: "value.user", aggregate: "distinct" as const }] };
+    expect(toPlot(data(rows), spec).points[1]).toEqual({ label: "2026-10-02", m0: 0 });
   });
 });
 

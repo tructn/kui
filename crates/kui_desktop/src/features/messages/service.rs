@@ -409,6 +409,7 @@ pub fn chart(clients: &KafkaClients, request: &ChartRequest) -> Result<ChartData
         matched: chart.matched(),
         missing: chart.missing().to_vec(),
         stop,
+        approximate: chart.approximate(),
     })
 }
 

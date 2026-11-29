@@ -8,7 +8,8 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { useClusterId } from "@/app/stores/navigation-store";
 import { PageHeader } from "@/components/page-header";
@@ -18,36 +19,55 @@ import { SearchableSelect } from "@/components/searchable-select";
 import { SegmentedControl } from "@/components/segmented-control";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { QueryBar, useTopicFields } from "@/features/messages";
 import { useTopics } from "@/features/topics";
+import { useUndoShortcuts } from "@/hooks/use-undo-shortcuts";
+import { toCsv } from "@/lib/csv";
 import { formatNumber } from "@/lib/format";
 import { icons } from "@/lib/icons";
+import { svgToPng } from "@/lib/svg-image";
 import { cn } from "@/lib/utils";
 
+import { drillFilter } from "../drill";
 import { chartFields } from "../fields";
-import { toPlot } from "../plot";
-import { useChartData } from "../queries";
+import { plotTable, toPlot, type Plot } from "../plot";
+import { useChartData, useExportChart } from "../queries";
+import { suggestName } from "../saved";
 import {
   chartType,
   COUNT_FIELD,
   dropField,
+  isCounting,
+  LEGEND_POSITIONS,
+  legendPosition,
   measureLabel,
   missingPart,
+  shortPath,
+  SORT_ORDERS,
   type ChartField,
   type ChartSpec,
   type ChartType,
+  type LegendPosition,
   type RangeChoice,
   type Shelf,
+  type SortOrder,
 } from "../spec";
 import { useDraft } from "../spec-store";
 import type { ChartData } from "../types";
 import { DraggedField, FieldList } from "./field-list";
-import { InsightChart } from "./insight-chart";
-import { InsightMenu } from "./insight-menu";
+import { DataTable } from "./data-table";
+import { DataVizChart } from "./dataviz-chart";
+import { ChartMenu } from "./chart-menu";
 import { Shelves } from "./shelves";
 
 const RANGES: { value: string; label: string; range: RangeChoice }[] = [
@@ -75,14 +95,38 @@ function rangeValue(range: RangeChoice): string {
 const CHART_TYPES: { value: "auto" | ChartType; label: string; icon?: typeof icons.chartBar }[] = [
   { value: "auto", label: "Auto" },
   { value: "bar", label: "Bar", icon: icons.chartBar },
+  { value: "hbar", label: "Horizontal", icon: icons.chartHorizontalBar },
   { value: "line", label: "Line", icon: icons.chartLine },
   { value: "area", label: "Area", icon: icons.chartArea },
   { value: "pie", label: "Pie", icon: icons.chartPie },
+  { value: "radar", label: "Radar", icon: icons.chartRadar },
+  { value: "radial", label: "Radial", icon: icons.chartRadial },
 ];
+
+const LEGEND_LABELS: Record<LegendPosition, string> = {
+  bottom: "Bottom",
+  top: "Top",
+  left: "Left",
+  right: "Right",
+  hidden: "Hidden",
+};
+
+const SORT_LABELS: Record<SortOrder, string> = {
+  "value-desc": "Largest first",
+  "value-asc": "Smallest first",
+  "label-asc": "Name A to Z",
+  "label-desc": "Name Z to A",
+};
+
+const VIEWS = [
+  { value: "chart", label: "Chart" },
+  { value: "table", label: "Table" },
+] as const;
+type View = (typeof VIEWS)[number]["value"];
 
 const TOPS = [5, 10, 20, 50, 100];
 
-export function InsightsPage() {
+export function DataVizPage() {
   const clusterId = useClusterId();
   const draft = useDraft(clusterId);
   const { spec, update } = draft;
@@ -95,7 +139,12 @@ export function InsightsPage() {
   const fields = useMemo(() => chartFields(catalog), [catalog]);
   const kinds = useMemo(() => new Map(fields.map((f) => [f.path, f.kind])), [fields]);
   const chart = useChartData(clusterId, spec);
+  const plot = useMemo(() => (chart.data ? toPlot(chart.data, spec) : null), [chart.data, spec]);
+  const [view, setView] = useState<View>("chart");
+  const chartRef = useRef<HTMLDivElement>(null);
+  const exporter = useExportChart();
   const [dragging, setDragging] = useState<ChartField | null>(null);
+  useUndoShortcuts(draft.undo, draft.redo);
   const sensors = useSensors(
     // A few pixels of movement before dragging starts, so clicking the + menu never drags.
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -115,6 +164,31 @@ export function InsightsPage() {
     if (field && (shelf === "x" || shelf === "y" || shelf === "series")) add(shelf, field);
   }
 
+  /** A click on a bar, point or slice keeps only that group's messages. */
+  function drillInto(index: number) {
+    const group = plot?.groups[index] ?? null;
+    update((s) => {
+      const filter = drillFilter(s, group);
+      return filter === null ? s : { ...s, filter };
+    });
+  }
+
+  const imageReady = view === "chart" && plot !== null && plot.points.length > 0 && chartType(spec) !== "number";
+
+  async function exportAs(format: "csv" | "png") {
+    if (!plot) return;
+    try {
+      const data =
+        format === "csv"
+          ? toCsv(...csvParts(plot, spec))
+          : await svgToPng(chartSvg(chartRef.current), chartBackground(chartRef.current));
+      const path = await exporter.mutateAsync({ name: suggestName(spec), format, data });
+      if (path) toast.success("Exported the chart", { description: path });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not export the chart");
+    }
+  }
+
   function pickTopic(topic: string) {
     // Fields differ between topics, so the shelves start over; the range and chart type stay.
     update((s) => ({ ...s, topic, filter: null, x: null, series: null, measures: [] }));
@@ -123,10 +197,30 @@ export function InsightsPage() {
   return (
     <>
       <PageHeader
-        title="Insights"
+        title="Data Viz"
         description="Drag fields from a topic's messages onto the shelves to chart them"
         actions={
           <>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Undo"
+              title="Undo (⌘Z)"
+              disabled={!draft.canUndo}
+              onClick={draft.undo}
+            >
+              <icons.undo />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Redo"
+              title="Redo (⇧⌘Z)"
+              disabled={!draft.canRedo}
+              onClick={draft.redo}
+            >
+              <icons.redo />
+            </Button>
             <Button
               variant="ghost"
               size="icon-sm"
@@ -136,7 +230,22 @@ export function InsightsPage() {
             >
               <icons.refresh className={chart.isFetching ? "animate-spin" : undefined} />
             </Button>
-            <InsightMenu
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon-sm" aria-label="Export the chart" disabled={!plot || exporter.isPending}>
+                  <icons.download />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem disabled={!imageReady} onSelect={() => void exportAs("png")}>
+                  <icons.exportImage /> Image (PNG)
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void exportAs("csv")}>
+                  <icons.table /> Data (CSV)
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <ChartMenu
               clusterId={clusterId}
               spec={spec}
               savedId={draft.savedId}
@@ -155,7 +264,7 @@ export function InsightsPage() {
       >
         <div className="flex min-h-0 flex-1">
           <ResizableSidePane
-            panelId="insights.fields"
+            panelId="dataviz.fields"
             label="Fields"
             defaultWidth={256}
             minWidth={200}
@@ -163,9 +272,9 @@ export function InsightsPage() {
             className="gap-3 p-3"
           >
             <div className="grid gap-1.5">
-              <Label htmlFor="insights-topic" className="text-xs">Topic</Label>
+              <Label htmlFor="dataviz-topic" className="text-xs">Topic</Label>
               <SearchableSelect
-                id="insights-topic"
+                id="dataviz-topic"
                 value={spec.topic ?? ""}
                 options={topicNames}
                 onChange={pickTopic}
@@ -176,7 +285,7 @@ export function InsightsPage() {
               />
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="insights-range" className="text-xs">Messages</Label>
+              <Label htmlFor="dataviz-range" className="text-xs">Messages</Label>
               <Select
                 value={rangeValue(spec.range)}
                 onValueChange={(v) => {
@@ -184,7 +293,7 @@ export function InsightsPage() {
                   if (range) update((s) => ({ ...s, range }));
                 }}
               >
-                <SelectTrigger id="insights-range" size="sm" className="w-full">
+                <SelectTrigger id="dataviz-range" size="sm" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -241,11 +350,45 @@ export function InsightsPage() {
                 value={spec.chart ?? "auto"}
                 onChange={(v) => update((s) => ({ ...s, chart: v === "auto" ? null : v }))}
               />
+              <SegmentedControl
+                label="View"
+                segments={VIEWS.map((v) => ({
+                  value: v.value,
+                  label: (
+                    <>
+                      {v.value === "chart" ? <icons.chartBar aria-hidden /> : <icons.table aria-hidden />} {v.label}
+                    </>
+                  ),
+                }))}
+                value={view}
+                onChange={setView}
+              />
+              {spec.x && (
+                <div className="flex items-center gap-2">
+                  <Label htmlFor="dataviz-sort" className="text-xs text-muted-foreground">Sort</Label>
+                  <Select
+                    value={spec.sort ?? "auto"}
+                    onValueChange={(v) => update((s) => ({ ...s, sort: SORT_ORDERS.find((o) => o === v) }))}
+                  >
+                    <SelectTrigger id="dataviz-sort" size="sm" className="w-36">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="auto">As read</SelectItem>
+                      {SORT_ORDERS.map((o) => (
+                        <SelectItem key={o} value={o}>
+                          {SORT_LABELS[o]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
               {spec.x && !spec.x.bucket && (
                 <div className="flex items-center gap-2">
-                  <Label htmlFor="insights-top" className="text-xs text-muted-foreground">Show top</Label>
+                  <Label htmlFor="dataviz-top" className="text-xs text-muted-foreground">Show top</Label>
                   <Select value={String(spec.top)} onValueChange={(v) => update((s) => ({ ...s, top: Number(v) }))}>
-                    <SelectTrigger id="insights-top" size="sm" className="w-20">
+                    <SelectTrigger id="dataviz-top" size="sm" className="w-20">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -258,8 +401,36 @@ export function InsightsPage() {
                   </Select>
                 </div>
               )}
+              {chartType(spec) !== "number" && (
+                <div className="flex items-center gap-2">
+                  <Label htmlFor="dataviz-legend" className="text-xs text-muted-foreground">Legend</Label>
+                  <Select
+                    value={legendPosition(spec)}
+                    onValueChange={(v) => update((s) => ({ ...s, legend: LEGEND_POSITIONS.find((p) => p === v) }))}
+                  >
+                    <SelectTrigger id="dataviz-legend" size="sm" className="w-24">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {LEGEND_POSITIONS.map((p) => (
+                        <SelectItem key={p} value={p}>
+                          {LEGEND_LABELS[p]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
             </div>
-            <ChartArea spec={spec} chart={chart} onCount={() => add("y", COUNT_FIELD)} />
+            <ChartArea
+              spec={spec}
+              chart={chart}
+              plot={plot}
+              view={view}
+              chartRef={chartRef}
+              onSelect={drillInto}
+              onCount={() => add("y", COUNT_FIELD)}
+            />
           </section>
         </div>
         <DragOverlay dropAnimation={null}>{dragging && <DraggedField field={dragging} />}</DragOverlay>
@@ -274,15 +445,39 @@ function asField(data: Record<string, unknown> | undefined): ChartField | null {
   return "path" in field && "kind" in field ? (field as ChartField) : null;
 }
 
+/** The rows and header a CSV of the plot is written from. */
+function csvParts(plot: Plot, spec: ChartSpec) {
+  const table = plotTable(plot, spec.x ? shortPath(spec.x.path) : "All messages");
+  return [table.columns, table.rows] as const;
+}
+
+function chartSvg(card: HTMLElement | null): SVGSVGElement {
+  const svg = card?.querySelector<SVGSVGElement>("svg.recharts-surface");
+  if (!svg) throw new Error("Switch to the chart to export its image");
+  return svg;
+}
+
+/** The colour behind the chart, so a transparent chart isn't saved as black on black. */
+function chartBackground(card: HTMLElement | null): string {
+  return card ? getComputedStyle(card).backgroundColor : "#ffffff";
+}
+
 interface ChartAreaProps {
   spec: ChartSpec;
   chart: ReturnType<typeof useChartData>;
+  plot: Plot | null;
+  view: View;
+  chartRef: React.Ref<HTMLDivElement>;
+  onSelect: (index: number) => void;
   onCount: () => void;
 }
 
-function ChartArea({ spec, chart, onCount }: ChartAreaProps) {
+function ChartArea({ spec, chart, plot, view, chartRef, onSelect, onCount }: ChartAreaProps) {
   const missing = missingPart(spec);
-  const plot = useMemo(() => (chart.data ? toPlot(chart.data, spec) : null), [chart.data, spec]);
+  const table = useMemo(
+    () => (plot ? plotTable(plot, spec.x ? shortPath(spec.x.path) : "All messages") : null),
+    [plot, spec.x],
+  );
 
   if (missing) {
     return (
@@ -290,7 +485,7 @@ function ChartArea({ spec, chart, onCount }: ChartAreaProps) {
         <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <icons.insights />
+              <icons.dataViz />
             </EmptyMedia>
             <EmptyTitle>Build a chart</EmptyTitle>
             <EmptyDescription>{missing}</EmptyDescription>
@@ -306,12 +501,22 @@ function ChartArea({ spec, chart, onCount }: ChartAreaProps) {
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex min-h-80 flex-1 flex-col gap-2">
       {chart.error && <ErrorState error={chart.error} onRetry={() => chart.refetch()} />}
-      <Card className="relative">
-        <CardContent>
-          {plot && plot.points.length > 0 ? (
-            <InsightChart plot={plot} type={chartType(spec)} stacked={spec.series !== null} />
+      <Card ref={chartRef} className="relative min-h-0 flex-1">
+        <CardContent className="min-h-0 flex-1">
+          {plot && table && plot.points.length > 0 ? (
+            view === "table" ? (
+              <DataTable table={table} />
+            ) : (
+              <DataVizChart
+                plot={plot}
+                type={chartType(spec)}
+                stacked={spec.series !== null}
+                legend={legendPosition(spec)}
+                onSelect={onSelect}
+              />
+            )
           ) : (
             <p className="py-16 text-center text-sm text-muted-foreground">
               {chart.isFetching ? "Analyzing messages…" : chart.data ? "No messages matched." : " "}
@@ -342,7 +547,7 @@ function ScanSummary({ data, spec }: { data: ChartData; spec: ChartSpec }) {
         ? "Stopped after 20 seconds, so this is a partial chart; narrow the range or filter for a complete one."
         : null;
   const gaps = spec.measures.flatMap((m, i) =>
-    m.aggregate !== "count" && (data.missing[i] ?? 0) > 0
+    !isCounting(m.aggregate) && (data.missing[i] ?? 0) > 0
       ? [`${formatNumber(data.missing[i])} had no number for ${measureLabel(m)}`]
       : [],
   );
@@ -354,6 +559,12 @@ function ScanSummary({ data, spec }: { data: ChartData; spec: ChartSpec }) {
         {kept}.
         {gaps.length > 0 && ` ${gaps.join("; ")}.`}
       </p>
+      {data.approximate && (
+        <p className="flex items-center gap-1.5">
+          <icons.warning aria-hidden className="size-3.5 shrink-0" /> Too many different values to track them all, so a
+          median or distinct count may be slightly off.
+        </p>
+      )}
       {stopped && (
         <p className={cn("flex items-center gap-1.5", data.stop === "time" && "text-foreground")}>
           <icons.warning aria-hidden className="size-3.5 shrink-0" /> {stopped}

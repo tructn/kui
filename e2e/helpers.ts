@@ -42,7 +42,7 @@ export async function waitForToastsToClear() {
   });
 }
 
-export async function goTo(page: "Topics" | "Consumer groups" | "Brokers" | "Actions" | "Insights") {
+export async function goTo(page: "Topics" | "Consumer groups" | "Brokers" | "Actions" | "Data Viz") {
   // A sheet or dialog that is still fading out covers the sidebar and would intercept the click.
   await openSheet().waitForExist({ reverse: true });
   await openDialog().waitForExist({ reverse: true });
