@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils";
 
 import { useActionStatuses, useFunctionRunning, useSendToAction } from "../queries";
 import { isActive } from "../draft";
+import { destinationOf } from "../destinations";
+import { DestinationIcon } from "./destination-icon";
 import type { Action } from "../types";
 
 interface SendToActionButtonProps {
@@ -82,6 +84,7 @@ function DebugMenuItem({ clusterId, action, onSend }: { clusterId: string; actio
   const hint = !running ? "Start it first" : streaming ? "Stops the stream" : null;
   return (
     <DropdownMenuItem disabled={!running} onSelect={onSend}>
+      <DestinationIcon id={destinationOf(action.executor).id} size="sm" />
       <div className="flex min-w-0 flex-col">
         <span className="truncate">{action.name}</span>
         {hint ? <span className="text-xs text-muted-foreground">{hint}</span> : null}
