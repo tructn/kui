@@ -1,5 +1,5 @@
 use tauri::{State, WebviewWindow};
-use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 
 use kui_actions::function::{self, Host};
 use kui_actions::model::{
@@ -276,6 +276,31 @@ pub async fn function_project(actions: State<'_, ActionsState>, action_id: Strin
     run_blocking(move || Ok(Some(function::view(&project, &target, &Host::current())))).await
 }
 
+/// The native folder picker, then a native prompt to trust what's in it: Start
+/// builds and runs that folder's code and Set up writes into it, so a cloned
+/// repo is only linked once the user says they trust its authors. Both
+/// windows are Rust's, so the webview can't answer them. `None` on cancel.
+fn pick_trusted_project(window: &WebviewWindow) -> Result<Option<FunctionProject>> {
+    let chosen =
+        window.dialog().file().set_parent(window).set_title("Choose the function's folder").blocking_pick_folder();
+    let Some(chosen) = chosen else { return Ok(None) };
+    let dir = chosen.as_path().ok_or_else(|| Error::msg("Can't open a folder from that location"))?;
+    let project = function::detect(dir)?;
+    let trusted = window
+        .dialog()
+        .message(format!(
+            "{}\n\nKUI will build and run the code in this folder when you press Start, and write its IDE launch \
+             settings when you press Set up. Only link folders whose authors you trust.",
+            project.dir.display()
+        ))
+        .title("Do you trust the authors of this folder?")
+        .kind(MessageDialogKind::Warning)
+        .buttons(MessageDialogButtons::OkCancelCustom("Trust and link".into(), "Cancel".into()))
+        .parent(window)
+        .blocking_show();
+    Ok(trusted.then_some(project))
+}
+
 /// Asks for the function's folder in a native window and links what it finds
 /// there. `None` when the user cancels. The path never comes from the
 /// webview, since Start runs code from it.
@@ -290,11 +315,7 @@ pub async fn choose_function_project(
     }
     let (target, _) = linked(&actions, &action_id)?;
     let found = run_blocking(move || {
-        let chosen =
-            window.dialog().file().set_parent(&window).set_title("Choose the function's folder").blocking_pick_folder();
-        let Some(chosen) = chosen else { return Ok(None) };
-        let dir = chosen.as_path().ok_or_else(|| Error::msg("Can't open a folder from that location"))?;
-        let project = function::detect(dir)?;
+        let Some(project) = pick_trusted_project(&window)? else { return Ok(None) };
         let view = function::view(&project, &target, &Host::current());
         Ok(Some((project, view)))
     })
@@ -312,11 +333,7 @@ pub async fn pick_function_folder(
     actions: State<'_, ActionsState>,
 ) -> Result<Option<PickedFolder>> {
     let picked = run_blocking(move || {
-        let chosen =
-            window.dialog().file().set_parent(&window).set_title("Choose the function's folder").blocking_pick_folder();
-        let Some(chosen) = chosen else { return Ok(None) };
-        let dir = chosen.as_path().ok_or_else(|| Error::msg("Can't open a folder from that location"))?;
-        let project = function::detect(dir)?;
+        let Some(project) = pick_trusted_project(&window)? else { return Ok(None) };
         let folder = PickedFolder {
             dir: project.dir.display().to_string(),
             language: project.language,
