@@ -9,13 +9,18 @@ import {
   ensureCluster,
   expectToast,
   goTo,
+  historyBadge,
+  historyBadges,
   openAlertDialog,
   openDialog,
+  openNewAction,
   openSheet,
   produceMessages,
   snapshot,
+  statusBadge,
   typeFunction,
   uniqueName,
+  waitForToastsToClear,
 } from "../helpers.js";
 
 /** Actions: a topic's messages invoke a local Lambda function, here a fake SAM endpoint. */
@@ -42,8 +47,7 @@ describe("Actions", () => {
   it("checks the endpoint while the action is set up", async () => {
     await goTo("Actions");
     await expect($("h2=Run your local code on every Kafka message")).toBeDisplayed();
-    await $("button*=AWS Lambda").click();
-    await expect(openSheet()).toBeDisplayed();
+    await openNewAction();
 
     await $("#action-name").setValue(name);
     // A new action gets its own consumer group, named after it.
@@ -52,7 +56,7 @@ describe("Actions", () => {
     await $(`[role="option"]*=${topic}`).click();
     await openSheet().$('button[role="radio"]*=The oldest message').click();
 
-    await openSheet().$('[role="group"][aria-label="Runs in"] button*=AWS SAM CLI').click();
+    await openSheet().$('[aria-label="Runs in"]').$("button*=AWS SAM CLI").click();
     await expect($("#action-endpoint")).toHaveValue("http://127.0.0.1:3001");
 
     const status = $("#action-endpoint-status");
@@ -76,19 +80,19 @@ describe("Actions", () => {
 
     await button(name).click();
     await expect(actionPage()).toBeDisplayed();
-    const badges = actionPage().$$('tbody [data-slot="badge"]');
+    const badges = historyBadges();
     await browser.waitUntil(async () => (await badges.length) === 2, {
       timeoutMsg: "The history did not show both executions",
     });
-    await expect(actionPage().$('tbody [data-slot="badge"]=Succeeded')).toBeExisting();
-    await expect(actionPage().$('tbody [data-slot="badge"]=Handler error')).toBeExisting();
+    await expect(historyBadge("Succeeded")).toBeExisting();
+    await expect(historyBadge("Handler error")).toBeExisting();
 
     // Each message arrives as its own MSK event, with the key base64-encoded the way AWS sends it.
     expect(sam.events.map(recordKeys).sort()).toEqual([["fail-2"], ["order-1"]]);
     expect(sam.events.every((e) => JSON.stringify(e).includes(`"${topic}-`))).toBe(true);
 
     await actionPage().$("td=order-1").click();
-    await expect(actionPage().$('pre*="handled"')).toBeExisting();
+    await expect(actionPage().$('pre*=handled')).toBeExisting();
     await actionPage().$("td=fail-2").click();
     await expect(actionPage().$("p*=Rejected fail-2")).toBeExisting();
     await snapshot("action-history");
@@ -96,14 +100,15 @@ describe("Actions", () => {
 
   it("stops, keeping its history", async () => {
     await $(`button[aria-label="Stop ${name}"]`).click();
-    await expect($('h1 [data-slot="badge"]=Stopped')).toBeExisting();
-    await expect(actionPage().$$('tbody [data-slot="badge"]')).toBeElementsArrayOfSize(2);
+    await expect(statusBadge("Stopped")).toBeExisting();
+    await expect(historyBadges()).toBeElementsArrayOfSize(2);
     await expect($("#action-name")).toBeEnabled();
     await goTo("Actions");
   });
 
   it("deletes the action, then its topic", async () => {
     await $(`button=${name}`).click();
+    await waitForToastsToClear();
     await $(`button[aria-label="Delete ${name}"]`).click();
     await button("Delete", openAlertDialog()).click();
     await expectToast(`Deleted ${name}`);

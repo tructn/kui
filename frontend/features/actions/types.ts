@@ -69,6 +69,60 @@ export interface ExecutionDetail extends ExecutionSummary {
   response: Body | null;
 }
 
+// Mirrors `crates/kui_actions/src/model/function.rs`.
+
+export type Language = "dotnet" | "node" | "python" | "go" | "rust";
+
+export type Launch = { kind: "ready"; command: string } | { kind: "blocked"; message: string };
+
+/** What a folder holds, read before the Action it belongs to is saved. */
+export interface PickedFolder {
+  dir: string;
+  language: Language;
+  handler: string;
+  needsHandler: boolean;
+  /** Empty when no valid name could be made from the template or the folder. */
+  functionName: string;
+}
+
+/** The function linked to an Action on this machine. */
+export interface ProjectView {
+  dir: string;
+  language: Language;
+  handler: string;
+  needsHandler: boolean;
+  /** Relative to `dir`. */
+  configFile: string;
+  runtimeApi: string;
+  launch: Launch;
+}
+
+export interface SetupResult {
+  path: string;
+  profiles: string[];
+}
+
+export type FunctionState =
+  | { kind: "idle" }
+  | { kind: "running" }
+  | { kind: "stopping" }
+  | { kind: "stopped" }
+  | { kind: "exited"; code: number | null }
+  | { kind: "failed"; message: string };
+
+export type OutputStream = "stdout" | "stderr" | "kui";
+
+export interface OutputLine {
+  seq: number;
+  stream: OutputStream;
+  text: string;
+}
+
+export interface FunctionOutput {
+  state: FunctionState;
+  lines: OutputLine[];
+}
+
 export type EndpointCheck =
   | { kind: "ready" }
   | { kind: "notRunning"; message: string }

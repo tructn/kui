@@ -1,4 +1,3 @@
-import { ArrowRight01Icon, Copy01Icon, UnfoldLessIcon, UnfoldMoreIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Fragment, memo, useState, useTransition, type KeyboardEvent, type ReactNode } from "react";
 
@@ -14,6 +13,7 @@ import { usePagination, type Pager } from "@/hooks/use-pagination";
 import { useRowNavigation } from "@/hooks/use-row-navigation";
 import { useSort, type SortColumns } from "@/hooks/use-sort";
 import { formatBytes, formatTimestamp, previewLine } from "@/lib/format";
+import { icons } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
 import type { KafkaMessage, MessageRef, Payload } from "../types";
@@ -32,7 +32,7 @@ interface MessageTableProps {
   onCheckedChange?: (checked: ReadonlyMap<string, MessageRef>) => void;
   /** The rows shown are stale while new ones load (a new filter or page). */
   loading?: boolean;
-  /** A per-row control in a last column, shown on hover or focus so the grid stays quiet. */
+  /** A control in a first column; without it the column is left out. Rows carry `group/row` for hover styles. */
   rowAction?: (message: KafkaMessage) => ReactNode;
   /** Names the topic, so its pinned columns are its own (see `useColumnResize`). */
   pinScope: readonly string[];
@@ -70,7 +70,7 @@ export function MessageTable({
   const items = serverPager ? sorter.rows : localPager.items;
   const rowProps = useRowNavigation(items.length);
   const selectable = checked != null && onCheckedChange != null;
-  // The row action, the expand column, the checkbox column (when selectable) and the five data columns.
+  // The actions column, the expand column, the checkbox column (when selectable) and the five data columns.
   const columnCount = 6 + (selectable ? 1 : 0) + (rowAction ? 1 : 0);
   // Separate saved widths per layout: the extra columns shift every other one.
   const resize = useColumnResize(
@@ -144,7 +144,7 @@ export function MessageTable({
           <TableRow>
             {rowAction && (
               <TableHead pinnable={false} className="w-10 px-1">
-                <span className="sr-only">Debug</span>
+                <span className="sr-only">Trigger</span>
               </TableHead>
             )}
             <TableHead pinnable={false} className="w-10 px-1 text-center">
@@ -157,9 +157,9 @@ export function MessageTable({
                 onClick={toggleAllExpanded}
               >
                 {anyExpanded ? (
-                  <HugeiconsIcon icon={UnfoldLessIcon} />
+                  <HugeiconsIcon icon={icons.collapseAll} />
                 ) : (
-                  <HugeiconsIcon icon={UnfoldMoreIcon} />
+                  <HugeiconsIcon icon={icons.expandAll} />
                 )}
               </Button>
             </TableHead>
@@ -205,6 +205,7 @@ export function MessageTable({
               }}
               data-state={isChecked ? "selected" : undefined}
               className={cn(
+                "group/row",
                 row.className,
                 stripe,
                 open && "border-b-0",
@@ -212,8 +213,13 @@ export function MessageTable({
               )}
             >
               {rowAction && (
-                // Clicks (also from a menu portalled out of it) shouldn't open the message.
-                <TableCell className="px-1 text-center" onClick={(e) => e.stopPropagation()}>
+                // Events from a portalled menu still bubble here through React: clicks shouldn't
+                // open the message, nor arrow keys move between or expand rows.
+                <TableCell
+                  className="px-1 text-center"
+                  onClick={(e) => e.stopPropagation()}
+                  onKeyDown={(e) => e.stopPropagation()}
+                >
                   {rowAction(m)}
                 </TableCell>
               )}
@@ -231,8 +237,8 @@ export function MessageTable({
                   }}
                 >
                   <HugeiconsIcon
-                    icon={ArrowRight01Icon}
-                    className={cn("transition-transform", open && "rotate-90")}
+                    icon={icons.chevronRight}
+                    className={cn("size-(--text-code) transition-transform", open && "rotate-90")}
                   />
                 </Button>
               </TableCell>
@@ -327,7 +333,7 @@ function PreviewValue({ payload }: { payload: Payload | null }) {
                   aria-label="Copy value (unavailable: payload is truncated)"
                   title="Truncated payload: copy would give a partial value"
                 >
-                  <HugeiconsIcon icon={Copy01Icon} />
+                  <HugeiconsIcon icon={icons.copy} />
                 </Button>
               ) : (
                 <CopyButton value={text} label="Copy value" />

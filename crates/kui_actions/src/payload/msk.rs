@@ -93,8 +93,7 @@ mod tests {
     /// `KafkaEvent`, so the two together check KUI against the real event type.
     #[test]
     fn matches_the_example_projects_event_fixture() {
-        let fixture: Value =
-            serde_json::from_str(include_str!("../../../../examples/order-lambda/events/msk-event.json")).unwrap();
+        let fixture: Value = serde_json::from_str(include_str!("../../tests/fixtures/msk-event.json")).unwrap();
         let value = br#"{"orderId":"order-3","customer":"cust-3","total":39.99,"status":"NEW"}"#;
         let record = Record {
             topic: "demo.orders".into(),

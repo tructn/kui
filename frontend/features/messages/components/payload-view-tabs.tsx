@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 
 import { type PayloadView, payloadViews, renderPayload, truncationNotice } from "../payload-view";
 import type { Payload } from "../types";
+import { JsonCode } from "@/components/json-code";
 import { JsonTree, JsonTreeBoundary } from "@/components/json-tree";
 
 const VIEW_LABELS: Record<PayloadView, string> = { json: "JSON", tree: "Tree", base64: "Base64" };
@@ -55,9 +56,7 @@ export function encodingLabel(payload: Payload) {
 
 /** A payload's text in the chosen view: the JSON tree, or plain text. `className` styles either. */
 export function PayloadBody({ view, text, className }: { view: PayloadView; text: string; className?: string }) {
-  const plain = (
-    <pre className={cn("overflow-auto p-3 leading-relaxed break-all whitespace-pre-wrap", className)}>{text}</pre>
-  );
+  const plain = <JsonCode text={text} className={cn("p-3", className)} />;
   // `key` gives each payload a fresh boundary, so one failure doesn't stick to the next message.
   return view === "tree" ? (
     <JsonTreeBoundary key={text} fallback={plain}>

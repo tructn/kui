@@ -1,8 +1,6 @@
 // Pure helpers for the Action editor and run views. The Rust side validates
 // again on save (`crates/kui_actions/src/validate.rs`); these only give early,
 // field-level feedback.
-import { formatNumber } from "@/lib/format";
-
 import { RUNTIMES } from "./runtimes";
 import type { Action, Executor, RunState } from "./types";
 
@@ -82,19 +80,6 @@ function isWithin(value: number, min: number, max: number): boolean {
 
 export function isActive(state: RunState): boolean {
   return state.kind === "starting" || state.kind === "running" || state.kind === "stopping";
-}
-
-/**
- * What the empty history table says. A row appears only once the function
- * answers, so messages that were sent but haven't come back yet must not read
- * as "nothing arrived".
- */
-export function emptyHistoryText(action: Action, state: RunState, inFlight: number): string {
-  if (!isActive(state)) return "No executions yet. Start the action, then produce a message to the topic.";
-  if (inFlight === 0) return `Waiting for messages on ${action.source.topic}…`;
-  const { functionName, endpoint } = action.executor;
-  const sent = inFlight === 1 ? "1 message" : `${formatNumber(inFlight)} messages`;
-  return `Sent ${sent} to ${functionName}, waiting for an answer. Is the function running against ${endpoint}?`;
 }
 
 export function formatDuration(ms: number): string {

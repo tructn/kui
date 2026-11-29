@@ -1,4 +1,3 @@
-import { Bug01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
 import { Button } from "@/components/ui/button";
@@ -10,63 +9,85 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
+import { icons } from "@/lib/icons";
+import { cn } from "@/lib/utils";
 
-import { destinationOf } from "../destinations";
+import { useActionStatuses, useFunctionRunning, useSendToAction } from "../queries";
 import { isActive } from "../draft";
-import { useActionStatuses, useSendToAction } from "../queries";
 import type { Action } from "../types";
-import { DestinationIcon } from "./destination-icon";
 
 interface SendToActionButtonProps {
   clusterId: string;
   /** The Actions that read this message's topic. */
   actions: Action[];
   message: { partition: number; offset: number };
+  /** `row`: an icon in a message-table row. `panel`: a labelled button, for the message side panel. */
+  variant?: "row" | "panel";
 }
 
-/** A message-table row's menu for sending that one message to an Action, to step through it in a debugger. */
-export function SendToActionButton({ clusterId, actions, message }: SendToActionButtonProps) {
+// Grey like the other row icons; red only on the hovered row (`group/row` is the message table's row)
+// or while its menu is open.
+const TRIGGER_BUTTON = cn(
+  "text-muted-foreground [&_svg]:size-(--text-code) hover:bg-red-500/15 hover:text-red-700 dark:hover:text-red-400",
+  "group-hover/row:text-red-600 dark:group-hover/row:text-red-500",
+  "data-[state=open]:bg-red-500/15 data-[state=open]:text-red-600 dark:data-[state=open]:text-red-500",
+);
+
+/** Pick a lambda and push this one message into it, to step through it in a debugger. */
+export function SendToActionButton({ clusterId, actions, message, variant = "row" }: SendToActionButtonProps) {
   const send = useSendToAction(clusterId);
-  const statuses = useActionStatuses(clusterId);
   const { partition, offset } = message;
+  const icon = send.isPending ? <Spinner /> : <HugeiconsIcon icon={icons.sendToAction} />;
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          className="text-emerald-600 hover:bg-emerald-500/15 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300"
-          aria-busy={send.isPending}
-          aria-label={`Debug partition ${partition}, offset ${offset} with an action`}
-          title="Send this message to an action"
-        >
-          {send.isPending ? <Spinner /> : <HugeiconsIcon icon={Bug01Icon} />}
-        </Button>
+        {variant === "row" ? (
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            className={TRIGGER_BUTTON}
+            aria-busy={send.isPending}
+            aria-label={`Trigger a lambda with partition ${partition}, offset ${offset}`}
+            title="Trigger a lambda with this message"
+          >
+            {icon}
+          </Button>
+        ) : (
+          <Button variant="outline" size="sm" aria-busy={send.isPending}>
+            {icon} Trigger lambda
+          </Button>
+        )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-56">
-        <DropdownMenuLabel className="text-xs text-muted-foreground">Send this message to</DropdownMenuLabel>
-        {actions.map((action) => {
-          const state = statuses.data?.find((s) => s.actionId === action.id)?.state;
-          // A running Action is busy with its own stream; this message would queue behind it.
-          const busy = state != null && isActive(state);
-          return (
-            <DropdownMenuItem
-              key={action.id}
-              disabled={busy}
-              onSelect={() => send.mutate({ action, partition, offset })}
-            >
-              <DestinationIcon id={destinationOf(action.executor).id} size="sm" />
-              <span className="flex min-w-0 flex-col">
-                <span className="truncate">{action.name}</span>
-                <span className="truncate font-mono text-xs text-muted-foreground">
-                  {busy ? "Running: stop it to send one message" : action.executor.functionName}
-                </span>
-              </span>
-            </DropdownMenuItem>
-          );
-        })}
+      <DropdownMenuContent
+        side={variant === "row" ? "right" : "bottom"}
+        align="start"
+        className="min-w-52"
+      >
+        <DropdownMenuLabel className="text-xs text-muted-foreground">Trigger lambda</DropdownMenuLabel>
+        {actions.map((action) => (
+          <DebugMenuItem
+            key={action.id}
+            clusterId={clusterId}
+            action={action}
+            onSend={() => send.mutate({ action, partition, offset })}
+          />
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+function DebugMenuItem({ clusterId, action, onSend }: { clusterId: string; action: Action; onSend: () => void }) {
+  const running = useFunctionRunning(action.id);
+  const streaming = useActionStatuses(clusterId).data?.some((s) => s.actionId === action.id && isActive(s.state));
+  const hint = !running ? "Start it first" : streaming ? "Stops the stream" : null;
+  return (
+    <DropdownMenuItem disabled={!running} onSelect={onSend}>
+      <div className="flex min-w-0 flex-col">
+        <span className="truncate">{action.name}</span>
+        {hint ? <span className="text-xs text-muted-foreground">{hint}</span> : null}
+      </div>
+    </DropdownMenuItem>
   );
 }

@@ -1,4 +1,3 @@
-import { AlertCircleIcon, ArrowRight02Icon, Delete02Icon, LockIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState, type ReactNode } from "react";
 
@@ -6,29 +5,43 @@ import { useClusterId, useNavigation } from "@/app/stores/navigation-store";
 import { ColumnFilterButton, type FilterOption } from "@/components/column-filter-button";
 import { PageHeader } from "@/components/page-header";
 import { ErrorState, LoadingText } from "@/components/query-states";
-import { StatCard } from "@/components/stat-card";
 import { TableFrame } from "@/components/table-frame";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableStateRow } from "@/components/ui/table";
+import { VerticalSplit } from "@/components/vertical-split";
 import { useColumnFilters, type ColumnFiltering } from "@/hooks/use-column-filters";
+import { usePagination } from "@/hooks/use-pagination";
 import { useRowNavigation } from "@/hooks/use-row-navigation";
 import type { FilterColumns } from "@/lib/column-filter";
-import { formatNumber, formatTimestamp } from "@/lib/format";
+import { formatTimestamp } from "@/lib/format";
+import { icons } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
-import { destinationOf } from "../destinations";
-import { emptyHistoryText, formatDuration, isActive } from "../draft";
-import { useActionHistory, useActions, useActionStatuses, useClearHistory, useExecution } from "../queries";
-import type { Action, ExecutionStatus, ExecutionSummary, RunStatus } from "../types";
-import { ActionEditorForm } from "./action-editor-form";
-import { DeleteActionDialog } from "./delete-action-dialog";
+import { formatDuration } from "../draft";
+import { startBlocker } from "../functions";
+import {
+  INITIAL_PANE_TABS,
+  closeAllExecutions,
+  closeExecution,
+  openExecution,
+  selectTab,
+} from "../pane-tabs";
+import {
+  isFunctionActive,
+  useActionHistory,
+  useActions,
+  useClearHistory,
+  useFunctionOutput,
+  useFunctionProject,
+} from "../queries";
+import type { Action, ExecutionStatus, ExecutionSummary } from "../types";
+import { ActionDetailsPane } from "./action-details-pane";
+import { DeleteAction } from "./delete-action";
+import { FunctionConsole } from "./function-console";
+import { LambdaControls } from "./lambda-controls";
+import { PanelFrame } from "./panel-frame";
 import { ExportActionsButton } from "./share-buttons";
-import { DestinationIcon } from "./destination-icon";
-import { ExecutionView } from "./execution-view";
-import { RefreshActionsButton } from "./refresh-actions-button";
-import { RunControls } from "./run-controls";
-import { EXECUTION_LABELS, ExecutionStatusBadge, ExecutionStatusInfo, RunStateBadge } from "./status-badges";
+import { EXECUTION_LABELS, ExecutionStatusBadge, ExecutionStatusInfo, FunctionStateBadge } from "./status-badges";
 
 type HistoryColumn = "started" | "message" | "key" | "status";
 
@@ -44,14 +57,12 @@ const STATUS_OPTIONS: FilterOption[] = (Object.keys(EXECUTION_LABELS) as Executi
   label: EXECUTION_LABELS[status],
 }));
 
-/** One Action: its run history and logs on the left, its settings on the right. */
+/** One Action: its function's console and the executions of the messages sent to it. */
 export function ActionPage({ actionId }: { actionId: string }) {
   const clusterId = useClusterId();
   const navigate = useNavigation((s) => s.navigate);
   const actions = useActions(clusterId);
-  const statuses = useActionStatuses(clusterId);
   const action = actions.data?.find((a) => a.id === actionId);
-  const status = statuses.data?.find((s) => s.actionId === actionId);
   const crumbs = [{ label: "Actions", onSelect: () => navigate({ page: "actions" }) }];
 
   if (!action) {
@@ -66,8 +77,24 @@ export function ActionPage({ actionId }: { actionId: string }) {
       </>
     );
   }
+  return <LoadedActionPage key={action.id} clusterId={clusterId} action={action} crumbs={crumbs} />;
+}
 
-  const state = status?.state ?? { kind: "stopped" };
+interface LoadedActionPageProps {
+  clusterId: string;
+  action: Action;
+  crumbs: { label: string; onSelect: () => void }[];
+}
+
+function LoadedActionPage({ clusterId, action, crumbs }: LoadedActionPageProps) {
+  const navigate = useNavigation((s) => s.navigate);
+  const output = useFunctionOutput(action.id);
+  const project = useFunctionProject(action.id);
+  const running = isFunctionActive(output.data?.state);
+  const [tabs, setTabs] = useState(INITIAL_PANE_TABS);
+  const [collapsed, setCollapsed] = useState(false);
+  const blocker = project.data ? startBlocker(project.data.launch) : "Open the function's folder in the settings";
+
   return (
     <>
       <PageHeader
@@ -75,84 +102,113 @@ export function ActionPage({ actionId }: { actionId: string }) {
         title={
           <span className="flex items-center gap-2">
             {action.name}
-            <RunStateBadge state={state} />
+            <FunctionStateBadge state={output.data?.state} />
           </span>
         }
         description={
           <span className="flex items-center gap-1.5 font-mono">
             {action.source.topic}
-            <HugeiconsIcon icon={ArrowRight02Icon} className="size-3" aria-label="invokes" />
+            <HugeiconsIcon icon={icons.flowsTo} className="size-3" aria-label="invokes" />
             {action.executor.functionName}
           </span>
         }
         actions={
           <>
-            <RefreshActionsButton clusterId={clusterId} />
+            <DeleteAction
+              clusterId={clusterId}
+              action={action}
+              locked={running}
+              onDeleted={() => navigate({ page: "actions" })}
+            />
             <ExportActionsButton clusterId={clusterId} actionIds={[action.id]} />
-            <RunControls clusterId={clusterId} action={action} state={state} />
+            <LambdaControls action={action} blocker={running ? null : blocker} />
           </>
         }
       />
-      <div className="flex min-h-0 flex-1">
-        <ActivityPanel action={action} status={status} />
-        <SettingsPane
+      <div className="flex min-h-0 flex-1 flex-col overflow-auto lg:flex-row lg:overflow-hidden">
+        <VerticalSplit
+          label="Resize executions and console"
+          className="min-w-0 flex-1 gap-2 p-4 max-lg:h-[40rem] max-lg:flex-none"
+          top={
+            <Executions
+              action={action}
+              live={running}
+              openId={tabs.active === "details" ? null : tabs.active}
+              onOpen={(id) => {
+                setTabs(openExecution(id));
+                setCollapsed(false);
+              }}
+              onCleared={() => setTabs(closeAllExecutions)}
+            />
+          }
+          bottom={
+            <PanelFrame
+              title="Console"
+              icon={icons.console}
+              className="flex-1"
+              meta={<FunctionStateBadge state={output.data?.state} />}
+            >
+              <FunctionConsole output={output.data} className="flex-1 rounded-none border-0" />
+            </PanelFrame>
+          }
+        />
+        <ActionDetailsPane
           clusterId={clusterId}
           action={action}
-          locked={isActive(state)}
-          onDeleted={() => navigate({ page: "actions" })}
+          locked={running}
+          tabs={tabs}
+          collapsed={collapsed}
+          onSelect={(tab) => {
+            setTabs((t) => selectTab(t, tab));
+          }}
+          onClose={(id) => setTabs((t) => closeExecution(t, id))}
+          onToggle={() => setCollapsed((c) => !c)}
         />
       </div>
     </>
   );
 }
 
-function ActivityPanel({ action, status }: { action: Action; status: RunStatus | undefined }) {
-  const state = status?.state ?? { kind: "stopped" };
-  const history = useActionHistory(action.id, isActive(state));
+interface ExecutionsProps {
+  action: Action;
+  live: boolean;
+  /** The execution whose tab is showing in the side pane. */
+  openId: number | null;
+  onOpen: (id: number) => void;
+  onCleared: () => void;
+}
+
+function Executions({ action, live, openId, onOpen, onCleared }: ExecutionsProps) {
+  const history = useActionHistory(action.id, live);
   const clear = useClearHistory();
-  const [selected, setSelected] = useState<number | null>(null);
   const all = history.data ?? [];
   // History holds at most 500 rows and is already fetched whole, so filtering here costs no round trip.
   const filtering = useColumnFilters("actions.history", all, HISTORY_FILTERS);
-  const rows = filtering.rows;
+  const pager = usePagination(filtering.rows, filtering.filters);
+  const rows = pager.items;
   const rowProps = useRowNavigation(rows.length);
-  // The newest row until the user picks one, so a run's result shows without a click.
-  const shown = selected ?? rows[0]?.id ?? null;
 
   return (
-    <section aria-label="Run history" className="flex min-w-0 flex-1 flex-col gap-4 overflow-auto p-4">
-      {state.kind === "failed" && (
-        <Alert variant="destructive">
-          <HugeiconsIcon icon={AlertCircleIcon} />
-          <AlertTitle>The action stopped</AlertTitle>
-          <AlertDescription className="font-mono text-code break-all">{state.message}</AlertDescription>
-        </Alert>
-      )}
-      <div className="grid grid-cols-3 gap-3">
-        <StatCard label="Processed" value={formatNumber(status?.processed ?? 0)} />
-        <StatCard label="Failed" value={formatNumber(status?.failed ?? 0)} warning={(status?.failed ?? 0) > 0} />
-        <StatCard
-          label="Started"
-          value={<span className="text-sm">{status?.startedAt ? formatTimestamp(status.startedAt) : "—"}</span>}
-          info="Counters are for the latest run. History keeps the last 500 executions until KUI quits."
-        />
-      </div>
-
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold">Executions</h2>
+    <PanelFrame
+      title="Executions"
+      icon={icons.executions}
+      className="flex-1"
+      meta={<span className="text-xs text-muted-foreground tabular-nums">{all.length}</span>}
+      actions={
         <Button
-          size="sm"
+          size="xs"
           variant="ghost"
           disabled={all.length === 0 || clear.isPending}
           onClick={() => {
-            setSelected(null);
+            onCleared();
             clear.mutate(action.id);
           }}
         >
-          <HugeiconsIcon icon={Delete02Icon} /> Clear history
+          <HugeiconsIcon icon={icons.delete} /> Clear
         </Button>
-      </div>
-      <TableFrame fill={false} className="max-h-96 shrink-0">
+      }
+    >
+      <TableFrame pager={pager} className="rounded-none border-0">
         <Table aria-label="Execution history, newest first. Use the arrow keys to move between rows and Enter to show one.">
           <TableHeader>
             <TableRow>
@@ -167,11 +223,11 @@ function ActivityPanel({ action, status }: { action: Action; status: RunStatus |
           </TableHeader>
           <TableBody>
             {rows.map((row, i) => {
-              const nav = rowProps(i, () => setSelected(row.id));
+              const nav = rowProps(i, () => onOpen(row.id));
               return (
               <TableRow
                 key={row.id}
-                data-state={row.id === shown ? "selected" : undefined}
+                data-state={row.id === openId ? "selected" : undefined}
                 {...nav}
                 // New executions are prepended, which would flip every row's `even:` stripe on each poll.
                 // Striping by id keeps each row's colour fixed. (Both classes carry `even:` to replace the row's own.)
@@ -206,7 +262,7 @@ function ActivityPanel({ action, status }: { action: Action; status: RunStatus |
                     </Button>
                   </span>
                 ) : (
-                  emptyHistoryText(action, state, status?.inFlight ?? 0)
+                  "No executions yet"
                 )}
               </TableStateRow>
             )}
@@ -214,89 +270,7 @@ function ActivityPanel({ action, status }: { action: Action; status: RunStatus |
         </Table>
       </TableFrame>
 
-      {shown != null && <ExecutionPanel actionId={action.id} executionId={shown} />}
-    </section>
-  );
-}
-
-interface SettingsPaneProps {
-  clusterId: string;
-  action: Action;
-  locked: boolean;
-  onDeleted: () => void;
-}
-
-function SettingsPane({ clusterId, action, locked, onDeleted }: SettingsPaneProps) {
-  // Bumping the key remounts the form, which drops unsaved edits.
-  const [revision, setRevision] = useState(0);
-  const destination = destinationOf(action.executor);
-  return (
-    <aside aria-label="Action settings" className="flex w-[min(30rem,45%)] shrink-0 flex-col border-l">
-      <ActionEditorForm
-        key={revision}
-        clusterId={clusterId}
-        action={action}
-        kind={action.executor.kind}
-        locked={locked}
-        cancelLabel="Discard changes"
-        onCancel={() => setRevision((r) => r + 1)}
-        trailing={<DangerZone clusterId={clusterId} action={action} locked={locked} onDeleted={onDeleted} />}
-        header={
-          <header className="flex flex-col gap-3 border-b px-5 py-4">
-            <div className="flex items-center gap-3">
-              <DestinationIcon id={destination.id} size="sm" />
-              <div className="flex min-w-0 flex-col">
-                <h2 className="text-sm font-semibold">Settings</h2>
-                <p className="truncate text-xs text-muted-foreground">
-                  {destination.title} · {destination.runtime}
-                </p>
-              </div>
-            </div>
-            {locked && (
-              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <HugeiconsIcon icon={LockIcon} className="size-3.5" /> Stop the action to change its settings.
-              </p>
-            )}
-          </header>
-        }
-      />
-    </aside>
-  );
-}
-
-function DangerZone({ clusterId, action, locked, onDeleted }: SettingsPaneProps) {
-  const [confirming, setConfirming] = useState(false);
-  return (
-    <section aria-labelledby="action-danger-zone" className="flex flex-col gap-3 py-6">
-      <header className="flex flex-col gap-0.5">
-        <h3 id="action-danger-zone" className="text-sm font-semibold text-destructive">
-          Danger zone
-        </h3>
-        <p className="text-xs text-muted-foreground">
-          {locked ? "Stop the action to delete it." : "Deletes the action and its history. Its consumer group stays on the cluster."}
-        </p>
-      </header>
-      <div className="flex items-center justify-between gap-3 rounded-md border border-destructive/40 p-3">
-        <span className="text-sm">Delete this action</span>
-        <Button
-          type="button"
-          size="sm"
-          variant="destructive"
-          aria-label={`Delete ${action.name}`}
-          disabled={locked}
-          onClick={() => setConfirming(true)}
-        >
-          <HugeiconsIcon icon={Delete02Icon} /> Delete
-        </Button>
-      </div>
-      <DeleteActionDialog
-        clusterId={clusterId}
-        action={action}
-        open={confirming}
-        onOpenChange={setConfirming}
-        onDeleted={onDeleted}
-      />
-    </section>
+    </PanelFrame>
   );
 }
 
@@ -324,13 +298,4 @@ function FilterHead({ label, column, filtering, options, info, className }: Filt
       </span>
     </TableHead>
   );
-}
-
-function ExecutionPanel({ actionId, executionId }: { actionId: string; executionId: number }) {
-  const execution = useExecution(actionId, executionId);
-  const detail = execution.data;
-  if (execution.isPending) return <LoadingText />;
-  if (!detail) return <p className="text-sm text-muted-foreground">This execution is no longer in the history.</p>;
-  // Keyed by the shown detail, not the selection, so the tabs reset only once the new execution has loaded.
-  return <ExecutionView key={detail.id} detail={detail} />;
 }

@@ -6,8 +6,12 @@ import type {
   EndpointCheck,
   ExecutionDetail,
   ExecutionSummary,
+  FunctionOutput,
   LambdaRuntime,
+  PickedFolder,
+  ProjectView,
   RunStatus,
+  SetupResult,
 } from "./types";
 
 export const actionsApi = {
@@ -32,4 +36,19 @@ export const actionsApi = {
   clearHistory: (actionId: string) => callCommand<void>("clear_action_history", { actionId }),
   checkEndpoint: (endpoint: string, runtime: LambdaRuntime) =>
     callCommand<EndpointCheck>("check_lambda_endpoint", { endpoint, runtime }),
+  project: (actionId: string) => callCommand<ProjectView | null>("function_project", { actionId }),
+  /** Opens a folder window in Rust and links the function found there. `null` when the user cancels. */
+  chooseProject: (actionId: string) => callCommand<ProjectView | null>("choose_function_project", { actionId }),
+  /** Opens a folder window in Rust for an Action not saved yet. `null` when the user cancels. */
+  pickFolder: () => callCommand<PickedFolder | null>("pick_function_folder"),
+  /** Links the folder from `pickFolder` to the Action once it is saved. */
+  linkPicked: (actionId: string) => callCommand<void>("link_picked_function", { actionId }),
+  setHandler: (actionId: string, handler: string) =>
+    callCommand<ProjectView>("set_function_handler", { actionId, handler }),
+  forgetProject: (actionId: string) => callCommand<void>("forget_function_project", { actionId }),
+  /** Writes AWS_LAMBDA_RUNTIME_API for this Action into the project's IDE launch settings. */
+  setUpFunction: (actionId: string) => callCommand<SetupResult>("set_up_function", { actionId }),
+  startFunction: (actionId: string) => callCommand<FunctionOutput>("start_function", { actionId }),
+  stopFunction: (actionId: string) => callCommand<boolean>("stop_function", { actionId }),
+  functionOutput: (actionId: string) => callCommand<FunctionOutput>("function_output", { actionId }),
 };

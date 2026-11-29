@@ -1,4 +1,3 @@
-import { ArrowDown01Icon, PlusSignIcon, Search01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useCallback, useMemo, useState, type ComponentProps } from "react";
 
@@ -25,19 +24,19 @@ import { useRowNavigation } from "@/hooks/use-row-navigation";
 import { useSort, type SortColumns } from "@/hooks/use-sort";
 import { useViewSearch } from "@/hooks/use-view-state";
 import { formatNumber } from "@/lib/format";
+import { icons } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
 import { DESTINATIONS, destinationOf, type AvailableDestination, type ExecutorKind } from "../destinations";
-import { isActive } from "../draft";
-import { useActions, useActionStatuses } from "../queries";
-import type { Action, RunState, RunStatus } from "../types";
+import { useActions, useActionStatuses, useFunctionOutput } from "../queries";
+import type { Action, RunStatus } from "../types";
 import { DestinationCatalog } from "./destination-catalog";
 import { DestinationIcon } from "./destination-icon";
 import { NewActionSheet } from "./new-action-sheet";
 import { RefreshActionsButton } from "./refresh-actions-button";
-import { RunControls } from "./run-controls";
+import { LambdaControls } from "./lambda-controls";
 import { ExportActionsButton, ImportActionsButton } from "./share-buttons";
-import { RunStateBadge } from "./status-badges";
+import { FunctionStateBadge } from "./status-badges";
 
 export function ActionsPage() {
   const clusterId = useClusterId();
@@ -47,7 +46,6 @@ export function ActionsPage() {
   const [creating, setCreating] = useState<ExecutorKind | null>(null);
   const statusOf = useCallback((id: string) => statuses.data?.find((s) => s.actionId === id), [statuses.data]);
   const list = actions.data ?? [];
-  const running = (statuses.data ?? []).filter((s) => isActive(s.state)).length;
   const create = (destination: AvailableDestination) => setCreating(destination.kind);
   const open = (action: Action) => navigate({ page: "action", actionId: action.id });
 
@@ -57,7 +55,7 @@ export function ActionsPage() {
         title="Actions"
         description={
           actions.data
-            ? `${list.length} action${list.length === 1 ? "" : "s"}${running ? ` · ${running} running` : ""}`
+            ? `${list.length} action${list.length === 1 ? "" : "s"}`
             : undefined
         }
         actions={
@@ -92,9 +90,7 @@ export function ActionsPage() {
   );
 }
 
-const STATE_ORDER: Record<RunState["kind"], number> = { running: 0, starting: 1, stopping: 2, failed: 3, stopped: 4 };
-
-type ActionColumn = "name" | "state" | "topic" | "function" | "processed" | "failed";
+type ActionColumn = "name" | "topic" | "function" | "processed" | "failed";
 
 interface ActionsTableProps {
   clusterId: string;
@@ -114,7 +110,6 @@ function ActionsTable({ clusterId, actions, statusOf, onOpen }: ActionsTableProp
   const columns = useMemo<SortColumns<Action, ActionColumn>>(
     () => ({
       name: (a) => a.name,
-      state: (a) => STATE_ORDER[statusOf(a.id)?.state.kind ?? "stopped"],
       topic: (a) => a.source.topic,
       function: (a) => a.executor.functionName,
       processed: (a) => statusOf(a.id)?.processed ?? 0,
@@ -131,7 +126,7 @@ function ActionsTable({ clusterId, actions, statusOf, onOpen }: ActionsTableProp
     <>
       <div className="relative max-w-sm">
         <HugeiconsIcon
-          icon={Search01Icon}
+          icon={icons.search}
           className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
         />
         <Input
@@ -147,13 +142,11 @@ function ActionsTable({ clusterId, actions, statusOf, onOpen }: ActionsTableProp
           <TableHeader>
             <TableRow>
               <SortableTableHead column="name" sort={sorter.sort} onSort={sorter.toggle}>
-                Name
+                Action name
               </SortableTableHead>
-              <SortableTableHead column="state" sort={sorter.sort} onSort={sorter.toggle} className="w-32">
-                Status
-              </SortableTableHead>
+              <TableHead className="w-32">Status</TableHead>
               <SortableTableHead column="topic" sort={sorter.sort} onSort={sorter.toggle}>
-                Topic
+                Source topic
               </SortableTableHead>
               <SortableTableHead column="function" sort={sorter.sort} onSort={sorter.toggle}>
                 Function
@@ -171,7 +164,6 @@ function ActionsTable({ clusterId, actions, statusOf, onOpen }: ActionsTableProp
             {pager.items.map((action, i) => (
               <ActionRow
                 key={action.id}
-                clusterId={clusterId}
                 action={action}
                 status={statusOf(action.id)}
                 rowProps={rowProps(i, () => onOpen(action))}
@@ -186,15 +178,13 @@ function ActionsTable({ clusterId, actions, statusOf, onOpen }: ActionsTableProp
 }
 
 interface ActionRowProps {
-  clusterId: string;
   action: Action;
   status: RunStatus | undefined;
   rowProps: ComponentProps<typeof TableRow>;
 }
 
-function ActionRow({ clusterId, action, status, rowProps }: ActionRowProps) {
-  const state = status?.state ?? { kind: "stopped" };
-  const active = isActive(state);
+function ActionRow({ action, status, rowProps }: ActionRowProps) {
+  const output = useFunctionOutput(action.id);
   const destination = destinationOf(action.executor);
   const failed = status?.failed ?? 0;
   return (
@@ -209,13 +199,12 @@ function ActionRow({ clusterId, action, status, rowProps }: ActionRowProps) {
         </div>
       </TableCell>
       <TableCell>
-        <RunStateBadge state={state} />
+        <FunctionStateBadge state={output.data?.state} />
       </TableCell>
       <TableCell className="truncate font-mono text-muted-foreground">{action.source.topic}</TableCell>
       <TableCell className="truncate font-mono text-muted-foreground">{action.executor.functionName}</TableCell>
       <TableCell className="text-right font-mono tabular-nums">
         {formatNumber(status?.processed ?? 0)}
-        {active && <span className="ml-1.5 text-xs text-muted-foreground">+{status?.inFlight ?? 0}</span>}
       </TableCell>
       <TableCell className={cn("text-right font-mono tabular-nums", failed > 0 ? "text-destructive" : "text-muted-foreground")}>
         {formatNumber(failed)}
@@ -223,7 +212,7 @@ function ActionRow({ clusterId, action, status, rowProps }: ActionRowProps) {
       {/* Keep Start and Stop clicks from opening the row. */}
       <TableCell onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-end gap-1">
-          <RunControls clusterId={clusterId} action={action} state={state} />
+          <LambdaControls action={action} />
         </div>
       </TableCell>
     </TableRow>
@@ -235,7 +224,7 @@ function NewActionMenu({ onSelect }: { onSelect: (destination: AvailableDestinat
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button size="sm">
-          <HugeiconsIcon icon={PlusSignIcon} /> New action <HugeiconsIcon icon={ArrowDown01Icon} />
+          <HugeiconsIcon icon={icons.add} /> New action <HugeiconsIcon icon={icons.chevronDown} />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">

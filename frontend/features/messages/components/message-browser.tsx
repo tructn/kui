@@ -1,4 +1,3 @@
-import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
 
@@ -12,6 +11,7 @@ import { useTablePrefs } from "@/app/stores/table-store";
 import type { Pager } from "@/hooks/use-pagination";
 import { useShortcut } from "@/hooks/use-shortcut";
 import { formatNumber } from "@/lib/format";
+import { icons } from "@/lib/icons";
 
 import { LIVE_LIMIT, useLiveTail } from "../live-tail";
 import { useFieldCatalog } from "../query/use-field-catalog";
@@ -33,6 +33,8 @@ interface MessageBrowserProps {
   readOnly?: boolean;
   /** A per-row control, passed to the message table. */
   rowAction?: (message: KafkaMessage) => ReactNode;
+  /** A control for the message open in the side panel. */
+  messageAction?: (message: KafkaMessage) => ReactNode;
 }
 
 /** Filter toolbar + message table + detail sheet for one topic, with an optional live tail. */
@@ -43,6 +45,7 @@ export function MessageBrowser({
   copyTargets,
   readOnly = false,
   rowAction,
+  messageAction,
 }: MessageBrowserProps) {
   const [filters, setFilters] = useState<BrowseFilters>({
     topic,
@@ -165,7 +168,7 @@ export function MessageBrowser({
             <span className="font-medium tabular-nums">{checked.size}</span> selected
           </span>
           <Button variant="ghost" size="xs" onClick={() => setChecked(new Map())}>
-            <HugeiconsIcon icon={Cancel01Icon} /> Clear
+            <HugeiconsIcon icon={icons.clear} /> Clear
           </Button>
           <div className="flex-1" />
           <CopyMessageDialog
@@ -228,6 +231,7 @@ export function MessageBrowser({
         targets={copyTargets}
         readOnly={readOnly}
         message={selected}
+        messageAction={messageAction}
         onClose={() => setSelected(null)}
       />
     </div>

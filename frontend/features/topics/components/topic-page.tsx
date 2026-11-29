@@ -1,4 +1,3 @@
-import { ReloadIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
 import { useClusterId, useNavigation } from "@/app/stores/navigation-store";
@@ -13,6 +12,7 @@ import { TopicConsumers } from "@/features/consumer-groups";
 import { GenerateDialog } from "@/features/generator";
 import { MessageBrowser, ProduceDialog, useLoadedMessages } from "@/features/messages";
 import { formatNumber } from "@/lib/format";
+import { icons } from "@/lib/icons";
 
 import { useTopic, useTopics } from "../queries";
 import type { Partition, TopicConfigEntry } from "../types";
@@ -76,7 +76,7 @@ export function TopicPage({ topic }: { topic: string }) {
               onClick={() => detail.refetch()}
             >
               <HugeiconsIcon
-                icon={ReloadIcon}
+                icon={icons.refresh}
                 className={detail.isFetching ? "animate-spin" : undefined}
               />
             </Button>
@@ -119,10 +119,17 @@ export function TopicPage({ topic }: { topic: string }) {
               partitions={partitionIds}
               copyTargets={copyTargets}
               readOnly={internal}
-              // The debug column appears only once an Action reads this topic.
+              // The trigger column appears only once an Action reads this topic.
               rowAction={
                 topicActions.length > 0
                   ? (m) => <SendToActionButton clusterId={clusterId} actions={topicActions} message={m} />
+                  : undefined
+              }
+              messageAction={
+                topicActions.length > 0
+                  ? (m) => (
+                      <SendToActionButton clusterId={clusterId} actions={topicActions} message={m} variant="panel" />
+                    )
                   : undefined
               }
             />

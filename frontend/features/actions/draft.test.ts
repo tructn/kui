@@ -3,7 +3,6 @@ import { describe, expect, test } from "bun:test";
 import {
   defaultGroupId,
   draftProblems,
-  emptyHistoryText,
   formatDuration,
   isActive,
   isEndpoint,
@@ -73,23 +72,4 @@ test("formatDuration", () => {
   expect(formatDuration(1234)).toBe("1.23 s");
   expect(formatDuration(12_345)).toBe("12.3 s");
   expect(formatDuration(125_000)).toBe("2m 5s");
-});
-
-describe("emptyHistoryText", () => {
-  const action = complete();
-
-  test("asks for a start while the action is stopped", () => {
-    expect(emptyHistoryText(action, { kind: "stopped" }, 0)).toStartWith("No executions yet");
-  });
-
-  test("waits on the topic while nothing has been sent", () => {
-    expect(emptyHistoryText(action, { kind: "running" }, 0)).toBe("Waiting for messages on demo.orders…");
-  });
-
-  test("points at the function once messages are sent but unanswered", () => {
-    const text = emptyHistoryText(action, { kind: "running" }, 1);
-    expect(text).toStartWith("Sent 1 message to OrderProcessor");
-    expect(text).toContain(action.executor.endpoint);
-    expect(emptyHistoryText(action, { kind: "running" }, 3)).toStartWith("Sent 3 messages");
-  });
 });

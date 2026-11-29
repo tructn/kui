@@ -4,7 +4,7 @@ import { clusterKeys } from "@/features/clusters";
 
 import { actionsApi } from "./api";
 import { isActive } from "./draft";
-import type { Action, LambdaRuntime, RunStatus } from "./types";
+import type { Action, FunctionState, ProjectView, RunStatus } from "./types";
 
 /** How often running Actions refresh their status and history. */
 const LIVE_INTERVAL = 1000;
@@ -16,8 +16,10 @@ export const actionKeys = {
   history: (actionId: string) => ["actions", actionId, "history"] as const,
   execution: (actionId: string, executionId: number) => ["actions", actionId, "execution", executionId] as const,
   endpoints: ["actions", "endpoint"] as const,
-  endpoint: (endpoint: string, runtime: LambdaRuntime) => [...actionKeys.endpoints, runtime, endpoint] as const,
   send: ["actions", "send"] as const,
+  // Machine-local, like run logs: not part of the cluster scope.
+  project: (actionId: string) => ["actions", actionId, "project"] as const,
+  functionOutput: (actionId: string) => ["actions", actionId, "function"] as const,
 };
 
 /** One message, picked in the message table, on its way to an Action's target. */
@@ -52,6 +54,12 @@ export function useSendToAction(clusterId: string) {
         queryClient.invalidateQueries({ queryKey: actionKeys.history(action.id) }),
       ]),
   });
+}
+
+/** Whether the Action's function is running, for the controls that send it a message. */
+export function useFunctionRunning(actionId: string): boolean {
+  const output = useFunctionOutput(actionId);
+  return output.data?.state.kind === "running";
 }
 
 /** Polls while any Action is between Start and stopped, then goes quiet. */
@@ -92,17 +100,6 @@ export function useExecution(actionId: string, executionId: number | null) {
     staleTime: Infinity,
     // While a running action follows its newest execution, the old one stays up until the new one loads.
     placeholderData: keepPreviousData,
-  });
-}
-
-/** Whether `runtime` answers at `endpoint`; null skips the check. Read-only, so it runs as the user types. */
-export function useEndpointCheck(endpoint: string | null, runtime: LambdaRuntime) {
-  return useQuery({
-    queryKey: actionKeys.endpoint(endpoint ?? "", runtime),
-    queryFn: () => actionsApi.checkEndpoint(endpoint ?? "", runtime),
-    enabled: endpoint != null,
-    staleTime: 0,
-    retry: false,
   });
 }
 
@@ -165,6 +162,139 @@ export function useStopAction(clusterId: string) {
   return useMutation({
     mutationFn: actionsApi.stop,
     onSettled: () => queryClient.invalidateQueries({ queryKey: actionKeys.statuses(clusterId) }),
+  });
+}
+
+/** The folder linked to a saved Action; `null` skips the read for one that isn't saved yet. */
+export function useFunctionProject(actionId: string | null) {
+  return useQuery({
+    queryKey: actionKeys.project(actionId ?? ""),
+    queryFn: () => actionsApi.project(actionId ?? ""),
+    enabled: actionId != null,
+  });
+}
+
+/** Linking, unlinking and changing the handler all answer with the new project, or none. */
+function useProjectMutation<A>(actionId: string, mutationFn: (arg: A) => Promise<ProjectView | null | void>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: (project) => {
+      if (project !== null) queryClient.setQueryData(actionKeys.project(actionId), project ?? null);
+    },
+  });
+}
+
+/** `null` from the folder window means the user cancelled, which keeps the linked project. */
+export function useChooseProject(actionId: string) {
+  return useProjectMutation(actionId, () => actionsApi.chooseProject(actionId));
+}
+
+export function usePickFolder() {
+  return useMutation({ mutationFn: actionsApi.pickFolder });
+}
+
+export function useLinkPickedFolder() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: actionsApi.linkPicked,
+    onSuccess: (_, actionId) => queryClient.invalidateQueries({ queryKey: actionKeys.project(actionId) }),
+  });
+}
+
+export function useSetHandler() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ actionId, handler }: { actionId: string; handler: string }) =>
+      actionsApi.setHandler(actionId, handler),
+    onSuccess: (project, { actionId }) => queryClient.setQueryData(actionKeys.project(actionId), project),
+  });
+}
+
+/** Writes the Action's runtime address into the folder's IDE launch settings. */
+export function useSetUpFunction() {
+  return useMutation({ mutationFn: actionsApi.setUpFunction });
+}
+
+/** Polls while the function runs, then goes quiet. */
+export function useFunctionOutput(actionId: string) {
+  return useQuery({
+    queryKey: actionKeys.functionOutput(actionId),
+    queryFn: () => actionsApi.functionOutput(actionId),
+    refetchInterval: (query) => (isFunctionActive(query.state.data?.state) ? LIVE_INTERVAL : false),
+  });
+}
+
+export function isFunctionActive(state: FunctionState | undefined): boolean {
+  return state?.kind === "running" || state?.kind === "stopping";
+}
+
+export function useStartFunction(actionId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => actionsApi.startFunction(actionId),
+    onSuccess: (output) => queryClient.setQueryData(actionKeys.functionOutput(actionId), output),
+  });
+}
+
+export function useStopFunction(actionId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => actionsApi.stopFunction(actionId),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: actionKeys.functionOutput(actionId) }),
+  });
+}
+
+/** Gaps between tries at the target: a function that just launched needs a moment before its runtime API answers. */
+const TARGET_RETRY_DELAYS_MS = [500, 1000, 1500, 2000, 3000, 3000];
+
+async function joinGroupWhenReady(actionId: string) {
+  for (const delay of TARGET_RETRY_DELAYS_MS) {
+    try {
+      return await actionsApi.start(actionId);
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
+  return actionsApi.start(actionId);
+}
+
+/**
+ * Brings the Action fully up: launches the function, then joins the consumer group so messages reach it.
+ * Starting the function alone leaves nothing consuming the topic.
+ */
+export function useStartLambda(clusterId: string, actionId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const output = await actionsApi.startFunction(actionId);
+      queryClient.setQueryData(actionKeys.functionOutput(actionId), output);
+      try {
+        await joinGroupWhenReady(actionId);
+      } catch (error) {
+        await actionsApi.stopFunction(actionId);
+        throw error;
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: actionKeys.statuses(clusterId) });
+      queryClient.invalidateQueries({ queryKey: actionKeys.functionOutput(actionId) });
+    },
+  });
+}
+
+/** Leaves the consumer group first so no new message starts, then stops the function. */
+export function useStopLambda(clusterId: string, actionId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      await actionsApi.stop(actionId);
+      await actionsApi.stopFunction(actionId);
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: actionKeys.statuses(clusterId) });
+      queryClient.invalidateQueries({ queryKey: actionKeys.functionOutput(actionId) });
+    },
   });
 }
 

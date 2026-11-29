@@ -1,5 +1,7 @@
 import { CopyIndicator, useCopy } from "@/components/copy-button";
 import { Badge } from "@/components/ui/badge";
+import type { ReactNode } from "react";
+
 import { Button } from "@/components/ui/button";
 import { ResizableSheetContent } from "@/components/resizable-sheet-content";
 import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -17,11 +19,21 @@ interface MessageSheetProps {
   /** Hides copy for internal topics. */
   readOnly?: boolean;
   message: KafkaMessage | null;
+  /** A control for the shown message, left of Copy in the header. */
+  messageAction?: (message: KafkaMessage) => ReactNode;
   onClose: () => void;
 }
 
 /** Side panel showing one message's value, key and headers in full. */
-export function MessageSheet({ clusterId, topic, targets, readOnly = false, message, onClose }: MessageSheetProps) {
+export function MessageSheet({
+  clusterId,
+  topic,
+  targets,
+  readOnly = false,
+  message,
+  messageAction,
+  onClose,
+}: MessageSheetProps) {
   return (
     <Sheet open={message != null} onOpenChange={(open) => !open && onClose()}>
       <ResizableSheetContent panelId="message" defaultWidth={672}>
@@ -32,16 +44,19 @@ export function MessageSheet({ clusterId, topic, targets, readOnly = false, mess
                 Partition {message.partition} · Offset {message.offset}
               </SheetTitle>
               <SheetDescription className="font-mono">{formatTimestamp(message.timestamp)}</SheetDescription>
-              {!readOnly && (
-                <div className="pt-2">
-                  <CopyMessageDialog
-                    // Fresh form state for each message.
-                    key={`${message.partition}/${message.offset}`}
-                    clusterId={clusterId}
-                    topic={topic}
-                    messages={[message]}
-                    targets={targets}
-                  />
+              {(!readOnly || messageAction) && (
+                <div className="flex items-center gap-2 pt-2">
+                  {messageAction?.(message)}
+                  {!readOnly && (
+                    <CopyMessageDialog
+                      // Fresh form state for each message.
+                      key={`${message.partition}/${message.offset}`}
+                      clusterId={clusterId}
+                      topic={topic}
+                      messages={[message]}
+                      targets={targets}
+                    />
+                  )}
                 </div>
               )}
             </SheetHeader>

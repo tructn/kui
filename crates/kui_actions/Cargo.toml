@@ -10,7 +10,8 @@ publish = false
 kui_kafka = { workspace = true }
 rdkafka = { workspace = true }
 serde = { workspace = true }
-serde_json = { workspace = true }
+# Set up rewrites the user's launch settings; keeping key order keeps their profiles where they put them.
+serde_json = { workspace = true, features = ["preserve_order"] }
 thiserror = { workspace = true }
 chrono = { workspace = true }
 # These are already in the tree through Tauri and the updater, so the only

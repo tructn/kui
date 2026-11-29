@@ -2,23 +2,18 @@ import { InfoList, InfoTip } from "@/components/info-tip";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 
-import type { ExecutionStatus, RunState } from "../types";
+import { functionStateText } from "../functions";
+import type { ExecutionStatus, FunctionState } from "../types";
 
 const GOOD = "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400";
 const BUSY = "bg-amber-500/15 text-amber-600 dark:text-amber-400";
 
-export function RunStateBadge({ state }: { state: RunState }) {
-  switch (state.kind) {
+export function FunctionStateBadge({ state }: { state: FunctionState | undefined }) {
+  switch (state?.kind) {
     case "running":
       return (
         <Badge className={GOOD}>
           <span className="size-1.5 animate-pulse rounded-full bg-current" aria-hidden /> Running
-        </Badge>
-      );
-    case "starting":
-      return (
-        <Badge className={BUSY}>
-          <Spinner aria-hidden /> Starting
         </Badge>
       );
     case "stopping":
@@ -28,8 +23,18 @@ export function RunStateBadge({ state }: { state: RunState }) {
         </Badge>
       );
     case "failed":
-      return <Badge variant="destructive">Failed</Badge>;
-    case "stopped":
+      return (
+        <Badge variant="destructive" title={state.message}>
+          Failed
+        </Badge>
+      );
+    case "exited":
+      return (
+        <Badge variant={state.code ? "destructive" : "secondary"} title={functionStateText(state)}>
+          Exited
+        </Badge>
+      );
+    default:
       return <Badge variant="secondary">Stopped</Badge>;
   }
 }

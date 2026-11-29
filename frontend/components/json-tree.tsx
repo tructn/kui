@@ -1,9 +1,9 @@
-import { ArrowRight01Icon, HashtagIcon, UnfoldLessIcon, UnfoldMoreIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Component, createContext, type ReactNode, useContext, useMemo, useRef, useState } from "react";
 
 import { CopyIndicator, useCopy } from "@/components/copy-button";
 import { Button } from "@/components/ui/button";
+import { icons } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
 import {
@@ -73,13 +73,13 @@ export function JsonTree({ text, openDepth = DEFAULT_OPEN_DEPTH, className }: Js
           title="Show how many keys or items each node has"
           onClick={() => setShowCounts(!showCounts)}
         >
-          <HugeiconsIcon icon={HashtagIcon} /> Counts
+          <HugeiconsIcon icon={icons.counts} /> Counts
         </Button>
         <Button variant="ghost" size="xs" onClick={() => foldTo(Infinity)}>
-          <HugeiconsIcon icon={UnfoldMoreIcon} /> Expand all
+          <HugeiconsIcon icon={icons.expandAll} /> Expand all
         </Button>
         <Button variant="ghost" size="xs" onClick={() => foldTo(1)}>
-          <HugeiconsIcon icon={UnfoldLessIcon} /> Collapse all
+          <HugeiconsIcon icon={icons.collapseAll} /> Collapse all
         </Button>
       </div>
       <div
@@ -168,9 +168,9 @@ function ContainerNode({
               className="shrink-0 rounded outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
             >
               <HugeiconsIcon
-                icon={ArrowRight01Icon}
+                icon={icons.chevronRight}
                 className={cn(
-                  "size-3.5 translate-y-0.5 text-muted-foreground transition-transform duration-200",
+                  "size-(--text-code) translate-y-0.5 text-muted-foreground transition-transform duration-200",
                   open && "rotate-90 text-primary",
                 )}
               />
@@ -199,7 +199,7 @@ function ContainerNode({
       >
         <div className="min-h-0 overflow-hidden">
           {mounted && (
-            <div className="ml-[0.45rem] border-l border-border pl-3 transition-colors hover:border-primary/50">
+            <div className="ml-[calc(var(--text-code)/2)] border-l border-border pl-3 transition-colors hover:border-primary/50">
               {entries.slice(0, visible).map(([key, child], i) => (
                 <div
                   key={key}
@@ -230,7 +230,7 @@ function LeafNode({ label, value, error }: { label: string | number | null; valu
     <Row
       lead={
         <div className="flex min-w-0 flex-1 items-baseline gap-1">
-          <span className="size-3.5 shrink-0" />
+          <span className="size-(--text-code) shrink-0" />
           <Label label={label} />
           {error != null && <InvalidJsonBadge error={error} />}
           {typeof value === "string" ? (

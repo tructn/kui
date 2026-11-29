@@ -33,7 +33,7 @@ async fn invokes_the_example_function_through_the_test_tool() {
     let client = lambda::client().unwrap();
     assert_eq!(lambda::check_endpoint(&client, &endpoint(), LambdaRuntime::TestTool).await, EndpointCheck::Ready);
 
-    let event = include_bytes!("../../../examples/order-lambda/events/msk-event.json");
+    let event = include_bytes!("fixtures/msk-event.json");
     let out = lambda::invoke(&client, &call("OrderProcessor"), event.to_vec()).await;
     assert_eq!(out.status, ExecutionStatus::Succeeded, "{:?}", out.error);
     let response = String::from_utf8(out.response.unwrap()).unwrap();

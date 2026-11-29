@@ -1,8 +1,10 @@
 use tauri::{State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
+use kui_actions::function::{self, Host};
 use kui_actions::model::{
-    Action, EndpointCheck, ExecutionDetail, ExecutionSummary, LambdaRuntime, RunState, RunStatus,
+    Action, EndpointCheck, ExecutionDetail, ExecutionSummary, FunctionOutput, FunctionProject, FunctionState,
+    LambdaRuntime, LambdaTarget, PickedFolder, ProjectView, RunState, RunStatus, SetupResult,
 };
 use kui_actions::{executor, kafka, lambda, run, share, validate};
 
@@ -33,6 +35,7 @@ pub fn delete_action(actions: State<'_, ActionsState>, action_id: String) -> Res
         return Err(Error::msg("Stop the action before deleting it"));
     }
     lock(&actions.store).delete(&action_id)?;
+    lock(&actions.projects).remove(&action_id)?;
     actions.forget(&action_id);
     Ok(())
 }
@@ -157,11 +160,14 @@ pub async fn start_action(
     Ok(log.status())
 }
 
+const STOP_POLLS: u32 = 100;
+const STOP_POLL_EVERY: std::time::Duration = std::time::Duration::from_millis(100);
+
 /// Sends the message at `partition`/`offset` of the Action's topic to its
 /// target once and returns what came back. For stepping through one message
 /// in a debugger: it waits up to `executor::SEND_ONE_TIMEOUT`, no other
 /// message arrives meanwhile, and no offset is committed. While it waits the
-/// Action shows as running, so Stop cancels it and Start waits for it.
+/// Action shows as running, so Stop cancels it and Start waits for it. A running stream is stopped first.
 #[tauri::command]
 pub async fn send_to_action(
     state: State<'_, AppState>,
@@ -175,9 +181,7 @@ pub async fn send_to_action(
     }
     let action = lock(&actions.store).get(&action_id)?;
     let log = actions.log(&action_id);
-    if log.status().state.is_active() {
-        return Err(Error::msg("Stop the action first, so this message isn't queued behind the stream"));
-    }
+    stop_stream(&state, &actions, &action_id).await?;
     log.begin()?;
     let cancel = state.tasks.start(&task_id(&action_id));
     log.set_state(RunState::Running);
@@ -195,6 +199,25 @@ pub async fn send_to_action(
     // The error goes back to the caller; it doesn't mark the Action itself as failed.
     log.finish(Ok(()));
     sent
+}
+
+/// Stops the Action's stream, if any, and waits for it to leave the group, so a
+/// message sent next isn't queued behind in-flight invocations.
+async fn stop_stream(state: &AppState, actions: &ActionsState, action_id: &str) -> Result<()> {
+    let log = actions.log(action_id);
+    if !log.status().state.is_active() {
+        return Ok(());
+    }
+    if state.tasks.cancel(&task_id(action_id)) {
+        log.set_state(RunState::Stopping);
+    }
+    for _ in 0..STOP_POLLS {
+        if !log.status().state.is_active() {
+            return Ok(());
+        }
+        tokio::time::sleep(STOP_POLL_EVERY).await;
+    }
+    Err(Error::msg("The action is still stopping; try again in a moment"))
 }
 
 /// Asks a running Action to stop. In-flight invocations finish first.
@@ -231,4 +254,147 @@ pub fn clear_action_history(actions: State<'_, ActionsState>, action_id: String)
 pub async fn check_lambda_endpoint(endpoint: String, runtime: LambdaRuntime) -> Result<EndpointCheck> {
     let endpoint = validate::endpoint(&endpoint)?;
     Ok(lambda::check_endpoint(&lambda::client()?, &endpoint, runtime).await)
+}
+
+/// The saved Action's Test Tool target and its linked function, if any.
+fn linked(actions: &ActionsState, action_id: &str) -> Result<(LambdaTarget, Option<FunctionProject>)> {
+    let action = lock(&actions.store).get(action_id)?;
+    let target = function::test_tool_target(&action)?.clone();
+    Ok((target, lock(&actions.projects).get(action_id)))
+}
+
+fn require_project(project: Option<FunctionProject>) -> Result<FunctionProject> {
+    project.ok_or_else(|| Error::msg("Choose the function's folder first"))
+}
+
+/// The function linked to an Action, read from its files each time so the UI
+/// sees a handler or Test Tool installed since. `None` when none is linked.
+#[tauri::command]
+pub async fn function_project(actions: State<'_, ActionsState>, action_id: String) -> Result<Option<ProjectView>> {
+    let (target, project) = linked(&actions, &action_id)?;
+    let Some(project) = project else { return Ok(None) };
+    run_blocking(move || Ok(Some(function::view(&project, &target, &Host::current())))).await
+}
+
+/// Asks for the function's folder in a native window and links what it finds
+/// there. `None` when the user cancels. The path never comes from the
+/// webview, since Start runs code from it.
+#[tauri::command]
+pub async fn choose_function_project(
+    window: WebviewWindow,
+    actions: State<'_, ActionsState>,
+    action_id: String,
+) -> Result<Option<ProjectView>> {
+    if actions.function_is_active(&action_id) {
+        return Err(Error::msg("Stop the function before choosing another folder"));
+    }
+    let (target, _) = linked(&actions, &action_id)?;
+    let found = run_blocking(move || {
+        let chosen =
+            window.dialog().file().set_parent(&window).set_title("Choose the function's folder").blocking_pick_folder();
+        let Some(chosen) = chosen else { return Ok(None) };
+        let dir = chosen.as_path().ok_or_else(|| Error::msg("Can't open a folder from that location"))?;
+        let project = function::detect(dir)?;
+        let view = function::view(&project, &target, &Host::current());
+        Ok(Some((project, view)))
+    })
+    .await?;
+    let Some((project, view)) = found else { return Ok(None) };
+    lock(&actions.projects).set(&action_id, project)?;
+    Ok(Some(view))
+}
+
+/// Like `choose_function_project`, for the form that creates an Action: the
+/// folder waits in Rust until `link_picked_function` attaches it to the saved Action.
+#[tauri::command]
+pub async fn pick_function_folder(
+    window: WebviewWindow,
+    actions: State<'_, ActionsState>,
+) -> Result<Option<PickedFolder>> {
+    let picked = run_blocking(move || {
+        let chosen =
+            window.dialog().file().set_parent(&window).set_title("Choose the function's folder").blocking_pick_folder();
+        let Some(chosen) = chosen else { return Ok(None) };
+        let dir = chosen.as_path().ok_or_else(|| Error::msg("Can't open a folder from that location"))?;
+        let project = function::detect(dir)?;
+        let folder = PickedFolder {
+            dir: project.dir.display().to_string(),
+            language: project.language,
+            handler: project.handler.clone(),
+            needs_handler: function::needs_handler(&project),
+            function_name: function::suggest_name(&project.dir),
+        };
+        Ok(Some((project, folder)))
+    })
+    .await?;
+    let Some((project, folder)) = picked else { return Ok(None) };
+    actions.set_pending_project(project);
+    Ok(Some(folder))
+}
+
+/// Links the folder from `pick_function_folder` to a saved Test Tool Action.
+#[tauri::command]
+pub fn link_picked_function(actions: State<'_, ActionsState>, action_id: String) -> Result<()> {
+    let action = lock(&actions.store).get(&action_id)?;
+    function::test_tool_target(&action)?;
+    let project = actions.take_pending_project().ok_or_else(|| Error::msg("Choose the function's folder first"))?;
+    lock(&actions.projects).set(&action_id, project)
+}
+
+#[tauri::command]
+pub async fn set_function_handler(
+    actions: State<'_, ActionsState>,
+    action_id: String,
+    handler: String,
+) -> Result<ProjectView> {
+    let handler = function::handler(&handler)?;
+    let (target, project) = linked(&actions, &action_id)?;
+    let project = FunctionProject { handler, ..require_project(project)? };
+    lock(&actions.projects).set(&action_id, project.clone())?;
+    run_blocking(move || Ok(function::view(&project, &target, &Host::current()))).await
+}
+
+#[tauri::command]
+pub fn forget_function_project(actions: State<'_, ActionsState>, action_id: String) -> Result<()> {
+    if actions.function_is_active(&action_id) {
+        return Err(Error::msg("Stop the function first"));
+    }
+    lock(&actions.projects).remove(&action_id)
+}
+
+/// Writes `AWS_LAMBDA_RUNTIME_API` for this Action into the project's IDE
+/// launch settings, so debugging from the IDE connects to it too.
+#[tauri::command]
+pub async fn set_up_function(actions: State<'_, ActionsState>, action_id: String) -> Result<SetupResult> {
+    let (target, project) = linked(&actions, &action_id)?;
+    let project = require_project(project)?;
+    run_blocking(move || Ok(function::set_up(&project, &target, &Host::current())?)).await
+}
+
+/// Runs the linked function, pointed at this Action through `AWS_LAMBDA_RUNTIME_API`.
+/// It runs apart from the Action: either can start and stop on its own.
+#[tauri::command]
+pub async fn start_function(actions: State<'_, ActionsState>, action_id: String) -> Result<FunctionOutput> {
+    if actions.function_is_active(&action_id) {
+        return Err(Error::msg("The function is already running"));
+    }
+    let (target, project) = linked(&actions, &action_id)?;
+    let project = require_project(project)?;
+    let started = run_blocking(move || Ok(function::start(&project, &target, &Host::current())?)).await?;
+    let output = started.output();
+    actions.set_function(&action_id, started);
+    Ok(output)
+}
+
+#[tauri::command]
+pub fn stop_function(actions: State<'_, ActionsState>, action_id: String) -> bool {
+    actions.function(&action_id).is_some_and(|f| f.stop())
+}
+
+/// The console: the state and the newest `function::MAX_LINES` lines.
+#[tauri::command]
+pub fn function_output(actions: State<'_, ActionsState>, action_id: String) -> FunctionOutput {
+    actions
+        .function(&action_id)
+        .map_or(FunctionOutput { state: FunctionState::Idle, lines: Vec::new() }, |f| f.output())
 }

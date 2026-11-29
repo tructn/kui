@@ -207,13 +207,14 @@ const READ_ONLY_COMMANDS: &[&str] = &[
     "consumer_group_detail",
     "consumer_group_lags",
     "topic_consumer_groups",
-    "preview_offset_reset",
     "list_actions",
     "export_actions",
     "action_statuses",
     "action_history",
     "action_execution",
     "check_lambda_endpoint",
+    "function_project",
+    "function_output",
 ];
 
 #[test]

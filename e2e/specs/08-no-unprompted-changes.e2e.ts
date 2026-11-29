@@ -12,12 +12,13 @@ import {
   HOME_PAGE,
   openAlertDialog,
   openDialog,
+  openNewAction,
   openSheet,
 } from "../helpers.js";
 
 /**
  * Browsing, opening dialogs and backing out, and pressing stray keys must never
- * delete a topic, change a saved cluster, copy messages or reset a consumer group.
+ * delete a topic, change a saved cluster, copy messages or delete a consumer group.
  *
  * Each test checks two things: the UI never sent a changing command (recorded by
  * the VITE_E2E build), and the seeded data still looks the same afterwards.
@@ -62,8 +63,7 @@ describe("Nothing changes without the user's consent", () => {
 
   it("saves and starts no action when the action editor is closed", async () => {
     await goTo("Actions");
-    await button("AWS Lambda").click();
-    await expect(openSheet()).toBeDisplayed();
+    await openNewAction();
     await $("#action-name").setValue("Abandoned");
     await browser.keys("Escape");
     await openSheet().waitForExist({ reverse: true });
@@ -254,8 +254,14 @@ describe("Nothing changes without the user's consent", () => {
       for (const opener of ["Produce", "Generate"]) {
         await button(opener).click();
         await expect(openDialog()).toBeDisplayed();
-        await browser.keys("Escape");
-        await openDialog().waitForExist({ reverse: true });
+        // A layer over the dialog, such as the trigger's tooltip, can take the first Escape.
+        await browser.waitUntil(
+          async () => {
+            await browser.keys("Escape");
+            return !(await openDialog().isExisting());
+          },
+          { interval: 500, timeoutMsg: `The ${opener} dialog did not close on Escape` },
+        );
       }
       await expectSeedUntouched();
     });
@@ -266,28 +272,6 @@ describe("Nothing changes without the user's consent", () => {
       await goTo("Consumer groups");
       await $("td=demo-billing").click();
       await expect(openSheet()).toHaveText(expect.stringContaining("Consumed 30"));
-    });
-
-    it("only previews a reset until it is confirmed", async () => {
-      await clearCommands();
-      await button("Reset offsets", openSheet()).click();
-      await expect(openDialog()).toBeDisplayed();
-
-      // Switch the target to Latest and wait for the preview of the new offsets.
-      await (await openDialog().$$('button[role="combobox"]'))[2].click();
-      await $('[role="option"]*=Latest').click();
-      await expect(openDialog().$("button*=Reset 3 partitions")).toBeEnabled();
-      expect(await commandsSent()).toContain("preview_offset_reset");
-
-      await browser.keys("Escape");
-      await openDialog().waitForExist({ reverse: true });
-    });
-
-    it("resets nothing when the per-topic reset is closed", async () => {
-      await openSheet().$('button[aria-label="Reset offsets on demo.orders"]').click();
-      await expect(openDialog()).toBeDisplayed();
-      await browser.keys("Escape");
-      await openDialog().waitForExist({ reverse: true });
     });
 
     it("keeps the group when Delete group is cancelled or answered with Enter", async () => {

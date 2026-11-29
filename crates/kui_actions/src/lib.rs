@@ -9,6 +9,7 @@
 
 mod error;
 pub mod executor;
+pub mod function;
 pub mod kafka;
 pub mod lambda;
 pub mod model;

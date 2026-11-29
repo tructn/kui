@@ -1,25 +1,27 @@
-import { Alert02Icon, PlayIcon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 
-import { InfoTip } from "@/components/info-tip";
 import { SearchableSelect } from "@/components/searchable-select";
-import { SegmentedControl } from "@/components/segmented-control";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { useConsumerGroups } from "@/features/consumer-groups";
 import { useTopics } from "@/features/topics";
 import { cn } from "@/lib/utils";
 
-import { defaultGroupId, draftProblems, GROUP_PREFIX, MAX_CONCURRENCY, MAX_TIMEOUT_SECS, newDraft } from "../draft";
+import { defaultGroupId, draftProblems, MAX_TIMEOUT_SECS, newDraft } from "../draft";
 import { type ExecutorKind } from "../destinations";
-import { useSaveAction, useStartAction } from "../queries";
-import type { Action, LambdaTarget, Source, StartFrom } from "../types";
-import { LambdaTargetSection } from "./lambda-target-section";
+import { folderName, LANGUAGES } from "../functions";
+import {
+  useChooseProject,
+  useFunctionProject,
+  useLinkPickedFolder,
+  usePickFolder,
+  useSaveAction,
+  useSetHandler,
+  useSetUpFunction,
+} from "../queries";
+import type { Action, LambdaTarget, Language, PickedFolder } from "../types";
+import { FolderField } from "./folder-field";
 
 interface ActionEditorFormProps {
   clusterId: string;
@@ -27,17 +29,23 @@ interface ActionEditorFormProps {
   action: Action | null;
   /** Where a new Action sends messages; ignored when editing. */
   kind: ExecutorKind;
-  /** Rendered above the fields; the sheet and the detail page each bring their own. */
+  /** Rendered above the fields; the sheet brings its own. */
   header: ReactNode;
-  /** Rendered after the fields in the scrolling area, outside the locked fieldset. */
-  trailing?: ReactNode;
-  /** Locks every field and button, e.g. while the Action runs. */
+  /** Locks every field and button, e.g. while the function runs. */
   locked?: boolean;
   autoFocus?: boolean;
-  cancelLabel?: string;
-  onCancel: () => void;
+  /** Shows a Cancel button when given; a form that stays on the page has nothing to cancel. */
+  onCancel?: () => void;
   onSaved?: (saved: Action) => void;
   className?: string;
+}
+
+/** What the form needs to know about the folder, whether just opened for a new Action or linked to a saved one. */
+interface Folder {
+  dir: string;
+  language: Language;
+  handler: string;
+  needsHandler: boolean;
 }
 
 export function ActionEditorForm({
@@ -45,262 +53,230 @@ export function ActionEditorForm({
   action,
   kind,
   header,
-  trailing,
   locked = false,
   autoFocus = false,
-  cancelLabel = "Cancel",
   onCancel,
   onSaved,
   className,
 }: ActionEditorFormProps) {
   const [draft, setDraft] = useState<Action>(() => action ?? newDraft(clusterId, kind));
-  // A new Action's group follows its name until the user edits the group.
-  const [groupTouched, setGroupTouched] = useState(action != null);
+  // A new Action takes its name from the folder until the user types one.
+  const [nameTouched, setNameTouched] = useState(action != null);
   const [showErrors, setShowErrors] = useState(false);
-  const [takeoverConfirmed, setTakeoverConfirmed] = useState(false);
   const topics = useTopics(clusterId);
-  const groups = useConsumerGroups(clusterId);
   const save = useSaveAction(clusterId);
-  const start = useStartAction(clusterId);
+  const pick = usePickFolder();
+  const link = useLinkPickedFolder();
+  const choose = useChooseProject(action?.id ?? "");
+  const setHandler = useSetHandler();
+  const setUp = useSetUpFunction();
+  const project = useFunctionProject(action?.id ?? null);
+  // Only a new Action picks here; a saved one links its folder as soon as it is chosen.
+  const [picked, setPicked] = useState<PickedFolder | null>(null);
+  const [handlerEdit, setHandlerEdit] = useState<string | null>(null);
 
   const target = draft.executor;
+  const runsFunction = target.runtime === "testTool";
+  const folder: Folder | null = (action ? project.data : picked) ?? null;
+  const handler = handlerEdit ?? folder?.handler ?? "";
   const problems = draftProblems(draft);
   const errors = showErrors ? problems : {};
+  const folderError = showErrors && runsFunction && folder == null ? "Open the function's folder" : undefined;
+  const handlerError = showErrors && folder?.needsHandler && !handler.trim() ? "Enter the handler" : undefined;
   const topicNames = (topics.data ?? []).filter((t) => !t.internal).map((t) => t.name).sort();
-  // Joining a group another application uses takes partitions away from it.
-  const takesOverGroup =
-    !draft.source.groupId.startsWith(GROUP_PREFIX) && (groups.data ?? []).some((g) => g.name === draft.source.groupId.trim());
-  const busy = save.isPending || start.isPending || locked;
+  const busy = save.isPending || link.isPending || setHandler.isPending || locked;
 
-  function setSource(patch: Partial<Source>) {
-    setDraft((d) => ({ ...d, source: { ...d.source, ...patch } }));
-  }
   function setTarget(patch: Partial<LambdaTarget>) {
     setDraft((d) => ({ ...d, executor: { ...d.executor, ...patch } }));
   }
   function setName(name: string) {
-    setDraft((d) => ({ ...d, name, source: groupTouched ? d.source : { ...d.source, groupId: defaultGroupId(name) } }));
+    setDraft((d) => ({ ...d, name, source: { ...d.source, groupId: defaultGroupId(name) } }));
   }
 
-  async function submit(event: FormEvent | MouseEvent, andStart: boolean) {
+  /** The launch settings are only for debugging from an IDE, so a failure doesn't undo the save. */
+  async function writeLaunchSettings(actionId: string) {
+    try {
+      await setUp.mutateAsync(actionId);
+    } catch (error) {
+      toast.warning("Couldn't write the launch settings", {
+        description: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
+  function openFolder() {
+    if (action) {
+      choose.mutate(undefined, {
+        onSuccess: (view) => {
+          if (!view) return;
+          setHandlerEdit(null);
+          void writeLaunchSettings(action.id);
+        },
+      });
+      return;
+    }
+    pick.mutate(undefined, {
+      onSuccess: (found) => {
+        if (!found) return;
+        setPicked(found);
+        setHandlerEdit(null);
+        if (found.functionName) setTarget({ functionName: found.functionName });
+        if (!nameTouched) setName(folderName(found.dir));
+      },
+    });
+  }
+
+  async function submit(event: FormEvent) {
     event.preventDefault();
     setShowErrors(true);
-    if (Object.keys(problems).length > 0 || (takesOverGroup && !takeoverConfirmed)) return;
-    start.reset();
+    if (Object.keys(problems).length > 0 || folderError || handlerError) return;
     try {
       const saved = await save.mutateAsync(draft);
-      // A retry after a failed start must update this Action, not create a second one.
+      // A retry after a failed link must update this Action, not create a second one.
       setDraft((d) => ({ ...d, id: saved.id }));
-      if (andStart) {
-        await start.mutateAsync(saved.id);
-        toast.success(`${saved.name} is running`, { description: "Produce a message to the topic to see it invoked." });
-      } else {
-        toast.success(`Saved ${saved.name}`);
+      if (picked) await link.mutateAsync(saved.id);
+      if (folder && handler.trim() !== folder.handler) {
+        await setHandler.mutateAsync({ actionId: saved.id, handler });
       }
+      if (picked || (folder && handler.trim() !== folder.handler)) await writeLaunchSettings(saved.id);
+      setPicked(null);
       onSaved?.(saved);
     } catch {
       // Shown below from the mutation's error; the form stays open to fix it.
     }
   }
 
-  const failure = start.error
-    ? `Saved, but it couldn't start: ${start.error.message}`
-    : save.error?.message;
+  const failure = (save.error ?? link.error ?? setHandler.error ?? choose.error ?? pick.error)?.message;
 
   return (
-    <form onSubmit={(e) => submit(e, true)} className={cn("flex min-h-0 flex-1 flex-col", className)} noValidate>
+    <form onSubmit={submit} className={cn("flex min-h-0 flex-1 flex-col", className)} noValidate>
       {header}
 
-      <div className="flex min-h-0 flex-1 flex-col divide-y overflow-y-auto px-5">
-        <fieldset disabled={busy} className="flex flex-col divide-y">
-          <Section title="Source" description="The topic to read and the group that tracks progress.">
-            <FieldGroup>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field data-invalid={errors.name != null || undefined}>
-                  <FieldLabel htmlFor="action-name">Name</FieldLabel>
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5">
+        <fieldset disabled={busy} className="min-w-0">
+          <Section title="General">
+            <Field data-invalid={errors.name != null || undefined}>
+              <FieldLabel htmlFor="action-name">Action name</FieldLabel>
+              <Input
+                id="action-name"
+                value={draft.name}
+                aria-invalid={errors.name != null}
+                autoFocus={autoFocus}
+                onChange={(e) => {
+                  setNameTouched(true);
+                  setName(e.target.value);
+                }}
+              />
+              {errors.name && <FieldError>{errors.name}</FieldError>}
+            </Field>
+            <Field data-invalid={errors.topic != null || undefined}>
+              <FieldLabel htmlFor="action-topic">Source topic</FieldLabel>
+              <SearchableSelect
+                id="action-topic"
+                className="font-mono"
+                value={draft.source.topic}
+                options={topicNames}
+                onChange={(topic) => setDraft((d) => ({ ...d, source: { ...d.source, topic } }))}
+                placeholder={topics.isPending ? "Loading topics…" : "Choose a topic"}
+                searchLabel="Search topics"
+                emptyText={topics.isPending ? "Loading topics…" : "No matching topics."}
+                invalid={errors.topic != null}
+              />
+              {errors.topic && <FieldError>{errors.topic}</FieldError>}
+            </Field>
+          </Section>
+
+          {runsFunction && (
+            <Section title="Function">
+              <FolderField
+                folder={folder}
+                pending={pick.isPending || choose.isPending}
+                error={folderError}
+                onOpen={openFolder}
+              />
+              {folder?.needsHandler && (
+                <Field data-invalid={handlerError != null || undefined}>
+                  <FieldLabel htmlFor="action-handler">Handler</FieldLabel>
                   <Input
-                    id="action-name"
-                    placeholder="Process orders"
-                    value={draft.name}
-                    aria-invalid={errors.name != null}
-                    autoFocus={autoFocus}
-                    onChange={(e) => setName(e.target.value)}
-                  />
-                  {errors.name && <FieldError>{errors.name}</FieldError>}
-                </Field>
-                <Field data-invalid={errors.topic != null || undefined}>
-                  <FieldLabel htmlFor="action-topic">Topic</FieldLabel>
-                  <SearchableSelect
-                    id="action-topic"
+                    id="action-handler"
                     className="font-mono"
-                    value={draft.source.topic}
-                    options={topicNames}
-                    onChange={(topic) => setSource({ topic })}
-                    placeholder={topics.isPending ? "Loading topics…" : "Choose a topic"}
-                    searchLabel="Search topics"
-                    emptyText={topics.isPending ? "Loading topics…" : "No matching topics."}
-                    invalid={errors.topic != null}
+                    placeholder={LANGUAGES[folder.language].handlerPlaceholder}
+                    value={handler}
+                    aria-invalid={handlerError != null}
+                    spellCheck={false}
+                    autoComplete="off"
+                    onChange={(e) => setHandlerEdit(e.target.value)}
                   />
-                  {errors.topic && <FieldError>{errors.topic}</FieldError>}
+                  {handlerError && <FieldError>{handlerError}</FieldError>}
                 </Field>
-              </div>
-              <Field>
-                <LabelWithTip label="Start from" tip="Only the first run. After that the action resumes where it stopped." />
-                <SegmentedControl<StartFrom>
-                  label="Start from"
-                  fill
-                  value={draft.source.startFrom}
-                  onChange={(startFrom) => setSource({ startFrom })}
-                  segments={[
-                    { value: "latest", label: "The next new message", description: "Skips what's already on the topic" },
-                    {
-                      value: "earliest",
-                      label: "The oldest message",
-                      description: "Replays what's already on the topic, then keeps going",
-                    },
-                  ]}
-                />
-              </Field>
-              <Field data-invalid={errors.groupId != null || undefined}>
-                <LabelWithTip
-                  htmlFor="action-group"
-                  label="Consumer group"
-                  tip="KUI joins this group and commits its offsets. A group of its own leaves your apps untouched."
-                />
-                <Input
-                  id="action-group"
-                  className="font-mono"
-                  value={draft.source.groupId}
-                  aria-invalid={errors.groupId != null}
-                  onChange={(e) => {
-                    setGroupTouched(true);
-                    setTakeoverConfirmed(false);
-                    setSource({ groupId: e.target.value });
-                  }}
-                />
-                {errors.groupId && <FieldError>{errors.groupId}</FieldError>}
-              </Field>
-              {takesOverGroup && (
-                <Alert className="border-amber-500/40">
-                  <HugeiconsIcon icon={Alert02Icon} className="text-amber-600" />
-                  <AlertTitle>This group already exists</AlertTitle>
-                  <AlertDescription className="flex flex-col gap-2">
-                    <p>Joining it takes partitions from its other members, and KUI commits offsets for it.</p>
-                    <label className="flex items-center gap-2 text-foreground">
-                      <Checkbox checked={takeoverConfirmed} onCheckedChange={(v) => setTakeoverConfirmed(v === true)} />
-                      Use this group anyway
-                    </label>
-                    {showErrors && !takeoverConfirmed && <FieldError>Confirm, or use a different group</FieldError>}
-                  </AlertDescription>
-                </Alert>
               )}
-            </FieldGroup>
+            </Section>
+          )}
+
+          <Section title="Runtime">
+            <Field data-invalid={errors.functionName != null || undefined}>
+              <FieldLabel htmlFor="action-function">Function name</FieldLabel>
+              <Input
+                id="action-function"
+                className="font-mono"
+                value={target.functionName}
+                aria-invalid={errors.functionName != null}
+                spellCheck={false}
+                autoComplete="off"
+                onChange={(e) => setTarget({ functionName: e.target.value.trim() })}
+              />
+              {errors.functionName && <FieldError>{errors.functionName}</FieldError>}
+            </Field>
+            <Field data-invalid={errors.endpoint != null || undefined}>
+              <FieldLabel htmlFor="action-endpoint">Endpoint</FieldLabel>
+              <Input
+                id="action-endpoint"
+                className="font-mono"
+                value={target.endpoint}
+                aria-invalid={errors.endpoint != null}
+                onChange={(e) => setTarget({ endpoint: e.target.value })}
+              />
+              {errors.endpoint && <FieldError>{errors.endpoint}</FieldError>}
+            </Field>
+            <Field data-invalid={errors.timeoutSecs != null || undefined}>
+              <FieldLabel htmlFor="action-timeout">Timeout (seconds)</FieldLabel>
+              <Input
+                id="action-timeout"
+                type="number"
+                min={1}
+                max={MAX_TIMEOUT_SECS}
+                className="font-mono"
+                value={Number.isNaN(target.timeoutSecs) ? "" : target.timeoutSecs}
+                aria-invalid={errors.timeoutSecs != null}
+                onChange={(e) => setTarget({ timeoutSecs: e.target.valueAsNumber })}
+              />
+              {errors.timeoutSecs && <FieldError>{errors.timeoutSecs}</FieldError>}
+            </Field>
           </Section>
 
-          <TargetSettings target={target} onChange={setTarget} errors={errors} />
-
-          <Section title="Run settings" description="How long each invocation may take and how many run at once.">
-            <FieldGroup>
-              <div className="grid grid-cols-2 gap-4">
-                <Field data-invalid={errors.timeoutSecs != null || undefined}>
-                  <LabelWithTip
-                    htmlFor="action-timeout"
-                    label="Timeout (seconds)"
-                    tip={`Raise it while you step through the handler at a breakpoint, up to ${MAX_TIMEOUT_SECS} seconds.`}
-                  />
-                  <Input
-                    id="action-timeout"
-                    type="number"
-                    min={1}
-                    max={MAX_TIMEOUT_SECS}
-                    className="font-mono"
-                    value={Number.isNaN(target.timeoutSecs) ? "" : target.timeoutSecs}
-                    onChange={(e) => setTarget({ timeoutSecs: e.target.valueAsNumber })}
-                  />
-                  {errors.timeoutSecs && <FieldError>{errors.timeoutSecs}</FieldError>}
-                </Field>
-                <Field data-invalid={errors.concurrency != null || undefined}>
-                  <LabelWithTip
-                    htmlFor="action-concurrency"
-                    label="Concurrency"
-                    tip="1 keeps messages in order. Higher runs partitions side by side, each still in order. A message can run twice if KUI stops mid-invocation."
-                  />
-                  <Input
-                    id="action-concurrency"
-                    type="number"
-                    min={1}
-                    max={MAX_CONCURRENCY}
-                    className="font-mono"
-                    value={Number.isNaN(target.concurrency) ? "" : target.concurrency}
-                    onChange={(e) => setTarget({ concurrency: e.target.valueAsNumber })}
-                  />
-                  {errors.concurrency && <FieldError>{errors.concurrency}</FieldError>}
-                </Field>
-              </div>
-            </FieldGroup>
-          </Section>
-
-          {failure && <FieldError className="py-4">{failure}</FieldError>}
+          {failure && <FieldError className="pb-4">{failure}</FieldError>}
         </fieldset>
-        {trailing}
       </div>
 
-      <div className="flex shrink-0 flex-row justify-end gap-2 border-t bg-muted/30 p-4 px-5">
-        <Button type="button" variant="ghost" disabled={locked} onClick={onCancel}>
-          {cancelLabel}
-        </Button>
-        <Button type="button" variant="outline" disabled={busy} onClick={(e) => submit(e, false)}>
-          Save
-        </Button>
+      <div className="flex shrink-0 flex-row items-center justify-end gap-2 border-t bg-muted/30 p-4 px-5">
+        {locked && <span className="mr-auto text-xs text-muted-foreground">Stop the function to edit.</span>}
+        {onCancel && (
+          <Button type="button" variant="ghost" disabled={locked} onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
         <Button type="submit" disabled={busy}>
-          <HugeiconsIcon icon={PlayIcon} /> Save and start
+          {action || save.data ? "Save" : "Create"}
         </Button>
       </div>
     </form>
   );
 }
 
-interface TargetSettingsProps {
-  target: Action["executor"];
-  onChange: (patch: Partial<LambdaTarget>) => void;
-  errors: { endpoint?: string; functionName?: string };
-}
-
-function TargetSettings({ target, onChange, errors }: TargetSettingsProps) {
-  switch (target.kind) {
-    case "localLambda":
-      return (
-        <Section
-          title="Function"
-          description="The local Lambda host and the function it invokes. Each message arrives as an AWS MSK event."
-        >
-          <LambdaTargetSection target={target} onChange={onChange} errors={errors} />
-        </Section>
-      );
-  }
-}
-
-function LabelWithTip({ label, tip, htmlFor }: { label: string; tip: string; htmlFor?: string }) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="flex items-center gap-1.5">
-      <FieldLabel htmlFor={htmlFor}>{label}</FieldLabel>
-      <InfoTip label={`About ${label.toLowerCase()}`}>
-        <span className="block max-w-64">{tip}</span>
-      </InfoTip>
-    </div>
-  );
-}
-
-function Section({ title, description, children }: { title: string; description: string; children: ReactNode }) {
-  const id = `action-section-${title.toLowerCase().replace(/\s+/g, "-")}`;
-  return (
-    <section aria-labelledby={id} className="flex flex-col gap-4 py-6">
-      <header className="flex flex-col gap-0.5">
-        <h3 id={id} className="text-sm font-semibold">
-          {title}
-        </h3>
-        <p className="text-xs text-muted-foreground">{description}</p>
-      </header>
+    <section className="flex flex-col gap-4 border-b py-5 first:pt-6 last:border-b-0">
+      <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{title}</h3>
       {children}
     </section>
   );

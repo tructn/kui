@@ -35,6 +35,13 @@ export async function expectToast(text: string) {
   );
 }
 
+/** Toasts sit over the bottom-right corner, where a page's last buttons can be. */
+export async function waitForToastsToClear() {
+  await browser.waitUntil(async () => (await $$("[data-sonner-toast]").length) === 0, {
+    timeoutMsg: "Toasts did not go away",
+  });
+}
+
 export async function goTo(page: "Topics" | "Consumer groups" | "Brokers" | "Actions") {
   // A sheet or dialog that is still fading out covers the sidebar and would intercept the click.
   await openSheet().waitForExist({ reverse: true });
@@ -43,6 +50,24 @@ export async function goTo(page: "Topics" | "Consumer groups" | "Brokers" | "Act
   await $(`//*[@data-sidebar="menu-button"][.//span[normalize-space()="${page}"]]`).click();
   await expect($(`h1*=${page}`)).toBeDisplayed();
 }
+
+/** Opens the action editor for AWS Lambda, from the empty state or from the New action menu. */
+export async function openNewAction() {
+  if (await $("button*=New action").isExisting()) {
+    await $("button*=New action").click();
+    await $('[role="menuitem"]*=AWS Lambda').click();
+  } else {
+    await $("button*=AWS Lambda").click();
+  }
+  await expect(openSheet()).toBeDisplayed();
+}
+
+/** The execution-history badges of the open action page. WebdriverIO's `=text` selectors can't follow a descendant combinator. */
+export const historyBadges = () => actionPage().$("tbody").$$('[data-slot="badge"]');
+export const historyBadge = (text: string) =>
+  actionPage().$("tbody").$(`.//*[@data-slot="badge"][normalize-space()="${text}"]`);
+/** The status badge in the page title. */
+export const statusBadge = (text: string) => $("h1").$(`.//*[@data-slot="badge"][normalize-space()="${text}"]`);
 
 /** Types `name` into the action editor's function picker and takes it. */
 export async function typeFunction(name: string) {
@@ -141,8 +166,10 @@ export async function addCluster(name: string, bootstrap: string) {
 }
 
 /**
- * Commands that change a Kafka cluster or the saved cluster connections.
+ * Commands that change a Kafka cluster or the saved cluster connections, or that
+ * write a linked function's project files or run its code.
  * `save_setting` (UI preferences) and read-only commands are left out.
+ * No comments inside the list: `security_tests.rs` parses it.
  */
 export const CHANGING_COMMANDS = [
   "save_cluster",
@@ -153,7 +180,6 @@ export const CHANGING_COMMANDS = [
   "copy_messages",
   "generate_records",
   "delete_consumer_group",
-  "reset_consumer_group_offsets",
   "install_update",
   "save_action",
   "delete_action",
@@ -162,6 +188,14 @@ export const CHANGING_COMMANDS = [
   "send_to_action",
   "stop_action",
   "clear_action_history",
+  "choose_function_project",
+  "pick_function_folder",
+  "link_picked_function",
+  "set_function_handler",
+  "forget_function_project",
+  "set_up_function",
+  "start_function",
+  "stop_function",
 ];
 
 declare global {

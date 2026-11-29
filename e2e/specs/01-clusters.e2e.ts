@@ -38,12 +38,16 @@ describe("Clusters", () => {
   it("switches between light, dark and system theme", async () => {
     const isDark = () => browser.execute(() => document.documentElement.classList.contains("dark"));
     const systemDark = () => browser.execute(() => matchMedia("(prefers-color-scheme: dark)").matches);
-    const theme = (label: string) => $(`button[aria-label="${label}"]`);
+    const theme = (label: string) => openDialog().$(`button[aria-label="${label}"]`);
+    await $('//*[@data-sidebar="menu-button"][.//span[normalize-space()="Settings"]]').click();
+    await openDialog().$('button[role="tab"]*=Appearance').click();
     await theme("Light").click();
     expect(await isDark()).toBe(false);
     await theme("Dark").click();
     expect(await isDark()).toBe(true);
     await theme("System").click();
     expect(await isDark()).toBe(await systemDark());
+    await browser.keys("Escape");
+    await openDialog().waitForExist({ reverse: true });
   });
 });
