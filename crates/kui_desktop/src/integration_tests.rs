@@ -10,7 +10,6 @@ use std::time::Duration;
 use rdkafka::consumer::{CommitMode, Consumer};
 use rdkafka::{Offset, TopicPartitionList};
 
-use crate::features::consumer_groups::model::{ResetRequest, ResetTo};
 use crate::features::generator::model::{GenerateRequest, HeaderTemplate, RecordTemplate};
 use crate::features::messages::model::{
     BrowseRequest, CopyRequest, ExportFormat, ExportRequest, ExportSource, MessageRef, ProduceHeader, ProduceRequest,
@@ -370,76 +369,6 @@ async fn export_messages() {
     topics::service::delete(&clients, &[topic]).await.unwrap();
 }
 
-#[tokio::test]
-#[ignore = "needs a running Kafka broker"]
-async fn reset_consumer_group_offsets() {
-    use rdkafka::producer::FutureRecord;
-
-    let cluster = local_cluster();
-    let clients = KafkaClients::connect(cluster.clone()).unwrap();
-    let id = uuid::Uuid::new_v4();
-    let (topic, group) = (format!("kui-it-reset-{id}"), format!("kui-it-reset-group-{id}"));
-    let request =
-        NewTopicRequest { name: topic.clone(), partitions: 2, replication_factor: 1, configs: Default::default() };
-    topics::service::create(&clients, &request).await.unwrap();
-    tokio::time::sleep(Duration::from_secs(1)).await;
-
-    // Partition 0 gets 10 messages stamped 1000..1009; partition 1 stays empty.
-    for i in 0..10 {
-        let record = FutureRecord::<str, str>::to(&topic).partition(0).payload("x").timestamp(1_000 + i);
-        clients.producer.send(record, Duration::from_secs(5)).await.unwrap();
-    }
-    {
-        let committer = new_consumer(&cluster, &group).unwrap();
-        let mut tpl = TopicPartitionList::new();
-        tpl.add_partition_offset(&topic, 0, Offset::Offset(4)).unwrap();
-        committer.commit(&tpl, CommitMode::Sync).unwrap();
-    }
-    let reset =
-        |to, partitions: Option<Vec<i32>>| ResetRequest { group: group.clone(), topic: topic.clone(), partitions, to };
-    let committed_on_0 = || {
-        let detail = consumer_groups::service::detail(&clients, &group).unwrap();
-        detail.offsets.iter().find(|o| o.partition == 0).unwrap().committed
-    };
-
-    // A preview changes nothing.
-    let plan = consumer_groups::service::plan_reset(&clients, &reset(ResetTo::Earliest, None)).unwrap();
-    assert_eq!(
-        plan.iter().map(|c| (c.partition, c.current, c.target)).collect::<Vec<_>>(),
-        [(0, Some(4), 0), (1, None, 0)]
-    );
-    assert_eq!(committed_on_0(), Some(4));
-
-    // Replay from a point in time.
-    let changed =
-        consumer_groups::service::reset_offsets(&clients, &reset(ResetTo::Timestamp { value: 1_006 }, Some(vec![0])))
-            .unwrap();
-    assert_eq!(changed.iter().map(|c| c.target).collect::<Vec<_>>(), [6]);
-    assert_eq!(committed_on_0(), Some(6));
-
-    // Earliest, an offset past the end (kept at the end), latest.
-    for (to, expected) in [(ResetTo::Earliest, 0), (ResetTo::Offset { value: 99 }, 10), (ResetTo::Latest, 10)] {
-        consumer_groups::service::reset_offsets(&clients, &reset(to, None)).unwrap();
-        assert_eq!(committed_on_0(), Some(expected), "{to:?}");
-    }
-
-    // Refused while a consumer is connected to the group.
-    let member = new_consumer(&cluster, &group).unwrap();
-    member.subscribe(&[&topic]).unwrap();
-    let deadline = std::time::Instant::now() + Duration::from_secs(30);
-    while member.assignment().unwrap().count() == 0 && std::time::Instant::now() < deadline {
-        member.poll(Duration::from_millis(200));
-    }
-    let refused = consumer_groups::service::reset_offsets(&clients, &reset(ResetTo::Earliest, None));
-    assert!(refused.unwrap_err().to_string().contains("active member"));
-    drop(member);
-
-    consumer_groups::service::delete(&clients, &group).await.ok();
-    topics::service::delete(&clients, &[topic]).await.unwrap();
-}
-
-/// Browse, search, tail and export must agree on which large
-/// messages match, whether or not the page's byte budget cut their displayed text.
 #[tokio::test]
 #[ignore = "needs a running Kafka broker"]
 async fn truncated_payloads_are_matched_whole_by_search_tail_and_export() {

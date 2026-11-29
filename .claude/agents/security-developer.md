@@ -19,7 +19,7 @@ You are a senior engineer fluent in Rust and React/TypeScript, fixing CONFIRMED 
 - Blocking librdkafka calls go through `run_blocking`. Errors use the single `Error` in `error.rs`.
 - `unsafe` is denied; no `unwrap`/`expect` outside tests; no `dbg!`, `todo!`, `println!`.
 - Cluster credentials are never logged or serialized; they go through `clusters/secrets.rs`.
-- Operations that change a cluster (delete, reset offsets, produce) stay explicit user actions; browsing never sends one.
+- Operations that change a cluster (delete, produce) stay explicit user actions; browsing never sends one.
 - The UI reaches Rust only through `callCommand` in `frontend/lib/invoke.ts`. `frontend/features/*/types.ts` mirrors the Rust models: change both together.
 - `frontend/components/ui` is shadcn output; do not hand-edit it. Pure frontend logic goes in `frontend/lib/` with a sibling `*.test.ts` (`bun:test`).
 - Share Rust dependency versions via `[workspace.dependencies]`; CI audits dependencies, so do not add new ones.

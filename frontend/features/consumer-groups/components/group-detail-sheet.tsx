@@ -1,6 +1,5 @@
-import { ArrowUpRight01Icon, Delete02Icon, Undo02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { toast } from "sonner";
 
 import { useNavigation } from "@/app/stores/navigation-store";
@@ -28,13 +27,13 @@ import { useColumnResize } from "@/hooks/use-column-resize";
 import { usePagination } from "@/hooks/use-pagination";
 import { useSort, type SortColumns } from "@/hooks/use-sort";
 import { formatNumber } from "@/lib/format";
+import { icons } from "@/lib/icons";
 
 import { useConsumerGroup, useDeleteConsumerGroup } from "../queries";
 import type { GroupDetail, GroupMember } from "../types";
 import { GroupStateBadge } from "./group-state-badge";
 import { ProgressLegend } from "./progress-bar";
 import { ProgressSection } from "./progress-section";
-import { ResetOffsetsDialog, type ResetTopic } from "./reset-offsets-dialog";
 
 interface GroupDetailSheetProps {
   clusterId: string;
@@ -111,19 +110,6 @@ function GroupDetailBody({
   const memberSort = useSort("group-members", detail?.members ?? NO_MEMBERS, MEMBER_COLUMNS);
   const members = usePagination(memberSort.rows, memberSort.key);
   const memberResize = useColumnResize("group-members", 3, [clusterId, name]);
-  // The topic the reset dialog opens on; a new key each time starts it fresh.
-  const [resetTopic, setResetTopic] = useState<string | null>(null);
-  const [resetKey, setResetKey] = useState(0);
-  const resetTopics: ResetTopic[] = topics.map((t) => ({
-    topic: t.topic,
-    partitions: (detail?.offsets ?? []).filter((o) => o.topic === t.topic).map((o) => o.partition),
-  }));
-
-  function openReset(topic: string) {
-    setResetKey((k) => k + 1);
-    setResetTopic(topic);
-  }
-
   function handleDelete() {
     deleteGroup.mutate(name, {
       onSuccess: () => {
@@ -153,19 +139,11 @@ function GroupDetailBody({
           )}
         </div>
         <div className="flex-1" />
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={!detail || topics.length === 0}
-          onClick={() => openReset(topics[0].topic)}
-        >
-          <HugeiconsIcon icon={Undo02Icon} /> Reset offsets
-        </Button>
         <AlertDialog>
           <AlertDialogTrigger asChild>
             {/* Kafka only allows deleting groups without active members. */}
             <Button variant="destructive" size="sm" disabled={!detail || detail.members.length > 0}>
-              <HugeiconsIcon icon={Delete02Icon} /> Delete group
+              <HugeiconsIcon icon={icons.delete} /> Delete group
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
@@ -210,34 +188,13 @@ function GroupDetailBody({
                   aria-label={`Open ${t.topic}`}
                   onClick={() => navigate({ page: "topic", topic: t.topic })}
                 >
-                  <HugeiconsIcon icon={ArrowUpRight01Icon} />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label={`Reset offsets on ${t.topic}`}
-                  title="Reset offsets"
-                  onClick={() => openReset(t.topic)}
-                >
-                  <HugeiconsIcon icon={Undo02Icon} />
+                  <HugeiconsIcon icon={icons.open} />
                 </Button>
               </>
             }
           />
         ))}
       </section>
-      {detail && resetTopics.length > 0 && (
-        <ResetOffsetsDialog
-          key={resetKey}
-          clusterId={clusterId}
-          group={name}
-          topics={resetTopics}
-          initialTopic={resetTopic ?? resetTopics[0].topic}
-          activeMembers={detail.members.length}
-          open={resetTopic != null}
-          onOpenChange={(open) => !open && setResetTopic(null)}
-        />
-      )}
       <section className="flex flex-col gap-2">
         <h3 className="text-sm font-medium">Members{detail && ` (${detail.members.length})`}</h3>
         {memberSort.rows.length === 0 ? (

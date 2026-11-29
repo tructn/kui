@@ -77,14 +77,13 @@ messages already in a topic and offers their shapes as templates, so test data l
 Actions hand Kafka messages to code running on your machine: a local AWS Lambda (through the Lambda Test Tool,
 so you can stop on breakpoints) or any HTTP endpoint. Each run shows the request, the response and any error next
 to the message that caused it, and you can send a single message to an action from the messages table. Actions
-can be exported and imported as files to share with your team. See the [Lambda](examples/order-lambda/README.md)
-and [HTTP](examples/order-api/README.md) examples to try it.
+can be exported and imported as files to share with your team. See the Lambda and HTTP examples in the `examples/` folder beside this repo to try it.
 
 ### Know which consumers are falling behind
 
 <img src="docs/screenshots/03_consumers.png" alt="A consumer group's progress on each partition" width="820" />
 
-See how far behind each consumer group is, and reset its offsets when it needs a fresh start.
+See how far behind each consumer group is.
 
 ### Make it yours
 
