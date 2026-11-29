@@ -65,7 +65,7 @@ describe("Nothing changes without the user's consent", () => {
   });
 
   it("charts a topic's messages by reading them only", async () => {
-    await goTo("Data Viz");
+    await goTo("Data viz");
     await $("#dataviz-topic").click();
     await $('[data-slot="command-input"]').setValue("demo.orders");
     await browser.keys(Key.Enter);
@@ -147,7 +147,7 @@ describe("Nothing changes without the user's consent", () => {
       ["1", "Brokers"],
       ["3", "Consumer groups"],
       ["4", "Actions"],
-      ["5", "Data Viz"],
+      ["5", "Data viz"],
       ["2", "Topics"],
     ]) {
       await pressMod(key);

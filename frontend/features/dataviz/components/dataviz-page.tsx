@@ -27,18 +27,29 @@ export function DataVizPage() {
   const clusterId = useClusterId();
   const draft = useDraft(clusterId);
   const { spec, update } = draft;
-  const topicFields = useTopicFields(clusterId, spec.topic ?? "", spec.topic !== null);
+  const topicFields = useTopicFields(
+    clusterId,
+    spec.topic ?? "",
+    spec.topic !== null,
+  );
   const { catalog } = topicFields;
   const fields = useMemo(() => chartFields(catalog), [catalog]);
-  const kinds = useMemo(() => new Map(fields.map((f) => [f.path, f.kind])), [fields]);
+  const kinds = useMemo(
+    () => new Map(fields.map((f) => [f.path, f.kind])),
+    [fields],
+  );
   const chart = useChartData(clusterId, spec);
-  const plot = useMemo(() => (chart.data ? toPlot(chart.data, spec) : null), [chart.data, spec]);
+  const plot = useMemo(
+    () => (chart.data ? toPlot(chart.data, spec) : null),
+    [chart.data, spec],
+  );
   const [view, setView] = useState<View>("chart");
   const chartRef = useRef<HTMLDivElement>(null);
   const exporter = useChartExport(plot, spec, chartRef);
   useUndoShortcuts(draft.undo, draft.redo);
 
-  const add = (shelf: Shelf, field: ChartField) => update((s) => dropField(s, shelf, field));
+  const add = (shelf: Shelf, field: ChartField) =>
+    update((s) => dropField(s, shelf, field));
   const { dragging, contextProps } = useFieldDrag(add);
 
   /** A click on a bar, point or slice keeps only that group's messages. */
@@ -53,7 +64,7 @@ export function DataVizPage() {
   return (
     <>
       <PageHeader
-        title="Data Viz"
+        title="Data viz"
         description="Drag fields from a topic's messages onto the shelves to chart them"
         actions={
           <HeaderActions
@@ -78,8 +89,15 @@ export function DataVizPage() {
             fields={fields}
             onAdd={add}
           />
-          <section className="flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-4" aria-label="Chart">
-            <Shelves spec={spec} onChange={update} kindOf={(path) => kinds.get(path)} />
+          <section
+            className="flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-4"
+            aria-label="Chart"
+          >
+            <Shelves
+              spec={spec}
+              onChange={update}
+              kindOf={(path) => kinds.get(path)}
+            />
             <QueryBar
               key={spec.topic ?? ""}
               query={spec.filter}
@@ -87,7 +105,12 @@ export function DataVizPage() {
               getCatalog={() => catalog}
               disabled={!spec.topic}
             />
-            <ChartToolbar spec={spec} onChange={update} view={view} onViewChange={setView} />
+            <ChartToolbar
+              spec={spec}
+              onChange={update}
+              view={view}
+              onViewChange={setView}
+            />
             <ChartArea
               spec={spec}
               chart={chart}
@@ -99,7 +122,9 @@ export function DataVizPage() {
             />
           </section>
         </div>
-        <DragOverlay dropAnimation={null}>{dragging && <DraggedField field={dragging} />}</DragOverlay>
+        <DragOverlay dropAnimation={null}>
+          {dragging && <DraggedField field={dragging} />}
+        </DragOverlay>
       </DndContext>
     </>
   );

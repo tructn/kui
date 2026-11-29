@@ -20,7 +20,7 @@ export interface NavItem {
 // The dashboard summarizes the rest, then the pages are ordered the way a cluster is built up:
 // the brokers, the topics they host, then the consumer groups reading those topics.
 export const CLUSTER_ITEMS: NavItem[] = [
-  // ⌘0, not ⌘1: Brokers through Data Viz kept the keys people already use.
+  // ⌘0, not ⌘1: Brokers through Data viz kept the keys people already use.
   { label: "Dashboard", icon: icons.dashboard, page: "dashboard", route: { page: "dashboard" }, key: "0" },
   { label: "Brokers", icon: icons.broker, page: "brokers", route: { page: "brokers" }, key: "1" },
   { label: "Topics", icon: icons.topic, page: "topics", route: { page: "topics" }, key: "2" },
@@ -41,7 +41,7 @@ export const AUTOMATION_ITEMS: NavItem[] = [
 // Reading meaning out of the messages themselves, not the cluster's state.
 export const ANALYTICS_ITEMS: NavItem[] = [
   {
-    label: "Data Viz",
+    label: "Data viz",
     icon: icons.dataViz,
     page: "dataviz",
     route: { page: "dataviz" },

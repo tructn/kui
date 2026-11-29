@@ -42,7 +42,7 @@ export async function waitForToastsToClear() {
   });
 }
 
-export async function goTo(page: "Dashboard" | "Topics" | "Consumer groups" | "Brokers" | "Actions" | "Data Viz") {
+export async function goTo(page: "Dashboard" | "Topics" | "Consumer groups" | "Brokers" | "Actions" | "Data viz") {
   // A sheet or dialog that is still fading out covers the sidebar and would intercept the click.
   await openSheet().waitForExist({ reverse: true });
   await openDialog().waitForExist({ reverse: true });
@@ -88,7 +88,7 @@ export async function createTopic(topic: string) {
 }
 
 /** Produces each message from the open topic's Produce dialog, then closes it. */
-export async function produceMessages(messages: readonly { key: string; value: string }[]) {
+export async function produceMessages(messages: readonly { key: string; value: string; }[]) {
   await button("Produce").click();
   for (const [i, { key, value }] of messages.entries()) {
     await $("#produce-key").clearValue();

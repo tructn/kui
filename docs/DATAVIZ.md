@@ -1,6 +1,6 @@
-# Data Viz: how a chart is formed and rendered
+# Data viz: how a chart is formed and rendered
 
-The Data Viz page (`frontend/features/dataviz/`) charts the messages of one topic. The user drags fields onto
+The Data viz page (`frontend/features/dataviz/`) charts the messages of one topic. The user drags fields onto
 shelves, Rust reads and aggregates the messages, and the frontend reshapes the aggregated rows into what Recharts
 draws. Each step is a pure function with its own tests, and only the last one touches React.
 
