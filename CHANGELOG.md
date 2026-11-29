@@ -6,6 +6,33 @@ All notable changes to KUI are documented here. Versions follow
 This file is written by [release-please](https://github.com/googleapis/release-please) from the
 Conventional Commit titles on `main`; see "Releasing" in CONTRIBUTING.md rather than editing it by hand.
 
+## [0.3.0-beta.3](https://github.com/tructn/kui/compare/v0.3.0-beta.2...v0.3.0-beta.3) (2026-11-29)
+
+
+### Added
+
+* **actions:** name an unnamed Action like a Docker container ([ff2fdcc](https://github.com/tructn/kui/commit/ff2fdcc9fdf07356639ab37681ddef9abd36af41))
+* **actions:** show destination logos in the Trigger lambda menu ([e335ae3](https://github.com/tructn/kui/commit/e335ae30cbbb0c5a9fe88eaa1a6dd144afb7d1ea))
+* **dataviz:** add sort, drill-down, undo, export and a data table ([2bfba25](https://github.com/tructn/kui/commit/2bfba2585dc1dcc5e643632171ab624e7fc54e7e))
+* **dataviz:** combine several x fields and pick a chart palette ([21214e8](https://github.com/tructn/kui/commit/21214e89eb03dde03caab435b8584a362bbb2e59))
+* **generator:** run topics in parallel with a stats panel ([4dc96fb](https://github.com/tructn/kui/commit/4dc96fbac7bd8a1c44994567dfc8cce4da5a2a5e))
+* **insights:** add a beta Insights page with message charts ([e3a087a](https://github.com/tructn/kui/commit/e3a087aecc54aa2bfde07b58a17c15b33ae8bd08))
+* **messages:** drop the JSON tab when a payload has a tree ([5971916](https://github.com/tructn/kui/commit/597191637de05ff7e727aac6c68cc975268c2fec))
+* **ui:** add code themes and a ligature preview in Appearance settings ([9416145](https://github.com/tructn/kui/commit/9416145feaa23c94bb8b74bb5754b9c73b957fd9))
+* **ui:** larger row icon buttons and a pointer cursor on buttons ([6f2ea25](https://github.com/tructn/kui/commit/6f2ea2548b5263868f9b2512952f1a20b9ff9d67))
+* **ui:** show fresh fake names each time masking is toggled ([dfceca7](https://github.com/tructn/kui/commit/dfceca765d7c6b07108fae36d7eb575d24085d10))
+* **ui:** use Shantell Sans for the sketch font ([3a4685d](https://github.com/tructn/kui/commit/3a4685d6a34816de18d3a0945547ff9768e81048))
+
+
+### Fixed
+
+* **actions:** confirm folder trust in KUI's own dialog ([8f773fe](https://github.com/tructn/kui/commit/8f773feb5d0b3080e305cae9faecd62bccb00994))
+* **generator:** keep the tally when Kafka refuses a record ([f63685f](https://github.com/tructn/kui/commit/f63685f4fd4e640ddf9e38430e25cabf37671891))
+* **security:** ask before linking a function folder ([d80f7b0](https://github.com/tructn/kui/commit/d80f7b07049b172ab945962953d952007a4fb763))
+* **security:** keep Set up's writes inside the function folder ([3dd7428](https://github.com/tructn/kui/commit/3dd742813f2715360b994bc28148ba01f7e5bffa))
+* **security:** link only the folder the trust dialog showed ([903e01e](https://github.com/tructn/kui/commit/903e01e150ea468e133f83b2e9c0fe4ba21e24ce))
+* **security:** run linked functions only against this machine ([bde66be](https://github.com/tructn/kui/commit/bde66be1ac3d52101eabbdbc053681309174b8de))
+
 ## [0.3.0-beta.2](https://github.com/tructn/kui/compare/v0.3.0-beta.1...v0.3.0-beta.2) (2026-11-29)
 
 
