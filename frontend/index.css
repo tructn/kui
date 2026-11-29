@@ -371,7 +371,52 @@
   }
 }
 
+/* Data generation: a shimmering verb and a sheen on the progress bar. */
+@keyframes kui-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+@keyframes kui-sheen {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
 @layer components {
+
+  .kui-shimmer {
+    background: linear-gradient(
+        90deg,
+        var(--muted-foreground) 0 40%,
+        var(--primary) 50%,
+        var(--muted-foreground) 60% 100%
+      )
+      0 0 / 250% 100%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    animation: kui-shimmer 2.4s linear infinite;
+  }
+
+  .kui-sheen {
+    position: relative;
+    overflow: hidden;
+  }
+  .kui-sheen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.6), transparent);
+    animation: kui-sheen 1.4s ease-in-out infinite;
+  }
+
   /* Each page eases in when you navigate to it. */
   .page-enter {
     animation: kui-rise 280ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;

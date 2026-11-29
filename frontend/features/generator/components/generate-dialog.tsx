@@ -16,6 +16,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { formatNumber } from "@/lib/format";
@@ -25,7 +26,7 @@ import { formatKeyValueLines, parseKeyValueLines } from "@/lib/key-value";
 import { inferStructures, type SampleRecord, type Structure } from "../infer";
 import { PRESETS, type Preset } from "../presets";
 import { usePreview } from "../queries";
-import { startGeneration, useGeneration } from "../run-store";
+import { runKey, startGeneration, useGeneration } from "../run-store";
 import { LOCALES, type Locale, type RecordTemplate } from "../types";
 import { PlaceholderPicker } from "./placeholder-picker";
 import { PresetPicker } from "./preset-picker";
@@ -73,7 +74,7 @@ export function GenerateDialog({ clusterId, topic, partitions, getSamples }: Gen
   const [partition, setPartition] = useState(AUTO_PARTITION);
   const [count, setCount] = useState("1000");
   const [rate, setRate] = useState(DEFAULT_RATE);
-  const run = useGeneration((s) => s.run);
+  const run = useGeneration((s) => s.runs[runKey(clusterId, topic)]);
   const editors = {
     value: useRef<TemplateEditorHandle>(null),
     headers: useRef<TemplateEditorHandle>(null),
@@ -267,13 +268,15 @@ export function GenerateDialog({ clusterId, topic, partitions, getSamples }: Gen
             {run ? (
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                  <div className="h-full bg-primary transition-[width]" style={{ width: `${percent}%` }} />
+                  <div className="kui-sheen h-full bg-primary transition-[width]" style={{ width: `${percent}%` }} />
                 </div>
-                <span className="text-xs text-muted-foreground tabular-nums">
+                <span className="flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
+                  <Spinner className="size-3.5" />
+                  <span className="kui-shimmer">{run.verb}…</span>
                   {progress
                     ? `${formatNumber(progress.sent)} / ${formatNumber(progress.total)} sent` +
                       (progress.failed ? ` · ${formatNumber(progress.failed)} failed` : "")
-                    : "Starting…"}
+                    : "warming up"}
                 </span>
               </div>
             ) : (
