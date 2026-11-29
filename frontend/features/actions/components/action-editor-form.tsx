@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { defaultGroupId, draftProblems, MAX_TIMEOUT_SECS, newDraft } from "../draft";
 import { type ExecutorKind } from "../destinations";
 import { folderName, LANGUAGES } from "../functions";
+import { randomActionName } from "../names";
 import {
   useFunctionProject,
   useLinkPickedFolder,
@@ -62,6 +63,8 @@ export function ActionEditorForm({
   const [draft, setDraft] = useState<Action>(() => action ?? newDraft(clusterId, kind));
   // A new Action takes its name from the folder until the user types one.
   const [nameTouched, setNameTouched] = useState(action != null);
+  // Shown as the placeholder and used when a new Action is saved without a name, like Docker's container names.
+  const [fallbackName] = useState(randomActionName);
   const [showErrors, setShowErrors] = useState(false);
   const topics = useTopics(clusterId);
   const save = useSaveAction(clusterId);
@@ -80,7 +83,8 @@ export function ActionEditorForm({
   const runsFunction = target.runtime === "testTool";
   const folder: Folder | null = (action ? project.data : picked) ?? null;
   const handler = handlerEdit ?? folder?.handler ?? "";
-  const problems = draftProblems(draft);
+  const named = action || draft.name.trim() ? draft : withName(draft, fallbackName);
+  const problems = draftProblems(named);
   const errors = showErrors ? problems : {};
   const folderError = showErrors && runsFunction && folder == null ? "Open the function's folder" : undefined;
   const handlerError = showErrors && folder?.needsHandler && !handler.trim() ? "Enter the handler" : undefined;
@@ -91,7 +95,7 @@ export function ActionEditorForm({
     setDraft((d) => ({ ...d, executor: { ...d.executor, ...patch } }));
   }
   function setName(name: string) {
-    setDraft((d) => ({ ...d, name, source: { ...d.source, groupId: defaultGroupId(name) } }));
+    setDraft((d) => withName(d, name));
   }
 
   /** The launch settings are only for debugging from an IDE, so a failure doesn't undo the save. */
@@ -127,9 +131,9 @@ export function ActionEditorForm({
     setShowErrors(true);
     if (Object.keys(problems).length > 0 || folderError || handlerError) return;
     try {
-      const saved = await save.mutateAsync(draft);
+      const saved = await save.mutateAsync(named);
       // A retry after a failed link must update this Action, not create a second one.
-      setDraft((d) => ({ ...d, id: saved.id }));
+      setDraft({ ...named, id: saved.id });
       if (picked) await link.mutateAsync({ actionId: saved.id, dir: picked.dir });
       if (folder && handler.trim() !== folder.handler) {
         await setHandler.mutateAsync({ actionId: saved.id, handler });
@@ -161,6 +165,7 @@ export function ActionEditorForm({
               <Input
                 id="action-name"
                 value={draft.name}
+                placeholder={action ? undefined : fallbackName}
                 aria-invalid={errors.name != null}
                 autoFocus={autoFocus}
                 onChange={(e) => {
@@ -272,6 +277,10 @@ export function ActionEditorForm({
       </div>
     </form>
   );
+}
+
+function withName(draft: Action, name: string): Action {
+  return { ...draft, name, source: { ...draft.source, groupId: defaultGroupId(name) } };
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
