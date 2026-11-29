@@ -6,6 +6,17 @@ All notable changes to KUI are documented here. Versions follow
 This file is written by [release-please](https://github.com/googleapis/release-please) from the
 Conventional Commit titles on `main`; see "Releasing" in CONTRIBUTING.md rather than editing it by hand.
 
+## [0.3.0-beta.4](https://github.com/tructn/kui/compare/v0.3.0-beta.3...v0.3.0-beta.4) (2026-11-29)
+
+
+### Added
+
+* **actions:** mark filtered columns and add a clear-all-filters button ([bbe383a](https://github.com/tructn/kui/commit/bbe383aa36249c287f1f9bfcb43147c73de9ba4d))
+* add a dashboard, consumer group activity and date format setting ([8ffd7a4](https://github.com/tructn/kui/commit/8ffd7a41c1e6577eaff7529f7b1aece0c0aa1921))
+* **dashboard:** show skeleton rows and a slow-cluster notice ([30b2aee](https://github.com/tructn/kui/commit/30b2aeea95c9df2ba0e7fb4c4cfe26f863f9864e))
+* **dataviz:** add a Recharts palette and make it the chart default ([7ddb605](https://github.com/tructn/kui/commit/7ddb605170f60b34fd4a6a443966708c7efc6923))
+* **dataviz:** refine the dataviz page and keyboard shortcuts ([66fb935](https://github.com/tructn/kui/commit/66fb93536c0a4dbf1d9e67bf2d0991d9493dfbdb))
+
 ## [0.3.0-beta.3](https://github.com/tructn/kui/compare/v0.3.0-beta.2...v0.3.0-beta.3) (2026-11-29)
 
 
