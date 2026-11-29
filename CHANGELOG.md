@@ -6,6 +6,16 @@ All notable changes to KUI are documented here. Versions follow
 This file is written by [release-please](https://github.com/googleapis/release-please) from the
 Conventional Commit titles on `main`; see "Releasing" in CONTRIBUTING.md rather than editing it by hand.
 
+## [0.3.0-beta.2](https://github.com/tructn/kui/compare/v0.3.0-beta.1...v0.3.0-beta.2) (2026-11-29)
+
+
+### Added
+
+* **appearance:** add a UI font size, a sketch font and a softer dark ([bff318f](https://github.com/tructn/kui/commit/bff318f5e4a81c989e5fe43171ecd8a7cd435038))
+* **appearance:** add UI font size, a sketch font and a softer dark mode ([e579460](https://github.com/tructn/kui/commit/e579460665a40372429feebc088d5255595f7cde))
+* **generator:** pace generation and show runs in the sidebar ([57768d1](https://github.com/tructn/kui/commit/57768d1d4635aed0433c1122e5464b2da0079ddd))
+* **updates:** render release notes as markdown ([d1c5e5f](https://github.com/tructn/kui/commit/d1c5e5f4def0a283e8f0b44d506e4b927a29271d))
+
 ## [0.3.0-beta.1](https://github.com/tructn/kui/compare/v0.2.0...v0.3.0-beta.1) (2026-11-28)
 
 
