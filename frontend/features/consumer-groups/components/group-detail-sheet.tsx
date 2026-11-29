@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useRef } from "react";
 import { toast } from "sonner";
 
@@ -143,7 +142,7 @@ function GroupDetailBody({
           <AlertDialogTrigger asChild>
             {/* Kafka only allows deleting groups without active members. */}
             <Button variant="destructive" size="sm" disabled={!detail || detail.members.length > 0}>
-              <HugeiconsIcon icon={icons.delete} /> Delete group
+              <icons.delete /> Delete group
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
@@ -188,7 +187,7 @@ function GroupDetailBody({
                   aria-label={`Open ${t.topic}`}
                   onClick={() => navigate({ page: "topic", topic: t.topic })}
                 >
-                  <HugeiconsIcon icon={icons.open} />
+                  <icons.open />
                 </Button>
               </>
             }

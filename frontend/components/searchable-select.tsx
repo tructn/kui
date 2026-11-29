@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -68,7 +67,7 @@ export function SearchableSelect({
           }}
         >
           <span className={cn("truncate", !value && "text-muted-foreground")}>{value || placeholder}</span>
-          <HugeiconsIcon icon={icons.dropdown} className="text-muted-foreground" />
+          <icons.dropdown className="text-muted-foreground" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-(--radix-popover-trigger-width) min-w-64 p-0">

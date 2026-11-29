@@ -1,5 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
@@ -35,7 +33,7 @@ export function FolderField({ folder, pending, error, onOpen }: FolderFieldProps
           <span className="flex-1 text-sm text-muted-foreground">No artifact chosen</span>
         )}
         <Button type="button" variant="outline" size="sm" disabled={pending} onClick={onOpen}>
-          {pending ? <Spinner aria-hidden /> : <HugeiconsIcon icon={icons.openFolder} />}
+          {pending ? <Spinner aria-hidden /> : <icons.openFolder />}
           {folder ? "Change" : "Choose artifact"}
         </Button>
       </div>

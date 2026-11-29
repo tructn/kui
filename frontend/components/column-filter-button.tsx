@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -39,7 +38,7 @@ export function ColumnFilterButton({ label, filter, onChange, options }: ColumnF
           aria-pressed={active}
           className={cn("size-6", active ? "text-primary" : "text-muted-foreground opacity-60 hover:opacity-100")}
         >
-          <HugeiconsIcon icon={icons.filter} className="size-3.5" />
+          <icons.filter className="size-3.5" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-56 p-0" aria-label={`Filter ${label.toLowerCase()}`}>

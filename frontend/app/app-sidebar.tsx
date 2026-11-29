@@ -1,5 +1,3 @@
-import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
-
 import {
   Sidebar,
   SidebarContent,
@@ -20,7 +18,7 @@ import { useRunningActionCount } from "@/features/actions";
 import { ClusterSwitcher } from "@/features/clusters";
 import { useTopicSearch } from "@/features/topics";
 import { useShortcut } from "@/hooks/use-shortcut";
-import { icons } from "@/lib/icons";
+import { type IconComponent, icons } from "@/lib/icons";
 
 import { GenerationRuns } from "./generation-runs";
 import { useNavigation, type Route } from "./stores/navigation-store";
@@ -28,7 +26,7 @@ import { useSettingsDialog } from "./stores/settings-dialog-store";
 
 interface NavItem {
   label: string;
-  icon: IconSvgElement;
+  icon: IconComponent;
   page: Route["page"];
   route: Route;
   /** Opens the page with ⌘/Ctrl + this key. */
@@ -169,7 +167,7 @@ function NavGroup({
                 className={ACTIVE_NAV}
                 onClick={() => onNavigate(item.route)}
               >
-                <HugeiconsIcon icon={item.icon} />
+                <item.icon />
                 <span>{item.label}</span>
                 {indicators[item.page] && (
                   <span
@@ -222,7 +220,7 @@ function SearchButton() {
             variant="outline"
             className="text-muted-foreground"
           >
-            <HugeiconsIcon icon={icons.search} />
+            <icons.search />
             <span>Search topics</span>
             <ShortcutHint keys={[MOD_KEY, "K"]} className={HINT} />
           </SidebarMenuButton>
@@ -244,7 +242,7 @@ function CollapseButton({ collapsed }: { collapsed: boolean }) {
       onClick={toggleSidebar}
       className="text-muted-foreground"
     >
-      <HugeiconsIcon icon={icons.toggleSidebar} />
+      <icons.toggleSidebar />
       <span>Collapse</span>
       <ShortcutHint keys={[MOD_KEY, "B"]} className={HINT} />
     </SidebarMenuButton>
@@ -268,7 +266,7 @@ function SettingsGroup() {
               className={ACTIVE_NAV}
               onClick={() => showSettings()}
             >
-              <HugeiconsIcon icon={icons.settings} />
+              <icons.settings />
               <span>Settings</span>
               <ShortcutHint keys={[MOD_KEY, ","]} className={HINT} />
             </SidebarMenuButton>

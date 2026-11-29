@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -83,7 +82,7 @@ export function ClusterSwitcher() {
                       : "No cluster selected"}
                   </span>
                 </div>
-                <HugeiconsIcon icon={icons.dropdown} className="ml-auto" />
+                <icons.dropdown className="ml-auto" />
               </SidebarMenuButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent
@@ -97,14 +96,14 @@ export function ClusterSwitcher() {
                   key={c.id}
                   onSelect={() => selectCluster(c.id)}
                 >
-                  <HugeiconsIcon icon={icons.cluster} />
+                  <icons.cluster />
                   <span className="flex-1 truncate">{label(c)}</span>
-                  {c.id === clusterId && <HugeiconsIcon icon={icons.selected} />}
+                  {c.id === clusterId && <icons.selected />}
                 </DropdownMenuItem>
               ))}
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => setDialog({ kind: "add" })}>
-                <HugeiconsIcon icon={icons.add} /> Add cluster
+                <icons.add /> Add cluster
               </DropdownMenuItem>
               {active && (
                 <>
@@ -113,7 +112,7 @@ export function ClusterSwitcher() {
                       setDialog({ kind: "edit", cluster: active })
                     }
                   >
-                    <HugeiconsIcon icon={icons.edit} /> Edit {label(active)}
+                    <icons.edit /> Edit {label(active)}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     variant="destructive"
@@ -121,7 +120,7 @@ export function ClusterSwitcher() {
                       setDialog({ kind: "delete", cluster: active })
                     }
                   >
-                    <HugeiconsIcon icon={icons.delete} /> Remove {label(active)}
+                    <icons.delete /> Remove {label(active)}
                   </DropdownMenuItem>
                 </>
               )}

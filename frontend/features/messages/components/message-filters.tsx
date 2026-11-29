@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { DateTimePicker } from "@/components/date-time-picker";
@@ -84,8 +83,7 @@ export function MessageFilters({ partitions, filters, onChange, disabled }: Mess
               disabled={disabled}
               aria-label={`Reading options: ${summary(filters)}`}
             >
-              <HugeiconsIcon
-                icon={icons.readingOptions}
+              <icons.readingOptions
                 className={cn(isDefault(filters) ? "text-muted-foreground" : "text-primary")}
               />
             </Button>

@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
 
 import { emptyText, ErrorState } from "@/components/query-states";
@@ -168,7 +167,7 @@ export function MessageBrowser({
             <span className="font-medium tabular-nums">{checked.size}</span> selected
           </span>
           <Button variant="ghost" size="xs" onClick={() => setChecked(new Map())}>
-            <HugeiconsIcon icon={icons.clear} /> Clear
+            <icons.clear /> Clear
           </Button>
           <div className="flex-1" />
           <CopyMessageDialog

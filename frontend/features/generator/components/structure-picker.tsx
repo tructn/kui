@@ -1,5 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -61,7 +59,7 @@ function SingleEnvelope({
     <Tooltip>
       <TooltipTrigger asChild>
         <TemplateChip selected={selected} onClick={() => onPick(structure)}>
-          <HugeiconsIcon icon={icons.structure} />
+          <icons.structure />
           Envelope
           {/* The tooltip only mounts on hover, so screen readers get the shape here. */}
           <span className="sr-only">{shape}</span>
@@ -85,10 +83,10 @@ function EnvelopeMenu({ structures, sampled, active, onPick }: StructurePickerPr
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <TemplateChip selected={activeIndex >= 0}>
-          <HugeiconsIcon icon={icons.structure} />
+          <icons.structure />
           {activeIndex >= 0 ? `Envelope ${activeIndex + 1}` : "Envelope"}
           <span className="text-xs text-muted-foreground tabular-nums">{structures.length}</span>
-          <HugeiconsIcon icon={icons.chevronDown} />
+          <icons.chevronDown />
           {/* The menu only mounts when open, so screen readers get the current shape here. */}
           {shown && <span className="sr-only">{describe(shown)}</span>}
         </TemplateChip>

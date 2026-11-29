@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { HexColorInput, HexColorPicker } from "react-colorful";
 import { useEffect, useRef, useState } from "react";
 import { ToggleGroup } from "radix-ui";
@@ -94,7 +93,7 @@ function CustomSwatch({ value, onChange }: { value: string | null; onChange: (he
               className={cn(SWATCH, SELECTED, "cursor-pointer focus-visible:ring-2 focus-visible:ring-ring/50", !value && RAINBOW)}
               style={value ? { backgroundColor: value } : undefined}
             >
-              {!value && <HugeiconsIcon icon={icons.pickColor} className="size-3 text-white drop-shadow" />}
+              {!value && <icons.pickColor className="size-3 text-white drop-shadow" />}
             </button>
           </PopoverTrigger>
         </TooltipTrigger>

@@ -1,5 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-
 import { Button } from "@/components/ui/button";
 import { icons } from "@/lib/icons";
 
@@ -16,7 +14,7 @@ export function RefreshActionsButton({ clusterId }: { clusterId: string }) {
       disabled={refresh.isPending}
       onClick={() => refresh.mutate()}
     >
-      <HugeiconsIcon icon={icons.refresh} className={refresh.isPending ? "animate-spin" : undefined} />
+      <icons.refresh className={refresh.isPending ? "animate-spin" : undefined} />
     </Button>
   );
 }

@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { toast } from "sonner";
 
@@ -172,7 +171,7 @@ function ToggleButton({ collapsed, onToggle }: { collapsed: boolean; onToggle: (
   const label = collapsed ? "Expand side pane" : "Collapse side pane";
   return (
     <Button variant="ghost" size="icon-xs" aria-label={label} title={label} aria-expanded={!collapsed} onClick={onToggle}>
-      <HugeiconsIcon icon={icons.toggleDetails} />
+      <icons.toggleDetails />
     </Button>
   );
 }
@@ -220,7 +219,7 @@ function PaneTab({ label, mono, active, onSelect, onClose }: PaneTabProps) {
           onClick={onClose}
           className="mr-1.5 rounded p-0.5 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <HugeiconsIcon icon={icons.close} className="size-3" />
+          <icons.close className="size-3" />
         </button>
       )}
     </div>

@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useCallback, useMemo, useState, type ComponentProps } from "react";
 
 import { useClusterId, useNavigation } from "@/app/stores/navigation-store";
@@ -125,8 +124,7 @@ function ActionsTable({ clusterId, actions, statusOf, onOpen }: ActionsTableProp
   return (
     <>
       <div className="relative max-w-sm">
-        <HugeiconsIcon
-          icon={icons.search}
+        <icons.search
           className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
         />
         <Input
@@ -224,7 +222,7 @@ function NewActionMenu({ onSelect }: { onSelect: (destination: AvailableDestinat
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button size="sm">
-          <HugeiconsIcon icon={icons.add} /> New action <HugeiconsIcon icon={icons.chevronDown} />
+          <icons.add /> New action <icons.chevronDown />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">

@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import type { ComponentProps, ReactNode } from "react";
 
 import { TableHead } from "@/components/ui/table";
@@ -58,8 +57,7 @@ export function SortableTableHead<K extends string>({
           )}
         >
           {children}
-          <HugeiconsIcon
-            icon={Icon}
+          <Icon
             aria-hidden
             className={cn(
               "size-3.5 shrink-0",

@@ -12,7 +12,7 @@
 - `frontend/features/*/types.ts` hand-mirrors the Rust models. Change both in the same commit.
 - `frontend/components/ui` is shadcn output. Add components with the shadcn CLI, don't hand-edit them.
 - Icons come from `icons` in `frontend/lib/icons.ts`, keyed by meaning (`icons.topic`, `icons.delete`). Don't import
-  `@hugeicons/core-free-icons` elsewhere; `lib/icons.test.ts` fails the build if you do.
+  `lucide-react` elsewhere (use the `IconComponent` type for icon props); `lib/icons.test.ts` fails the build if you do.
 
 ## Design
 

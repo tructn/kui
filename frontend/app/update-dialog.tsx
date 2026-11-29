@@ -1,5 +1,4 @@
 import { Channel } from "@tauri-apps/api/core";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -89,7 +88,7 @@ export function UpdateDialog() {
             Later
           </Button>
           <Button disabled={busy} onClick={start}>
-            {busy ? <Spinner /> : <HugeiconsIcon icon={icons.download} />}
+            {busy ? <Spinner /> : <icons.download />}
             {install.step === "failed" ? "Try again" : "Install and restart"}
           </Button>
         </DialogFooter>

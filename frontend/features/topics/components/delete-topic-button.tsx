@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
@@ -47,7 +46,7 @@ export function DeleteTopicButton({ clusterId, topic, onDeleted, trigger }: Dele
       <AlertDialogTrigger asChild>
         {trigger ?? (
           <Button variant="destructive" size="sm">
-            <HugeiconsIcon icon={icons.delete} /> Delete
+            <icons.delete /> Delete
           </Button>
         )}
       </AlertDialogTrigger>

@@ -1,5 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-
 import { JsonTree, JsonTreeBoundary } from "@/components/json-tree";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -34,7 +32,7 @@ export function RecordPreview({ records, error, loading, stale, onShuffle }: Rec
           title="New samples"
           onClick={onShuffle}
         >
-          <HugeiconsIcon icon={icons.regenerate} />
+          <icons.regenerate />
         </Button>
       </div>
       {error && (

@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -84,7 +83,7 @@ export function CopyMessageDialog({ clusterId, topic, messages, targets, onCopie
     >
       <DialogTrigger asChild>
         <Button variant="outline" size="sm">
-          <HugeiconsIcon icon={icons.send} />
+          <icons.send />
           {single ? "Copy to topic" : `Copy ${messages.length} to topic`}
         </Button>
       </DialogTrigger>
@@ -131,7 +130,7 @@ export function CopyMessageDialog({ clusterId, topic, messages, targets, onCopie
           </FieldGroup>
           <DialogFooter>
             <Button type="submit" disabled={copy.isPending}>
-              {copy.isPending ? <Spinner /> : <HugeiconsIcon icon={icons.send} />}
+              {copy.isPending ? <Spinner /> : <icons.send />}
               Send
             </Button>
           </DialogFooter>

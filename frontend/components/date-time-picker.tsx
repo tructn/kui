@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -75,7 +74,7 @@ export function DateTimePicker({ value, onChange, label, className }: DateTimePi
           aria-label={`${label}: ${formatDateTime(value.getTime())}`}
         >
           <span className="tabular-nums">{formatDateTime(value.getTime())}</span>
-          <HugeiconsIcon icon={icons.calendar} className="text-muted-foreground" />
+          <icons.calendar className="text-muted-foreground" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto overflow-hidden p-0" align="start" aria-label={label}>

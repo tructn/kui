@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -25,7 +24,7 @@ export function ImportActionsButton({ clusterId, variant = "outline" }: { cluste
         })
       }
     >
-      <HugeiconsIcon icon={icons.importFile} /> Import
+      <icons.importFile /> Import
     </Button>
   );
 }
@@ -51,7 +50,7 @@ export function ExportActionsButton({ clusterId, actionIds, label = "Export" }: 
         })
       }
     >
-      <HugeiconsIcon icon={icons.exportFile} /> {label}
+      <icons.exportFile /> {label}
     </Button>
   );
 }

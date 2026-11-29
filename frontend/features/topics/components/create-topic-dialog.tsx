@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -56,7 +55,7 @@ export function CreateTopicDialog({ clusterId, onCreated }: CreateTopicDialogPro
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button size="sm">
-          <HugeiconsIcon icon={icons.add} /> New topic
+          <icons.add /> New topic
         </Button>
       </DialogTrigger>
       <DialogContent>

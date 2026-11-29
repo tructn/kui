@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -60,7 +59,7 @@ export function TopicPicker({ id, value, options, currentTopic, onChange }: Topi
           }}
         >
           <span className="truncate">{value}</span>
-          <HugeiconsIcon icon={icons.dropdown} className="text-muted-foreground" />
+          <icons.dropdown className="text-muted-foreground" />
         </Button>
       </PopoverTrigger>
       <PopoverContent

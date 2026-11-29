@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useMemo, useState } from "react";
 
 import { useClusterId, useNavigation } from "@/app/stores/navigation-store";
@@ -90,7 +89,7 @@ export function TopicsPage() {
         actions={
           <>
             <Button variant="ghost" size="icon-sm" aria-label="Refresh" onClick={() => topics.refetch()}>
-              <HugeiconsIcon icon={icons.refresh} className={topics.isFetching ? "animate-spin" : undefined} />
+              <icons.refresh className={topics.isFetching ? "animate-spin" : undefined} />
             </Button>
             <CreateTopicDialog clusterId={clusterId} onCreated={openTopic} />
           </>
@@ -101,7 +100,7 @@ export function TopicsPage() {
           <div className="flex w-full max-w-sm flex-col gap-1">
             <InputGroup>
               <InputGroupAddon>
-                <HugeiconsIcon icon={icons.search} />
+                <icons.search />
               </InputGroupAddon>
               <InputGroupInput
                 placeholder={regex ? "Filter topics by regex" : "Filter topics"}
@@ -121,7 +120,7 @@ export function TopicsPage() {
                       aria-pressed={regex}
                       onClick={() => setRegex(!regex)}
                     >
-                      <HugeiconsIcon icon={icons.regex} />
+                      <icons.regex />
                     </InputGroupButton>
                   </TooltipTrigger>
                   <TooltipContent>Use regular expression</TooltipContent>
@@ -135,7 +134,7 @@ export function TopicsPage() {
                       aria-pressed={showInternal}
                       onClick={() => setShowInternal(!showInternal)}
                     >
-                      <HugeiconsIcon icon={icons.internalTopics} />
+                      <icons.internalTopics />
                     </InputGroupButton>
                   </TooltipTrigger>
                   <TooltipContent>Show internal</TooltipContent>
@@ -156,11 +155,11 @@ export function TopicsPage() {
               <span className="font-medium tabular-nums">{selected.length}</span> selected
             </span>
             <Button variant="ghost" size="xs" onClick={() => setChecked(new Set())}>
-              <HugeiconsIcon icon={icons.clear} /> Clear
+              <icons.clear /> Clear
             </Button>
             <div className="flex-1" />
             <Button variant="destructive" size="sm" onClick={() => setConfirmOpen(true)}>
-              <HugeiconsIcon icon={icons.delete} />
+              <icons.delete />
               Delete {selected.length} {selected.length === 1 ? "topic" : "topics"}
             </Button>
           </div>
@@ -238,7 +237,7 @@ export function TopicsPage() {
                             aria-label={`Delete ${t.name}`}
                             className="text-muted-foreground hover:text-destructive"
                           >
-                            <HugeiconsIcon icon={icons.delete} />
+                            <icons.delete />
                           </Button>
                         }
                       />

@@ -1,5 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-
 import { useClusterId } from "@/app/stores/navigation-store";
 import { usePrivacy } from "@/app/stores/privacy-store";
 import { PageHeader } from "@/components/page-header";
@@ -48,7 +46,7 @@ export function BrokersPage() {
         description="Cluster health and partition distribution"
         actions={
           <Button variant="ghost" size="icon-sm" aria-label="Refresh" onClick={() => overview.refetch()}>
-            <HugeiconsIcon icon={icons.refresh} className={overview.isFetching ? "animate-spin" : undefined} />
+            <icons.refresh className={overview.isFetching ? "animate-spin" : undefined} />
           </Button>
         }
       />

@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -61,7 +60,7 @@ export function ProduceDialog({ clusterId, topic, partitions }: ProduceDialogPro
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button size="sm">
-          <HugeiconsIcon icon={icons.send} /> Produce
+          <icons.send /> Produce
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
@@ -118,7 +117,7 @@ export function ProduceDialog({ clusterId, topic, partitions }: ProduceDialogPro
           </FieldGroup>
           <DialogFooter>
             <Button type="submit" disabled={produce.isPending}>
-              {produce.isPending ? <Spinner /> : <HugeiconsIcon icon={icons.send} />} Send
+              {produce.isPending ? <Spinner /> : <icons.send />} Send
             </Button>
           </DialogFooter>
         </form>

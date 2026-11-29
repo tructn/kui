@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { Fragment, memo, useState, useTransition, type KeyboardEvent, type ReactNode } from "react";
 
 import { CopyButton } from "@/components/copy-button";
@@ -157,9 +156,9 @@ export function MessageTable({
                 onClick={toggleAllExpanded}
               >
                 {anyExpanded ? (
-                  <HugeiconsIcon icon={icons.collapseAll} />
+                  <icons.collapseAll />
                 ) : (
-                  <HugeiconsIcon icon={icons.expandAll} />
+                  <icons.expandAll />
                 )}
               </Button>
             </TableHead>
@@ -236,8 +235,7 @@ export function MessageTable({
                     setRowExpanded(key, !open);
                   }}
                 >
-                  <HugeiconsIcon
-                    icon={icons.chevronRight}
+                  <icons.chevronRight
                     className={cn("size-(--text-code) transition-transform", open && "rotate-90")}
                   />
                 </Button>
@@ -333,7 +331,7 @@ function PreviewValue({ payload }: { payload: Payload | null }) {
                   aria-label="Copy value (unavailable: payload is truncated)"
                   title="Truncated payload: copy would give a partial value"
                 >
-                  <HugeiconsIcon icon={icons.copy} />
+                  <icons.copy />
                 </Button>
               ) : (
                 <CopyButton value={text} label="Copy value" />

@@ -1,5 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -37,7 +35,7 @@ const TRIGGER_BUTTON = cn(
 export function SendToActionButton({ clusterId, actions, message, variant = "row" }: SendToActionButtonProps) {
   const send = useSendToAction(clusterId);
   const { partition, offset } = message;
-  const icon = send.isPending ? <Spinner /> : <HugeiconsIcon icon={icons.sendToAction} />;
+  const icon = send.isPending ? <Spinner /> : <icons.sendToAction />;
 
   return (
     <DropdownMenu>

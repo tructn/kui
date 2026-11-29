@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { InfoList, InfoTip } from "@/components/info-tip";
@@ -84,7 +83,7 @@ export function QueryBar({ query, onApply, getCatalog, onFocus, disabled, leadin
             if (applied) onApply(null);
           }}
         >
-          <HugeiconsIcon icon={icons.clear} />
+          <icons.clear />
         </Button>
       )}
       <Button
@@ -95,11 +94,11 @@ export function QueryBar({ query, onApply, getCatalog, onFocus, disabled, leadin
         title={expanded ? "Collapse to one line" : "Open the multi-line editor"}
         onClick={() => setExpanded((e) => !e)}
       >
-        {expanded ? <HugeiconsIcon icon={icons.minimize} /> : <HugeiconsIcon icon={icons.maximize} />}
+        {expanded ? <icons.minimize /> : <icons.maximize />}
       </Button>
       <Button variant={pending ? "default" : "ghost"} size="xs" disabled={disabled || !pending || invalid} onClick={() => apply()}>
         Apply {expanded ? <span className="opacity-70">{MOD_KEY}</span> : null}
-        <HugeiconsIcon icon={icons.apply} className="size-3" />
+        <icons.apply className="size-3" />
       </Button>
     </div>
   );
@@ -110,8 +109,7 @@ export function QueryBar({ query, onApply, getCatalog, onFocus, disabled, leadin
     applied && !pending && !invalid && "border-primary/40",
   );
   const filterIcon = (
-    <HugeiconsIcon
-      icon={icons.filter}
+    <icons.filter
       className={cn("size-3.5 shrink-0", applied ? "text-primary" : "text-muted-foreground")}
     />
   );

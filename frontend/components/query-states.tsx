@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import type { ReactNode } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -35,13 +34,13 @@ interface ErrorStateProps {
 export function ErrorState({ error, onRetry }: ErrorStateProps) {
   return (
     <Alert variant="destructive">
-      <HugeiconsIcon icon={icons.error} />
+      <icons.error />
       <AlertTitle>Request failed</AlertTitle>
       <AlertDescription>
         <p className="font-mono text-code break-all">{error.message}</p>
         {onRetry && (
           <Button variant="outline" size="sm" className="mt-2" onClick={onRetry}>
-            <HugeiconsIcon icon={icons.refresh} /> Retry
+            <icons.refresh /> Retry
           </Button>
         )}
       </AlertDescription>

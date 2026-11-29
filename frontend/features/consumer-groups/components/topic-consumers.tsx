@@ -1,5 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-
 import { emptyText, ErrorState } from "@/components/query-states";
 import { Button } from "@/components/ui/button";
 import { icons } from "@/lib/icons";
@@ -18,7 +16,7 @@ export function TopicConsumers({ clusterId, topic }: { clusterId: string; topic:
       <div className="flex items-center justify-between gap-2">
         <ProgressLegend />
         <Button variant="ghost" size="icon-sm" aria-label="Refresh consumers" onClick={() => consumers.refetch()}>
-          <HugeiconsIcon icon={icons.refresh} className={consumers.isFetching ? "animate-spin" : undefined} />
+          <icons.refresh className={consumers.isFetching ? "animate-spin" : undefined} />
         </Button>
       </div>
       {consumers.error && <ErrorState error={consumers.error} onRetry={() => consumers.refetch()} />}

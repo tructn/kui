@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { Component, createContext, type ReactNode, useContext, useMemo, useRef, useState } from "react";
 
 import { CopyIndicator, useCopy } from "@/components/copy-button";
@@ -73,13 +72,13 @@ export function JsonTree({ text, openDepth = DEFAULT_OPEN_DEPTH, className }: Js
           title="Show how many keys or items each node has"
           onClick={() => setShowCounts(!showCounts)}
         >
-          <HugeiconsIcon icon={icons.counts} /> Counts
+          <icons.counts /> Counts
         </Button>
         <Button variant="ghost" size="xs" onClick={() => foldTo(Infinity)}>
-          <HugeiconsIcon icon={icons.expandAll} /> Expand all
+          <icons.expandAll /> Expand all
         </Button>
         <Button variant="ghost" size="xs" onClick={() => foldTo(1)}>
-          <HugeiconsIcon icon={icons.collapseAll} /> Collapse all
+          <icons.collapseAll /> Collapse all
         </Button>
       </div>
       <div
@@ -167,8 +166,7 @@ function ContainerNode({
               aria-label={open ? "Collapse" : "Expand"}
               className="shrink-0 rounded outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
             >
-              <HugeiconsIcon
-                icon={icons.chevronRight}
+              <icons.chevronRight
                 className={cn(
                   "size-(--text-code) translate-y-0.5 text-muted-foreground transition-transform duration-200",
                   open && "rotate-90 text-primary",

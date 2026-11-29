@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -38,7 +37,7 @@ export function LambdaControls({ action, blocker = null, size = "sm" }: LambdaCo
           stop.mutate(undefined);
         }}
       >
-        {stopping ? <Spinner aria-hidden /> : <HugeiconsIcon icon={icons.stop} />} {stopping ? "Stopping" : "Stop"}
+        {stopping ? <Spinner aria-hidden /> : <icons.stop />} {stopping ? "Stopping" : "Stop"}
       </Button>
     );
   }
@@ -55,7 +54,7 @@ export function LambdaControls({ action, blocker = null, size = "sm" }: LambdaCo
         });
       }}
     >
-      {start.isPending ? <Spinner aria-hidden /> : <HugeiconsIcon icon={icons.start} />} Start lambda
+      {start.isPending ? <Spinner aria-hidden /> : <icons.start />} Start lambda
     </Button>
   );
 }

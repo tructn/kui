@@ -1,5 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-
 import { useClusterId, useNavigation } from "@/app/stores/navigation-store";
 import { CopyButton } from "@/components/copy-button";
 import { PageHeader } from "@/components/page-header";
@@ -75,8 +73,7 @@ export function TopicPage({ topic }: { topic: string }) {
               aria-label="Refresh"
               onClick={() => detail.refetch()}
             >
-              <HugeiconsIcon
-                icon={icons.refresh}
+              <icons.refresh
                 className={detail.isFetching ? "animate-spin" : undefined}
               />
             </Button>

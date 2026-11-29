@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useState, type ReactNode } from "react";
 
 import { useClusterId, useNavigation } from "@/app/stores/navigation-store";
@@ -108,7 +107,7 @@ function LoadedActionPage({ clusterId, action, crumbs }: LoadedActionPageProps) 
         description={
           <span className="flex items-center gap-1.5 font-mono">
             {action.source.topic}
-            <HugeiconsIcon icon={icons.flowsTo} className="size-3" aria-label="invokes" />
+            <icons.flowsTo className="size-3" aria-label="invokes" />
             {action.executor.functionName}
           </span>
         }
@@ -204,7 +203,7 @@ function Executions({ action, live, openId, onOpen, onCleared }: ExecutionsProps
             clear.mutate(action.id);
           }}
         >
-          <HugeiconsIcon icon={icons.delete} /> Clear
+          <icons.delete /> Clear
         </Button>
       }
     >

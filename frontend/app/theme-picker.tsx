@@ -1,4 +1,3 @@
-import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { ToggleGroup } from "radix-ui";
 
 import { Button } from "@/components/ui/button";
@@ -12,12 +11,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { SEGMENT_ITEM as ITEM, SEGMENT_ROOT } from "@/components/segmented-control";
-import { icons } from "@/lib/icons";
+import { type IconComponent, icons } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
 import { useTheme, type Theme } from "./stores/theme-store";
 
-const THEMES: { value: Theme; label: string; icon: IconSvgElement }[] = [
+const THEMES: { value: Theme; label: string; icon: IconComponent }[] = [
   { value: "system", label: "System", icon: icons.themeSystem },
   { value: "light", label: "Light", icon: icons.themeLight },
   { value: "dark", label: "Dark", icon: icons.themeDark },
@@ -39,7 +38,7 @@ export function ThemePicker({ className }: { className?: string }) {
     >
       {THEMES.map(({ value, label, icon: Icon }) => (
         <ToggleGroup.Item key={value} value={value} aria-label={label} className={ITEM}>
-          <HugeiconsIcon icon={Icon} /> {label}
+          <Icon /> {label}
         </ToggleGroup.Item>
       ))}
     </ToggleGroup.Root>
@@ -59,7 +58,7 @@ export function ThemeMenuButton() {
         <TooltipTrigger asChild>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon-sm" aria-label={`Theme: ${current.label}`}>
-              <HugeiconsIcon icon={current.icon} />
+              <current.icon />
             </Button>
           </DropdownMenuTrigger>
         </TooltipTrigger>
@@ -70,7 +69,7 @@ export function ThemeMenuButton() {
         <DropdownMenuRadioGroup value={theme} onValueChange={(v) => setTheme(v as Theme)}>
           {THEMES.map(({ value, label, icon: Icon }) => (
             <DropdownMenuRadioItem key={value} value={value}>
-              <HugeiconsIcon icon={Icon} /> {label}
+              <Icon /> {label}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>

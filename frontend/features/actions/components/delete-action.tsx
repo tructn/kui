@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -28,7 +27,7 @@ export function DeleteAction({ clusterId, action, locked, onDeleted }: DeleteAct
         disabled={locked}
         onClick={() => setConfirming(true)}
       >
-        <HugeiconsIcon icon={icons.delete} /> Delete
+        <icons.delete /> Delete
       </Button>
       <DeleteActionDialog
         clusterId={clusterId}

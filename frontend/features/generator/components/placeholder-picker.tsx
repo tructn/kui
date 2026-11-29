@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -17,7 +16,7 @@ export function PlaceholderPicker({ onInsert }: { onInsert: (snippet: string) =>
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button type="button" size="sm" variant="outline">
-          <HugeiconsIcon icon={icons.add} /> Placeholder
+          <icons.add /> Placeholder
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-96 p-0">

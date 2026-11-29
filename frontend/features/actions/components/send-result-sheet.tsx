@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useMutationState, type MutationState } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
@@ -61,22 +60,22 @@ function SendBody({ clusterId, request, state }: { clusterId: string; request: S
     <>
       <SheetHeader className="border-b">
         <SheetTitle className="flex items-center gap-2">
-          <HugeiconsIcon icon={icons.debug} className="size-4" aria-hidden />
+          <icons.debug className="size-4" aria-hidden />
           {action.name}
         </SheetTitle>
         <SheetDescription className="flex items-center gap-1.5 font-mono">
           partition {partition} · offset {offset}
-          <HugeiconsIcon icon={icons.flowsTo} className="size-3" aria-label="sent to" />
+          <icons.flowsTo className="size-3" aria-label="sent to" />
           {action.executor.functionName}
         </SheetDescription>
         <div className="flex flex-wrap gap-2 pt-2">
           {pending ? (
             <Button size="sm" variant="outline" disabled={stop.isPending} onClick={() => stop.mutate(action.id)}>
-              <HugeiconsIcon icon={icons.stop} /> Stop waiting
+              <icons.stop /> Stop waiting
             </Button>
           ) : (
             <Button size="sm" variant="outline" onClick={() => send.mutate(request)}>
-              <HugeiconsIcon icon={icons.debug} /> Send again
+              <icons.debug /> Send again
             </Button>
           )}
         </div>
@@ -96,7 +95,7 @@ function SendBody({ clusterId, request, state }: { clusterId: string; request: S
         )}
         {state.status === "error" && (
           <Alert variant="destructive">
-            <HugeiconsIcon icon={icons.error} />
+            <icons.error />
             <AlertTitle>The message wasn't sent</AlertTitle>
             <AlertDescription className="break-all whitespace-pre-wrap">{state.error?.message}</AlertDescription>
           </Alert>

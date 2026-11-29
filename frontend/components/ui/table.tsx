@@ -1,8 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Pin02Icon, PinOffIcon } from "@hugeicons/core-free-icons"
-import { HugeiconsIcon } from "@hugeicons/react"
+import { PinIcon, PinOffIcon } from "lucide-react"
 import type { ColumnResize } from "@/hooks/use-column-resize"
 import { pinnedColumnsCss } from "@/lib/column-widths"
 import { cn } from "@/lib/utils"
@@ -179,8 +178,8 @@ function ColumnPinButton({ resize, pinned }: { resize: ColumnResize; pinned: boo
         pinned ? "text-foreground" : "opacity-0 group-hover/head:opacity-100"
       )}
     >
-      <HugeiconsIcon icon={Pin02Icon} className={cn("size-3.5", pinned && "group-hover/pin:hidden")} />
-      {pinned && <HugeiconsIcon icon={PinOffIcon} className="hidden size-3.5 group-hover/pin:block" />}
+      <PinIcon className={cn("size-3.5", pinned && "group-hover/pin:hidden")} />
+      {pinned && <PinOffIcon className="hidden size-3.5 group-hover/pin:block" />}
     </button>
   )
 }

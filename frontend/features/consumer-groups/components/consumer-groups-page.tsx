@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useMemo, useState } from "react";
 
 import { useClusterId } from "@/app/stores/navigation-store";
@@ -65,8 +64,7 @@ export function ConsumerGroupsPage() {
         description={groups.data ? `${groups.data.length} groups` : undefined}
         actions={
           <Button variant="ghost" size="icon-sm" aria-label="Refresh" onClick={refresh}>
-            <HugeiconsIcon
-              icon={icons.refresh}
+            <icons.refresh
               className={groups.isFetching || lags.isFetching ? "animate-spin" : undefined}
             />
           </Button>
@@ -74,8 +72,7 @@ export function ConsumerGroupsPage() {
       />
       <div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
         <div className="relative max-w-sm">
-          <HugeiconsIcon
-            icon={icons.search}
+          <icons.search
             className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
           />
           <Input

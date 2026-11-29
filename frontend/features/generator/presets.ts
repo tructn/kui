@@ -1,12 +1,10 @@
-import type { IconSvgElement } from "@hugeicons/react";
-
-import { icons } from "@/lib/icons";
+import { type IconComponent, icons } from "@/lib/icons";
 
 import type { RecordTemplate } from "./types";
 
 export interface Preset {
   label: string;
-  icon: IconSvgElement;
+  icon: IconComponent;
   template: Omit<RecordTemplate, "locale">;
 }
 

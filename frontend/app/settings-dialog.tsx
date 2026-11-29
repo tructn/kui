@@ -1,5 +1,4 @@
 import { getVersion } from "@tauri-apps/api/app";
-import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -22,7 +21,7 @@ import {
 import { AccentPicker } from "@/components/accent-picker";
 import { MOD_KEY, ShortcutHint } from "@/components/shortcut-hint";
 import { useShortcut } from "@/hooks/use-shortcut";
-import { icons } from "@/lib/icons";
+import { type IconComponent, icons } from "@/lib/icons";
 
 import { usePrivacy } from "./stores/privacy-store";
 import { useSettingsDialog } from "./stores/settings-dialog-store";
@@ -33,7 +32,7 @@ import { ThemePicker } from "./theme-picker";
 interface Section {
   id: string;
   label: string;
-  icon: IconSvgElement;
+  icon: IconComponent;
   description: string;
   content: () => ReactNode;
 }
@@ -87,7 +86,7 @@ export function SettingsDialog() {
             <TabsList className="w-full items-stretch gap-0.5 bg-transparent p-0">
               {SECTIONS.map(({ id, label, icon: Icon }) => (
                 <TabsTrigger key={id} value={id} className="h-8 flex-none px-2 font-normal data-active:font-medium">
-                  <HugeiconsIcon icon={Icon} /> {label}
+                  <Icon /> {label}
                 </TabsTrigger>
               ))}
             </TabsList>
@@ -177,7 +176,7 @@ function AppearanceSettings() {
         <div className="flex items-center justify-between">
           <h3 className="px-1 text-xs font-medium text-muted-foreground">Fonts</h3>
           <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={resetFonts}>
-            <HugeiconsIcon icon={icons.reset} /> Reset
+            <icons.reset /> Reset
           </Button>
         </div>
         <SettingsGroup>
@@ -297,7 +296,7 @@ function UpdateSettings() {
         }
       >
         <Button variant="outline" size="sm" disabled={state.step === "checking"} onClick={checkNow}>
-          {state.step === "checking" ? <Spinner /> : <HugeiconsIcon icon={icons.checkForUpdates} />} Check now
+          {state.step === "checking" ? <Spinner /> : <icons.checkForUpdates />} Check now
         </Button>
       </SettingRow>
 

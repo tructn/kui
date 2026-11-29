@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import type { ReactNode } from "react";
 
 import {
@@ -30,7 +29,7 @@ export function InfoTip({
             className,
           )}
         >
-          <HugeiconsIcon icon={icons.info} className="size-3.5" />
+          <icons.info className="size-3.5" />
         </button>
       </TooltipTrigger>
       <TooltipContent>{children}</TooltipContent>

@@ -1,5 +1,4 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useMemo, useRef, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -141,7 +140,7 @@ export function GenerateDialog({ clusterId, topic, partitions, getSamples }: Gen
     <Dialog open={open} onOpenChange={openChange}>
       <DialogTrigger asChild>
         <Button size="sm" variant="outline">
-          <HugeiconsIcon icon={icons.generate} /> Generate
+          <icons.generate /> Generate
         </Button>
       </DialogTrigger>
       <DialogContent
@@ -345,12 +344,12 @@ export function GenerateDialog({ clusterId, topic, partitions, getSamples }: Gen
                   className="border-amber-500/50 bg-amber-500/10 text-amber-700 hover:bg-amber-500/20 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-400"
                   onClick={run.cancel}
                 >
-                  <HugeiconsIcon icon={icons.abort} /> Stop
+                  <icons.abort /> Stop
                 </Button>
               </div>
             ) : (
               <Button type="submit" disabled={preview.error != null || rateTooHigh}>
-                <HugeiconsIcon icon={icons.generate} /> Generate {formatNumber(Number(count) || 0)}
+                <icons.generate /> Generate {formatNumber(Number(count) || 0)}
               </Button>
             )}
           </DialogFooter>

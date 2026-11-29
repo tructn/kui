@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useState, type ReactNode } from "react";
 
 import { formatNumber } from "@/lib/format";
@@ -36,8 +35,7 @@ export function ProgressSection({ title, extra, progress, offsets, defaultOpen =
             aria-expanded={open}
             onClick={() => setOpen(!open)}
           >
-            <HugeiconsIcon
-              icon={icons.chevronRight}
+            <icons.chevronRight
               className={cn("size-4 shrink-0 transition-transform", open && "rotate-90")}
             />
             <span className="truncate font-mono">{title}</span>

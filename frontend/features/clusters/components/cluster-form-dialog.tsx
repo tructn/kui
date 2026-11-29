@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -192,7 +191,7 @@ function ClusterForm({ initial, onSaved }: { initial: ClusterConfig; onSaved: (c
             </Field>
             {mechanism === "PLAIN" && form.securityProtocol === "SASL_PLAINTEXT" && (
               <Alert variant="destructive">
-                <HugeiconsIcon icon={icons.warning} />
+                <icons.warning />
                 <AlertTitle>The password will be sent unencrypted</AlertTitle>
                 <AlertDescription>
                   PLAIN over SASL_PLAINTEXT lets anyone on the network read it. Use SASL_SSL, or SCRAM if the cluster
@@ -310,7 +309,7 @@ function ClusterForm({ initial, onSaved }: { initial: ClusterConfig; onSaved: (c
                   </Field>
                   {!form.sslVerifyHostname && (
                     <Alert variant="destructive">
-                      <HugeiconsIcon icon={icons.warning} />
+                      <icons.warning />
                       <AlertTitle>Hostname check is off</AlertTitle>
                       <AlertDescription>
                         Any server with a certificate from a trusted CA could pose as the broker and read your traffic.
@@ -358,9 +357,9 @@ function ClusterForm({ initial, onSaved }: { initial: ClusterConfig; onSaved: (c
           {test.isPending ? (
             <Spinner />
           ) : test.isSuccess ? (
-            <HugeiconsIcon icon={icons.success} className="text-emerald-500" />
+            <icons.success className="text-emerald-500" />
           ) : (
-            <HugeiconsIcon icon={icons.testConnection} />
+            <icons.testConnection />
           )}
           {test.isSuccess ? `Connected · ${test.data} broker${test.data === 1 ? "" : "s"}` : "Test connection"}
         </Button>

@@ -18,7 +18,7 @@ describe("icons", () => {
     const offenders = sources(FRONTEND)
       .map((path) => relative(FRONTEND, path))
       .filter((path) => !ALLOWED.has(path) && !path.startsWith("components/ui/"))
-      .filter((path) => readFileSync(join(FRONTEND, path), "utf8").includes('"@hugeicons/core-free-icons"'));
+      .filter((path) => readFileSync(join(FRONTEND, path), "utf8").includes('"lucide-react"'));
     expect(offenders).toEqual([]);
   });
 });

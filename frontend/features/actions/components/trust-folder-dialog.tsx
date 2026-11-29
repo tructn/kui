@@ -1,5 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,7 +25,7 @@ export function TrustFolderDialog({ dir, onTrust, onCancel }: TrustFolderDialogP
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogMedia className="text-amber-600 dark:text-amber-400">
-            <HugeiconsIcon icon={icons.warning} />
+            <icons.warning />
           </AlertDialogMedia>
           <AlertDialogTitle>Do you trust the authors of this folder?</AlertDialogTitle>
           <AlertDialogDescription>

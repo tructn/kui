@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -89,7 +88,7 @@ export function ExportMessagesDialog({ clusterId, request, pageCount, selected, 
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" disabled={disabled}>
-          <HugeiconsIcon icon={icons.download} /> Export
+          <icons.download /> Export
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
@@ -154,7 +153,7 @@ export function ExportMessagesDialog({ clusterId, request, pageCount, selected, 
           </FieldGroup>
           <DialogFooter>
             <Button type="submit" disabled={!canExport || exporter.isPending}>
-              {exporter.isPending ? <Spinner /> : <HugeiconsIcon icon={icons.download} />}
+              {exporter.isPending ? <Spinner /> : <icons.download />}
               {exporter.isPending ? "Exporting…" : "Save as…"}
             </Button>
           </DialogFooter>

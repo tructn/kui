@@ -1,30 +1,31 @@
-import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import type { ComponentType } from "react";
 
-import { icons } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
 import type { DestinationId } from "../destinations";
+import { AwsLambdaLogo, AzureFunctionLogo, HttpLogo } from "./destination-logos";
 
-// Provider tints echo each cloud's console colours, so a card reads as AWS or Azure at a glance.
-const ICONS: Record<DestinationId, { icon: IconSvgElement; tint: string }> = {
-  localLambda: { icon: icons.localLambda, tint: "bg-orange-500/10 text-orange-600 dark:text-orange-400" },
-  localAzureFunction: { icon: icons.localAzureFunction, tint: "bg-sky-500/10 text-sky-600 dark:text-sky-400" },
-  http: { icon: icons.http, tint: "bg-violet-500/10 text-violet-600 dark:text-violet-400" },
+// The Lambda mark is a full orange tile, so it fills the badge; the others sit on a neutral one.
+const LOGOS: Record<DestinationId, { Logo: ComponentType<{ className?: string }>; fill: boolean }> = {
+  localLambda: { Logo: AwsLambdaLogo, fill: true },
+  localAzureFunction: { Logo: AzureFunctionLogo, fill: false },
+  http: { Logo: HttpLogo, fill: false },
 };
 
 export function DestinationIcon({ id, size = "md", className }: { id: DestinationId; size?: "sm" | "md"; className?: string }) {
-  const { icon: Icon, tint } = ICONS[id];
+  const { Logo, fill } = LOGOS[id];
   return (
     <span
       aria-hidden
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-md",
-        size === "md" ? "size-9 [&>svg]:size-5" : "size-6 [&>svg]:size-3.5",
-        tint,
+        "flex shrink-0 items-center justify-center overflow-hidden rounded-md",
+        size === "md" ? "size-9" : "size-6",
+        !fill && "bg-muted",
         className,
       )}
     >
-      <HugeiconsIcon icon={Icon} />
+      {/* The size sits on the svg itself: menus size any svg without a `size-` class, which would shrink the logo. */}
+      <Logo className={fill ? "size-full" : size === "md" ? "size-5" : "size-3.5"} />
     </span>
   );
 }

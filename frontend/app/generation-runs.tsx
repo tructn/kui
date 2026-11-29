@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { Accordion as AccordionPrimitive } from "radix-ui";
 import { useState } from "react";
 
@@ -47,8 +46,7 @@ export function GenerationRuns() {
               <Spinner className="size-3" />
               Generating
               <span className="rounded-full bg-sidebar-accent px-1.5 tabular-nums">{runs.length}</span>
-              <HugeiconsIcon
-                icon={icons.chevronRight}
+              <icons.chevronRight
                 className="ml-auto size-3.5 transition-transform group-data-[state=open]/runs:rotate-90"
               />
             </AccordionPrimitive.Trigger>
@@ -116,7 +114,7 @@ function RunRow({ run }: { run: GenerationRun }) {
         onClick={run.cancel}
         className="top-2.5 bg-destructive/10 text-destructive hover:bg-destructive hover:text-white focus-visible:ring-destructive"
       >
-        <HugeiconsIcon icon={icons.stop} />
+        <icons.stop />
       </SidebarMenuAction>
     </SidebarMenuItem>
   );
