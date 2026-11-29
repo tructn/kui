@@ -6,12 +6,12 @@ use kui_actions::model::{
     Action, EndpointCheck, ExecutionDetail, ExecutionSummary, FunctionOutput, FunctionProject, FunctionState,
     LambdaRuntime, LambdaTarget, PickedFolder, ProjectView, RunState, RunStatus, SetupResult,
 };
-use kui_actions::{executor, kafka, lambda, run, share, validate};
+use kui_actions::{executor, kafka, lambda, run, share};
+use kui_kafka::lock;
 
 use super::{ActionsState, task_id};
 use crate::blocking::run_blocking;
 use crate::error::{Error, Result};
-use crate::lock::lock;
 use crate::state::AppState;
 
 #[tauri::command]
@@ -252,8 +252,7 @@ pub fn clear_action_history(actions: State<'_, ActionsState>, action_id: String)
 
 #[tauri::command]
 pub async fn check_lambda_endpoint(endpoint: String, runtime: LambdaRuntime) -> Result<EndpointCheck> {
-    let endpoint = validate::endpoint(&endpoint)?;
-    Ok(lambda::check_endpoint(&lambda::client()?, &endpoint, runtime).await)
+    Ok(lambda::probe(&endpoint, runtime).await?)
 }
 
 /// The saved Action's Test Tool target and its linked function, if any.

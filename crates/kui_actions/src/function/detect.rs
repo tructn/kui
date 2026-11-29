@@ -5,11 +5,11 @@
 use std::path::{Path, PathBuf};
 
 use super::{dotnet, read_small};
+use crate::lambda::validate::{MAX_FUNCTION_NAME, is_function_name_char};
 use crate::model::{FunctionProject, Language};
 use crate::{Error, Result};
 
 /// How far below the picked folder to look, and how many folders at most.
-const MAX_NAME: usize = 140;
 const SEARCH_DEPTH: usize = 3;
 const SEARCH_LIMIT: usize = 2000;
 const SKIPPED: &[&str] = &["node_modules", "target", "bin", "obj", "venv", "__pycache__", "dist", "build"];
@@ -169,7 +169,7 @@ pub fn suggest_name(dir: &Path) -> String {
         .find_map(|d| template(d)?.function_id)
         .or_else(|| dir.file_name().map(|n| n.to_string_lossy().into_owned()))
         .unwrap_or_default();
-    name.chars().filter(|c| c.is_ascii_alphanumeric() || "_.:-".contains(*c)).take(MAX_NAME).collect()
+    name.chars().filter(|c| is_function_name_char(*c)).take(MAX_FUNCTION_NAME).collect()
 }
 
 fn default_handler(dir: &Path, language: Language) -> Option<String> {
@@ -191,7 +191,7 @@ fn default_handler(dir: &Path, language: Language) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::function::test_dir::TestDir;
+    use crate::test_dir::TestDir;
 
     #[test]
     fn finds_the_example_from_its_sam_root() {

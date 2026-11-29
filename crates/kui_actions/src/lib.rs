@@ -9,6 +9,7 @@
 
 mod error;
 pub mod executor;
+mod fs;
 pub mod function;
 pub mod kafka;
 pub mod lambda;
@@ -17,6 +18,8 @@ pub mod payload;
 pub mod record;
 pub mod run;
 pub mod share;
+#[cfg(test)]
+mod test_dir;
 pub mod validate;
 
 pub use error::{Error, Result};

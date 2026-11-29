@@ -4,6 +4,7 @@
 //! where the function is an ordinary process that asks for events; SAM runs
 //! the function itself in Docker.
 
+mod console;
 mod detect;
 mod dotnet;
 mod host;
@@ -12,16 +13,14 @@ mod launch;
 mod lines;
 mod process;
 mod setup;
-#[cfg(test)]
-mod test_dir;
 
-use std::io::Read;
 use std::path::Path;
 
+pub use console::MAX_LINES;
 pub use detect::{detect, suggest_name};
 pub use host::Host;
 pub use launch::{LaunchPlan, Step, needs_handler, plan, runtime_api};
-pub use process::{FunctionRun, MAX_LINES};
+pub use process::FunctionRun;
 pub use setup::set_up;
 
 use crate::model::{Action, Executor, FunctionProject, LambdaRuntime, LambdaTarget, Launch, ProjectView};
@@ -81,26 +80,14 @@ pub fn start(project: &FunctionProject, target: &LambdaTarget, host: &Host) -> R
 }
 
 fn read_small(path: &Path) -> Result<String> {
-    let mut text = String::new();
-    std::fs::File::open(path)?
-        .take(MAX_FILE_BYTES + 1)
-        .read_to_string(&mut text)
-        .map_err(|_| Error::msg(format!("{} isn't a text file", file_name(path))))?;
-    if text.len() as u64 > MAX_FILE_BYTES {
-        return Err(Error::msg(format!("{} is too large to read", file_name(path))));
-    }
-    Ok(text)
-}
-
-fn file_name(path: &Path) -> String {
-    path.file_name().map_or_else(|| "That file".to_string(), |n| n.to_string_lossy().into_owned())
+    crate::fs::read_bounded(path, MAX_FILE_BYTES)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::model::{Language, Source, StartFrom};
-    use test_dir::{TestDir, target};
+    use crate::test_dir::{TestDir, target};
 
     #[test]
     fn accepts_handlers_of_every_language() {

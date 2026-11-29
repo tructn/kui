@@ -3,7 +3,8 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 
-use crate::model::ExecutionStatus;
+use super::body::body;
+use crate::model::{Body, ExecutionStatus};
 use crate::record::Record;
 
 pub type Invocation = Pin<Box<dyn Future<Output = Outcome> + Send>>;
@@ -24,6 +25,15 @@ pub struct Plan {
     /// Start sends that message again. For debugging, where "no answer in time"
     /// usually means someone is paused at a breakpoint.
     pub stop_on_retryable: bool,
+}
+
+impl Plan {
+    /// The request as history shows it and the invocation to await. A payload
+    /// that can't be built comes back as its failed outcome, never invoked.
+    pub(super) fn prepare(&self, record: &Record) -> std::result::Result<(Body, Invocation), Outcome> {
+        let payload = (self.build)(record).map_err(Outcome::failed)?;
+        Ok((body(&payload), (self.invoke)(payload)))
+    }
 }
 
 /// What an invocation came back with.

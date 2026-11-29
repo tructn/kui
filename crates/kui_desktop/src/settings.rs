@@ -9,13 +9,13 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
+use kui_kafka::lock;
 use serde_json::{Map, Value};
 use tauri::State;
 
 use crate::blocking::run_blocking;
 use crate::error::Result;
 use crate::json_file;
-use crate::lock::lock;
 
 /// Cheap to clone: clones share the same values, so a save can move one onto
 /// a blocking thread.

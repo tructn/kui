@@ -2,13 +2,21 @@ use std::time::Duration;
 
 use reqwest::{Client, Url};
 
-use super::client::{endpoint_url, invocation_url, not_running};
+use super::client::{client, endpoint_url, invocation_url, not_running};
+use super::validate;
+use crate::Result;
 use crate::model::{EndpointCheck, LambdaRuntime};
 
 /// Probing with a name no template defines: SAM answers with ResourceNotFound
 /// without starting a container, which tells it apart from any other server.
 const PROBE_FUNCTION: &str = "kui-endpoint-check";
 const PROBE_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// Checks an endpoint as the user typed it.
+pub async fn probe(endpoint: &str, runtime: LambdaRuntime) -> Result<EndpointCheck> {
+    let endpoint = validate::endpoint(endpoint)?;
+    Ok(check_endpoint(&client()?, &endpoint, runtime).await)
+}
 
 pub async fn check_endpoint(client: &Client, endpoint: &Url, runtime: LambdaRuntime) -> EndpointCheck {
     match runtime {

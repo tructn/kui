@@ -11,9 +11,9 @@ mod response;
 mod runtime;
 #[cfg(test)]
 mod test_server;
+pub mod validate;
 
 pub use client::{client, invocation_url};
 pub use invoke::{Call, invoke};
 pub(crate) use plan::{check_target, plan};
-pub use probe::check_endpoint;
-pub use response::read_response;
+pub use probe::{check_endpoint, probe};

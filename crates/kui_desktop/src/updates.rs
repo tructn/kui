@@ -15,13 +15,13 @@
 use std::sync::Mutex;
 use std::time::Duration;
 
+use kui_kafka::lock;
 use serde::{Deserialize, Serialize};
 use tauri::ipc::Channel;
 use tauri::{AppHandle, State};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
 use crate::error::{Error, Result};
-use crate::lock::lock;
 
 const RELEASES_URL: &str = "https://api.github.com/repos/tructn/kui/releases?per_page=30";
 const MANIFEST: &str = "latest.json";

@@ -3,11 +3,11 @@ use std::time::Duration;
 
 use kui_kafka::ClusterConfig;
 
-use super::{Call, check_endpoint, client, invocation_url, invoke};
+use super::{Call, client, invocation_url, invoke, probe, validate};
 use crate::model::{EndpointCheck, LambdaTarget};
 use crate::payload::{self, Origin};
 use crate::run::{Invocation, Plan};
-use crate::{Error, Result, validate};
+use crate::{Error, Result};
 
 /// Slack past the invocation timeout, so a result that just made it still arrives on Stop.
 const STOP_SLACK: Duration = Duration::from_secs(2);
@@ -18,8 +18,7 @@ const MAX_STOP_WAIT: Duration = Duration::from_secs(10);
 
 /// Fails Start with advice instead of filling history with "not running" rows.
 pub async fn check_target(target: &LambdaTarget) -> Result<()> {
-    let endpoint = validate::endpoint(&target.endpoint)?;
-    match check_endpoint(&client()?, &endpoint, target.runtime).await {
+    match probe(&target.endpoint, target.runtime).await? {
         EndpointCheck::Ready => Ok(()),
         EndpointCheck::NotRunning { message } | EndpointCheck::Unexpected { message } => Err(Error::msg(message)),
     }

@@ -3,7 +3,7 @@ use std::time::Duration;
 use reqwest::{Client, Url};
 
 use super::client::not_running;
-use super::response::read_response;
+use super::response::{Response, read_response};
 use crate::model::{ExecutionStatus, LambdaRuntime};
 use crate::run::Outcome;
 
@@ -31,13 +31,14 @@ pub async fn invoke(client: &Client, call: &Call, payload: Vec<u8>) -> Outcome {
         Err(e) => return transport_error(e, call),
     };
     let status = response.status().as_u16();
-    let header = |name: &str| response.headers().get(name).and_then(|v| v.to_str().ok()).map(str::to_string);
-    let function_error = header("X-Amz-Function-Error");
-    let error_type = header("x-amzn-errortype");
+    let function_error = response.headers().contains_key("X-Amz-Function-Error");
+    let error_type = response.headers().get("x-amzn-errortype").and_then(|v| v.to_str().ok()).map(str::to_string);
     match response.bytes().await {
-        Ok(body) => {
-            read_response(*runtime, status, function_error.as_deref(), error_type.as_deref(), body.to_vec(), function)
-        }
+        Ok(body) => read_response(
+            *runtime,
+            function,
+            Response { status, function_error, error_type: error_type.as_deref(), body: body.to_vec() },
+        ),
         Err(e) => transport_error(e, call),
     }
 }

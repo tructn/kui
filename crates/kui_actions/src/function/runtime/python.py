@@ -48,9 +48,13 @@ class Context:
 def load(spec):
     module_name, _, name = spec.rpartition(".")
     if not module_name:
-        raise ValueError(f'The handler "{spec}" isn\'t module.function, like lambda_function.lambda_handler')
+        raise ValueError(
+            f'The handler "{spec}" isn\'t module.function, like lambda_function.lambda_handler'
+        )
     sys.path.insert(0, os.getcwd())
-    handler = getattr(importlib.import_module(module_name.replace("/", ".")), name, None)
+    handler = getattr(
+        importlib.import_module(module_name.replace("/", ".")), name, None
+    )
     if not callable(handler):
         raise AttributeError(f"{module_name} has no function named {name}")
     return handler
@@ -61,7 +65,12 @@ try:
 except Exception as error:
     traceback.print_exc()
     try:
-        call("POST", "/init/error", error_body(error), {"Lambda-Runtime-Function-Error-Type": "Runtime.ImportModuleError"})
+        call(
+            "POST",
+            "/init/error",
+            error_body(error),
+            {"Lambda-Runtime-Function-Error-Type": "Runtime.ImportModuleError"},
+        )
     except OSError:
         pass
     sys.exit(1)
@@ -69,7 +78,9 @@ except Exception as error:
 while True:
     response, body = call("GET", "/invocation/next")
     if response.status != 200:
-        raise RuntimeError(f"Asked for the next event, the runtime API answered {response.status}")
+        raise RuntimeError(
+            f"Asked for the next event, the runtime API answered {response.status}"
+        )
     request_id = response.getheader("Lambda-Runtime-Aws-Request-Id", "")
     context = Context(
         request_id,
@@ -82,4 +93,9 @@ while True:
         call("POST", route + "/response", result, {"Content-Type": "application/json"})
     except Exception as error:
         traceback.print_exc()
-        call("POST", route + "/error", error_body(error), {"Lambda-Runtime-Function-Error-Type": "Unhandled"})
+        call(
+            "POST",
+            route + "/error",
+            error_body(error),
+            {"Lambda-Runtime-Function-Error-Type": "Unhandled"},
+        )

@@ -6,14 +6,13 @@
 //! Profiles that already set the variable are updated in place, keeping the
 //! rest of each profile; only when none does is a `KUI <function>` one added.
 
-use std::io::Write;
 use std::path::Path;
 
 use serde_json::{Map, Value, json};
 
-use super::dotnet::{self, INSTALL_TEST_TOOL};
+use super::dotnet;
 use super::host::Host;
-use super::launch::{self, handler_hint};
+use super::launch::{self, require_handler};
 use super::{jsonc, read_small};
 use crate::model::{FunctionProject, LambdaTarget, Language, SetupResult};
 use crate::{Error, Result};
@@ -34,10 +33,7 @@ pub fn set_up(project: &FunctionProject, target: &LambdaTarget, host: &Host) -> 
     let path = project.dir.join(file);
     inside_project(&project.dir, &path, file)?;
     let existing = read_config(&path, file)?;
-    let handler = || {
-        let handler = project.handler.trim();
-        if handler.is_empty() { Err(Error::msg(handler_hint(project.language))) } else { Ok(handler) }
-    };
+    let handler = || require_handler(project);
     let (doc, profiles) = match project.language {
         Language::Dotnet => merge_profiles(existing, &name, &env, || dotnet_profile(project, &env, host))?,
         Language::Node => merge_configurations(existing, &name, &env, || {
@@ -96,24 +92,8 @@ fn inside_project(dir: &Path, path: &Path, file: &str) -> Result<()> {
 }
 
 fn write(path: &Path, doc: &Value) -> Result<()> {
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir)?;
-    }
     let text = serde_json::to_string_pretty(doc).map_err(|_| Error::msg("Couldn't write the launch settings"))?;
-    let temp = path.with_extension("json.kui-tmp");
-    // `create_new` won't open through a planted symlink; removing one deletes the link, not its target.
-    let open = || std::fs::OpenOptions::new().write(true).create_new(true).open(&temp);
-    let mut out = match open() {
-        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
-            std::fs::remove_file(&temp)?;
-            open()?
-        }
-        other => other?,
-    };
-    out.write_all(format!("{text}\n").as_bytes())?;
-    drop(out);
-    std::fs::rename(&temp, path)?;
-    Ok(())
+    crate::fs::write_atomic(path, &format!("{text}\n"))
 }
 
 fn env_object(env: &[(String, String)]) -> Map<String, Value> {
@@ -203,25 +183,15 @@ fn dotnet_profile(project: &FunctionProject, env: &[(String, String)], host: &Ho
     if dotnet.executable {
         return Ok(json!({ "commandName": "Project", "environmentVariables": vars }));
     }
-    let handler = project.handler.trim();
-    if handler.is_empty() {
-        return Err(Error::msg(handler_hint(Language::Dotnet)));
-    }
-    let version =
-        host.home.as_deref().and_then(dotnet::test_tool_version).ok_or_else(|| Error::msg(INSTALL_TEST_TOOL))?;
+    let handler = require_handler(project)?;
+    let version = dotnet::installed_test_tool(host.home.as_deref())?;
     let framework = &dotnet.framework;
     let working_directory = if host.windows {
         format!(".\\bin\\$(Configuration)\\{framework}")
     } else {
         format!("bin/$(Configuration)/{framework}")
     };
-    let args = [
-        "exec".to_string(),
-        format!("--depsfile ./{}.deps.json", dotnet.assembly),
-        format!("--runtimeconfig ./{}.runtimeconfig.json", dotnet.assembly),
-        dotnet::shim(host.home_variable(), &version, framework),
-        handler.to_string(),
-    ];
+    let args = dotnet::exec_args(&dotnet, dotnet::shim(host.home_variable(), &version, framework), handler);
     Ok(json!({
         "commandName": "Executable",
         "executablePath": "dotnet",
@@ -234,8 +204,8 @@ fn dotnet_profile(project: &FunctionProject, env: &[(String, String)], host: &Ho
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::function::test_dir::{TestDir, target};
     use crate::model::LambdaTarget;
+    use crate::test_dir::{TestDir, target};
 
     fn renamed() -> LambdaTarget {
         LambdaTarget { function_name: "Billing".into(), ..target() }

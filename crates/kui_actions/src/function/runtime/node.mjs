@@ -53,11 +53,11 @@ try {
 } catch (error) {
   console.error(error);
   const type = { "Lambda-Runtime-Function-Error-Type": "Runtime.ImportModuleError" };
-  await call("POST", "/init/error", errorBody(error), type).catch(() => {});
+  await call("POST", "/init/error", errorBody(error), type).catch(() => { });
   process.exit(1);
 }
 
-for (;;) {
+for (; ;) {
   const next = await call("GET", "/invocation/next");
   if (next.status !== 200) throw new Error(`Asked for the next event, the runtime API answered ${next.status}`);
   const id = String(next.headers["lambda-runtime-aws-request-id"]);

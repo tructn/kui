@@ -3,9 +3,8 @@ use tauri::State;
 use super::service;
 use crate::blocking::run_blocking;
 use crate::error::Result;
-use crate::lock::lock;
 use crate::state::AppState;
-use kui_kafka::ClusterConfig;
+use kui_kafka::{ClusterConfig, lock};
 
 #[tauri::command]
 pub fn list_clusters(state: State<'_, AppState>) -> Vec<ClusterConfig> {

@@ -7,9 +7,9 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
+use kui_kafka::lock;
 use tauri::State;
 
-use crate::lock::lock;
 use crate::state::AppState;
 
 #[derive(Default)]

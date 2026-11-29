@@ -1,24 +1,22 @@
 //! Runs a function's launch plan and keeps its output for the console.
 
-use std::collections::VecDeque;
 use std::ffi::OsString;
 use std::io::Read;
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Sender};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
+use kui_kafka::lock;
+
+use super::console::Console;
 use super::launch::{LaunchPlan, Step};
 use super::lines::LineSplitter;
-use crate::model::{FunctionOutput, FunctionState, OutputLine, Stream};
+use crate::model::{FunctionOutput, FunctionState, Stream};
 use crate::{Error, Result};
 
-/// The console keeps this many of the newest lines, and at most `MAX_BYTES` of text. The whole console crosses
-/// IPC on every refresh, so the byte budget bounds that payload when lines are long.
-pub const MAX_LINES: usize = 10_000;
-const MAX_BYTES: usize = 4 * 1024 * 1024;
 const POLL: Duration = Duration::from_millis(100);
 /// How long to wait for the last output after a process exits. A process it
 /// started may hold the pipe open well after, so the wait is bounded.
@@ -35,28 +33,13 @@ struct Shared {
 }
 
 struct Output {
-    lines: VecDeque<OutputLine>,
-    bytes: usize,
-    next_seq: u64,
+    console: Console,
     state: FunctionState,
-}
-
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 impl Shared {
     fn push(&self, stream: Stream, text: String) {
-        let mut output = lock(&self.output);
-        let seq = output.next_seq;
-        output.next_seq += 1;
-        output.bytes += text.len();
-        output.lines.push_back(OutputLine { seq, stream, text });
-        while output.lines.len() > MAX_LINES || (output.bytes > MAX_BYTES && output.lines.len() > 1) {
-            if let Some(old) = output.lines.pop_front() {
-                output.bytes -= old.text.len();
-            }
-        }
+        lock(&self.output).console.push(stream, text);
     }
 
     fn finish(&self, state: FunctionState, message: String) {
@@ -69,7 +52,7 @@ impl FunctionRun {
     /// Starts the plan in the background. `path` replaces the inherited `PATH`.
     pub fn start(plan: LaunchPlan, path: Option<OsString>) -> Result<Self> {
         let shared = Arc::new(Shared {
-            output: Mutex::new(Output { lines: VecDeque::new(), bytes: 0, next_seq: 0, state: FunctionState::Running }),
+            output: Mutex::new(Output { console: Console::default(), state: FunctionState::Running }),
             child: Mutex::new(None),
             stop: AtomicBool::new(false),
         });
@@ -103,7 +86,7 @@ impl FunctionRun {
 
     pub fn output(&self) -> FunctionOutput {
         let output = lock(&self.shared.output);
-        FunctionOutput { state: output.state.clone(), lines: output.lines.iter().cloned().collect() }
+        FunctionOutput { state: output.state.clone(), lines: output.console.lines() }
     }
 }
 
@@ -269,6 +252,7 @@ mod tests {
     use std::time::Instant;
 
     use super::*;
+    use crate::function::console::MAX_LINES;
 
     fn sh(script: &str) -> Step {
         Step { program: "sh".into(), args: vec!["-c".into(), script.into()], cwd: std::env::temp_dir() }
@@ -335,20 +319,6 @@ mod tests {
         let output = wait_until(&run, |o| !o.state.is_active());
         let FunctionState::Failed { message } = output.state else { panic!("expected the run to fail") };
         assert!(message.starts_with("Couldn't find cargo-not-here"), "{message}");
-    }
-
-    #[test]
-    fn long_lines_are_evicted_by_the_byte_budget() {
-        let run = run(vec![sh("true")]);
-        wait_until(&run, |o| !o.state.is_active());
-        let line = "x".repeat(super::super::lines::MAX_LINE_BYTES);
-        for _ in 0..(MAX_BYTES / line.len() + 50) {
-            run.shared.push(Stream::Stdout, line.clone());
-        }
-        let output = run.output();
-        let bytes: usize = output.lines.iter().map(|l| l.text.len()).sum();
-        assert!(bytes <= MAX_BYTES, "console holds {bytes} bytes");
-        assert!(output.lines.len() < MAX_LINES);
     }
 
     #[test]

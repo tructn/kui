@@ -1,6 +1,6 @@
 use std::collections::VecDeque;
 use std::sync::{Mutex, MutexGuard};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use super::body::{body, preview};
 use super::plan::Outcome;
@@ -20,6 +20,23 @@ pub struct Finished {
     /// Epoch milliseconds.
     pub started_at: i64,
     pub elapsed: Duration,
+}
+
+/// When an invocation started: wall-clock for history, monotonic for its duration.
+#[derive(Debug, Clone, Copy)]
+pub struct Started {
+    at_ms: i64,
+    instant: Instant,
+}
+
+impl Started {
+    pub fn now() -> Self {
+        Started { at_ms: now_ms(), instant: Instant::now() }
+    }
+
+    pub fn finish(self, record: Record, request: Option<Body>, outcome: Outcome) -> Finished {
+        Finished { record, request, outcome, started_at: self.at_ms, elapsed: self.instant.elapsed() }
+    }
 }
 
 /// An Action's status and execution history, shared between its run and the UI.
@@ -47,7 +64,7 @@ impl RunLog {
     }
 
     fn lock(&self) -> MutexGuard<'_, LogInner> {
-        self.inner.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+        kui_kafka::lock(&self.inner)
     }
 
     pub fn status(&self) -> RunStatus {
@@ -143,7 +160,7 @@ fn detail(id: u64, target: &str, done: Finished) -> ExecutionDetail {
     }
 }
 
-pub fn now_ms() -> i64 {
+fn now_ms() -> i64 {
     chrono::Utc::now().timestamp_millis()
 }
 

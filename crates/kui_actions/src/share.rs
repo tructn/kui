@@ -2,7 +2,6 @@
 //! only makes sense on one machine, the Action's id and the cluster it was
 //! saved under, so an import lands on whichever cluster the user is viewing.
 
-use std::io::Read;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -109,15 +108,8 @@ fn describe(e: &serde_json::Error) -> String {
     }
 }
 
-/// Reads at most `MAX_FILE_BYTES`, so a huge file is refused without being loaded.
 pub fn read_file(path: &Path) -> Result<String> {
-    let file = std::fs::File::open(path)?;
-    let mut json = String::new();
-    file.take(MAX_FILE_BYTES + 1).read_to_string(&mut json).map_err(|_| Error::msg("That file isn't a text file"))?;
-    if json.len() as u64 > MAX_FILE_BYTES {
-        return Err(Error::msg("That file is too large to be an actions file"));
-    }
-    Ok(json)
+    crate::fs::read_bounded(path, MAX_FILE_BYTES)
 }
 
 #[cfg(test)]

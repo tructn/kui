@@ -1,7 +1,6 @@
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
-use super::body::body;
-use super::log::{Finished, RunLog, now_ms};
+use super::log::{RunLog, Started};
 use super::plan::{Outcome, Plan};
 use crate::model::ExecutionDetail;
 use crate::record::Record;
@@ -18,14 +17,12 @@ pub async fn send_one(
     log: &RunLog,
     is_cancelled: impl Fn() -> bool,
 ) -> Result<ExecutionDetail> {
-    let started_at = now_ms();
-    let started = Instant::now();
-    let (request, outcome) = match (plan.build)(&record) {
-        Err(error) => (None, Outcome::failed(error)),
-        Ok(payload) => {
-            let request = Some(body(&payload));
+    let started = Started::now();
+    let (request, outcome) = match plan.prepare(&record) {
+        Err(outcome) => (None, outcome),
+        Ok((request, invocation)) => {
             // Spawned so it can be dropped mid-flight when the user stops waiting.
-            let mut invocation = tokio::spawn((plan.invoke)(payload));
+            let mut invocation = tokio::spawn(invocation);
             let outcome = loop {
                 if is_cancelled() {
                     invocation.abort();
@@ -37,11 +34,11 @@ pub async fn send_one(
                     Ok(Err(e)) => break Outcome::failed(format!("The invocation stopped unexpectedly: {e}")),
                 }
             };
-            (request, outcome)
+            (Some(request), outcome)
         }
     };
     log.set_in_flight(0);
-    let id = log.record(&plan.target, Finished { record, request, outcome, started_at, elapsed: started.elapsed() });
+    let id = log.record(&plan.target, started.finish(record, request, outcome));
     log.detail(id).ok_or_else(|| Error::msg("The execution was dropped from the history"))
 }
 

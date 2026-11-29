@@ -60,8 +60,13 @@ fn tag<'a>(xml: &'a str, name: &str) -> Option<&'a str> {
     Some(&xml[start..start + end])
 }
 
+/// The installed Test Tool's version, or how to install it.
+pub fn installed_test_tool(home: Option<&Path>) -> Result<String> {
+    home.and_then(test_tool_version).ok_or_else(|| Error::msg(INSTALL_TEST_TOOL))
+}
+
 /// The newest installed `Amazon.Lambda.TestTool`, from the global tools store.
-pub fn test_tool_version(home: &Path) -> Option<String> {
+fn test_tool_version(home: &Path) -> Option<String> {
     let store = home.join(".dotnet/tools/.store/amazon.lambda.testtool");
     std::fs::read_dir(store)
         .ok()?
@@ -83,12 +88,26 @@ pub fn shim(home: &str, version: &str, framework: &str) -> String {
     )
 }
 
-pub const INSTALL_TEST_TOOL: &str = "Install the Lambda Test Tool first: dotnet tool install -g Amazon.Lambda.TestTool";
+/// `dotnet` arguments that run a class library's `handler` under the shim,
+/// from the build output folder.
+pub fn exec_args(project: &DotnetProject, shim: String, handler: &str) -> Vec<String> {
+    vec![
+        "exec".to_string(),
+        "--depsfile".to_string(),
+        format!("./{}.deps.json", project.assembly),
+        "--runtimeconfig".to_string(),
+        format!("./{}.runtimeconfig.json", project.assembly),
+        shim,
+        handler.to_string(),
+    ]
+}
+
+const INSTALL_TEST_TOOL: &str = "Install the Lambda Test Tool first: dotnet tool install -g Amazon.Lambda.TestTool";
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::function::test_dir::TestDir;
+    use crate::test_dir::TestDir;
 
     #[test]
     fn reads_a_class_library_like_the_example() {

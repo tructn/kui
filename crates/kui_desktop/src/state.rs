@@ -3,9 +3,8 @@ use std::sync::{Arc, Mutex};
 
 use crate::error::Result;
 use crate::features::clusters::store::ClusterStore;
-use crate::lock::lock;
 use crate::tasks::Tasks;
-use kui_kafka::KafkaClients;
+use kui_kafka::{KafkaClients, lock};
 
 /// Global state managed by Tauri and injected into commands.
 pub struct AppState {

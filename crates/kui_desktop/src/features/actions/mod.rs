@@ -13,8 +13,8 @@ use std::sync::{Arc, Mutex};
 use kui_actions::function::FunctionRun;
 use kui_actions::model::FunctionProject;
 use kui_actions::run::RunLog;
+use kui_kafka::lock;
 
-use crate::lock::lock;
 use projects::ProjectStore;
 use store::ActionStore;
 

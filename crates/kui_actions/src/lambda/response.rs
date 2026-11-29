@@ -3,24 +3,29 @@ use serde_json::Value;
 use crate::model::{ExecutionStatus, LambdaRuntime};
 use crate::run::Outcome;
 
-/// Maps the Invoke API's answer to an outcome.
-pub fn read_response(
-    runtime: LambdaRuntime,
-    status: u16,
-    function_error: Option<&str>,
-    error_type: Option<&str>,
-    body: Vec<u8>,
-    function: &str,
-) -> Outcome {
+/// What the Invoke API answered.
+pub struct Response<'a> {
+    pub status: u16,
+    /// `X-Amz-Function-Error` was set: the handler ran and threw.
+    pub function_error: bool,
+    /// `x-amzn-errortype`: why the service itself refused the call.
+    pub error_type: Option<&'a str>,
+    pub body: Vec<u8>,
+}
+
+/// Maps the Invoke API's answer for `function` to an outcome.
+pub fn read_response(runtime: LambdaRuntime, function: &str, response: Response<'_>) -> Outcome {
+    let Response { status, function_error, error_type, body } = response;
     if (200..300).contains(&status) {
-        return match function_error {
-            None => Outcome { status: ExecutionStatus::Succeeded, response: Some(body), error: None, retryable: false },
-            Some(_) => Outcome {
+        return if function_error {
+            Outcome {
                 status: ExecutionStatus::FunctionError,
                 error: Some(function_error_text(&body)),
                 response: Some(body),
                 retryable: false,
-            },
+            }
+        } else {
+            Outcome { status: ExecutionStatus::Succeeded, response: Some(body), error: None, retryable: false }
         };
     }
     let message = service_message(&body);
@@ -36,11 +41,11 @@ pub fn read_response(
         }
         _ => format!("{name} answered HTTP {status}{}", message.map(|m| format!(": {m}")).unwrap_or_default()),
     };
-    // An unknown function is often one SAM hasn't been restarted with yet.
     Outcome {
         status: ExecutionStatus::Failed,
         response: (!body.is_empty()).then_some(body),
         error: Some(error),
+        // An unknown function is often one SAM hasn't been restarted with yet.
         retryable: not_found,
     }
 }
@@ -68,7 +73,11 @@ mod tests {
 
     #[test]
     fn success_keeps_the_response() {
-        let out = read_response(LambdaRuntime::Sam, 200, None, None, b"{\"ok\":true}".to_vec(), "Fn");
+        let out = read_response(
+            LambdaRuntime::Sam,
+            "Fn",
+            Response { status: 200, function_error: false, error_type: None, body: b"{\"ok\":true}".to_vec() },
+        );
         assert_eq!(out.status, ExecutionStatus::Succeeded);
         assert_eq!(out.response.as_deref(), Some(&b"{\"ok\":true}"[..]));
         assert_eq!(out.error, None);
@@ -78,11 +87,19 @@ mod tests {
     fn function_errors_show_type_and_message() {
         let body =
             br#"{"errorType":"System.InvalidOperationException","errorMessage":"no total","stackTrace":["at X"]}"#;
-        let out = read_response(LambdaRuntime::Sam, 200, Some("Unhandled"), None, body.to_vec(), "Fn");
+        let out = read_response(
+            LambdaRuntime::Sam,
+            "Fn",
+            Response { status: 200, function_error: true, error_type: None, body: body.to_vec() },
+        );
         assert_eq!(out.status, ExecutionStatus::FunctionError);
         assert_eq!(out.error.as_deref(), Some("System.InvalidOperationException: no total"));
         assert!(out.response.is_some());
-        let out = read_response(LambdaRuntime::Sam, 200, Some("Unhandled"), None, b"not json".to_vec(), "Fn");
+        let out = read_response(
+            LambdaRuntime::Sam,
+            "Fn",
+            Response { status: 200, function_error: true, error_type: None, body: b"not json".to_vec() },
+        );
         assert_eq!(out.error.as_deref(), Some("The function threw an error"));
     }
 
@@ -90,7 +107,11 @@ mod tests {
     fn unknown_functions_name_the_fix() {
         let body =
             br#"{"Type":"User","Message":"Function not found: arn:aws:lambda:us-west-2:012345678901:function:Nope"}"#;
-        let out = read_response(LambdaRuntime::Sam, 404, None, Some("ResourceNotFound"), body.to_vec(), "Nope");
+        let out = read_response(
+            LambdaRuntime::Sam,
+            "Nope",
+            Response { status: 404, function_error: false, error_type: Some("ResourceNotFound"), body: body.to_vec() },
+        );
         assert_eq!(out.status, ExecutionStatus::Failed);
         assert!(out.retryable);
         let error = out.error.unwrap();
@@ -101,18 +122,28 @@ mod tests {
     fn other_errors_carry_sams_message() {
         let out = read_response(
             LambdaRuntime::Sam,
-            400,
-            None,
-            None,
-            br#"{"message":"Could not parse request body into json"}"#.to_vec(),
             "Fn",
+            Response {
+                status: 400,
+                function_error: false,
+                error_type: None,
+                body: br#"{"message":"Could not parse request body into json"}"#.to_vec(),
+            },
         );
         assert_eq!(out.error.as_deref(), Some("SAM rejected the payload: Could not parse request body into json"));
         assert!(!out.retryable, "the same payload would be rejected again");
-        let out = read_response(LambdaRuntime::Sam, 502, None, None, Vec::new(), "Fn");
+        let out = read_response(
+            LambdaRuntime::Sam,
+            "Fn",
+            Response { status: 502, function_error: false, error_type: None, body: Vec::new() },
+        );
         assert_eq!(out.error.as_deref(), Some("SAM answered HTTP 502"));
         assert_eq!(out.response, None);
-        let out = read_response(LambdaRuntime::TestTool, 413, None, None, b"too big".to_vec(), "Fn");
+        let out = read_response(
+            LambdaRuntime::TestTool,
+            "Fn",
+            Response { status: 413, function_error: false, error_type: None, body: b"too big".to_vec() },
+        );
         assert_eq!(out.error.as_deref(), Some("Lambda Test Tool rejected the payload"));
     }
 }

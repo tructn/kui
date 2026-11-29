@@ -3,7 +3,7 @@
 //! rejected password, SSL against a PLAINTEXT listener) is reported to the
 //! client's context, which keeps it for the error message.
 
-use std::sync::{Mutex, MutexGuard};
+use std::sync::Mutex;
 use std::time::Duration;
 
 use rdkafka::ClientContext;
@@ -11,12 +11,7 @@ use rdkafka::consumer::{BaseConsumer, Consumer, ConsumerContext};
 use rdkafka::error::KafkaError;
 use rdkafka::types::RDKafkaErrorCode;
 
-use crate::Error;
-
-/// Locks `mutex`, recovering the data if a panicking thread poisoned it.
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
-}
+use crate::{Error, lock};
 
 /// Every consumer KUI creates, so the offset and metadata helpers take any of them.
 pub type KafkaConsumer = BaseConsumer<ConnectionErrors>;

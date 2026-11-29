@@ -5,10 +5,9 @@
 
 use std::path::PathBuf;
 
-use reqwest::Url;
-
-use super::dotnet::{self, INSTALL_TEST_TOOL};
+use super::dotnet;
 use super::host::Host;
+use crate::lambda::validate;
 use crate::model::{FunctionProject, LambdaTarget, Language};
 use crate::{Error, Result};
 
@@ -61,7 +60,7 @@ impl LaunchPlan {
 /// The runtime clients only speak plain HTTP and the function hands every
 /// event's result to this address, so it must be the Test Tool on this machine.
 pub fn runtime_api(target: &LambdaTarget) -> Result<String> {
-    let url = Url::parse(target.endpoint.trim()).map_err(|_| Error::msg("The action's endpoint isn't a URL"))?;
+    let url = validate::endpoint(&target.endpoint)?;
     let host = url.host_str().ok_or_else(|| Error::msg("The action's endpoint has no host"))?;
     let loopback = host.eq_ignore_ascii_case("localhost")
         || host.trim_matches(['[', ']']).parse::<std::net::IpAddr>().is_ok_and(|ip| ip.is_loopback());
@@ -109,46 +108,22 @@ pub fn handler_hint(language: Language) -> &'static str {
     }
 }
 
+/// The trimmed handler, or what to enter when the project has none.
+pub fn require_handler(project: &FunctionProject) -> Result<&str> {
+    let handler = project.handler.trim();
+    if handler.is_empty() { Err(Error::msg(handler_hint(project.language))) } else { Ok(handler) }
+}
+
 pub fn plan(project: &FunctionProject, target: &LambdaTarget, host: &Host) -> Result<LaunchPlan> {
     let dir = project.dir.clone();
-    let handler = project.handler.trim();
-    let needs = |ok: bool| if ok { Ok(()) } else { Err(Error::msg(handler_hint(project.language))) };
     let steps = match project.language {
-        Language::Dotnet => {
-            let dotnet = dotnet::read(&dir)?;
-            let file = dotnet.file.display().to_string();
-            if dotnet.executable {
-                vec![Step::new("dotnet", &["run", "--project", &file, "--no-launch-profile"], dir)]
-            } else {
-                needs(!handler.is_empty())?;
-                let home = host.home.as_deref().ok_or_else(|| Error::msg("KUI can't find your home folder"))?;
-                let version = dotnet::test_tool_version(home).ok_or_else(|| Error::msg(INSTALL_TEST_TOOL))?;
-                let shim = dotnet::shim(&home.display().to_string(), &version, &dotnet.framework);
-                if !std::path::Path::new(&shim).is_file() {
-                    return Err(Error::msg(format!(
-                        "The Lambda Test Tool {version} can't run {} functions. Update it with dotnet tool update -g Amazon.Lambda.TestTool",
-                        dotnet.framework
-                    )));
-                }
-                let output = dir.join("bin").join("Debug").join(&dotnet.framework);
-                let deps = format!("./{}.deps.json", dotnet.assembly);
-                let config = format!("./{}.runtimeconfig.json", dotnet.assembly);
-                vec![
-                    Step::new("dotnet", &["build", &file, "--configuration", "Debug"], dir),
-                    Step::new(
-                        "dotnet",
-                        &["exec", "--depsfile", &deps, "--runtimeconfig", &config, &shim, handler],
-                        output,
-                    ),
-                ]
-            }
-        }
+        Language::Dotnet => dotnet_steps(project, host)?,
         Language::Node => {
-            needs(!handler.is_empty())?;
+            let handler = require_handler(project)?;
             vec![Step::new("node", &[NODE_ARGS[0], NODE_ARGS[1], NODE_RUNTIME, handler], dir)]
         }
         Language::Python => {
-            needs(!handler.is_empty())?;
+            let handler = require_handler(project)?;
             let python = if host.windows { "python" } else { "python3" };
             vec![Step::new(python, &[PYTHON_ARGS[0], PYTHON_ARGS[1], PYTHON_RUNTIME, handler], dir)]
         }
@@ -168,10 +143,34 @@ pub fn plan(project: &FunctionProject, target: &LambdaTarget, host: &Host) -> Re
     Ok(LaunchPlan { steps, env })
 }
 
+fn dotnet_steps(project: &FunctionProject, host: &Host) -> Result<Vec<Step>> {
+    let dir = project.dir.clone();
+    let dotnet = dotnet::read(&dir)?;
+    let file = dotnet.file.display().to_string();
+    if dotnet.executable {
+        return Ok(vec![Step::new("dotnet", &["run", "--project", &file, "--no-launch-profile"], dir)]);
+    }
+    let handler = require_handler(project)?;
+    let home = host.home.as_deref().ok_or_else(|| Error::msg("KUI can't find your home folder"))?;
+    let version = dotnet::installed_test_tool(Some(home))?;
+    let shim = dotnet::shim(&home.display().to_string(), &version, &dotnet.framework);
+    if !std::path::Path::new(&shim).is_file() {
+        return Err(Error::msg(format!(
+            "The Lambda Test Tool {version} can't run {} functions. Update it with dotnet tool update -g Amazon.Lambda.TestTool",
+            dotnet.framework
+        )));
+    }
+    let output = dir.join("bin").join("Debug").join(&dotnet.framework);
+    Ok(vec![
+        Step::new("dotnet", &["build", &file, "--configuration", "Debug"], dir),
+        Step { program: "dotnet".into(), args: dotnet::exec_args(&dotnet, shim, handler), cwd: output },
+    ])
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::function::test_dir::{TestDir, target};
+    use crate::test_dir::{TestDir, target};
 
     fn unix(home: Option<PathBuf>) -> Host {
         Host { windows: false, home }

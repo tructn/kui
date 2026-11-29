@@ -13,12 +13,14 @@ mod group_offsets;
 pub mod groups;
 pub mod metadata;
 pub mod offsets;
+mod sync;
 
 pub use client::{KafkaClients, client_config, created, new_consumer, new_consumer_with};
 pub use cluster::{ClusterConfig, SECRET_PROPERTIES, check_properties, is_secret_property};
 pub use connection::KafkaConsumer;
 pub use error::{Error, Result};
 pub use fetch::fetch_one;
+pub use sync::lock;
 
 use std::time::Duration;
 

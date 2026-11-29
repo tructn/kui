@@ -3,9 +3,8 @@ use std::time::{Duration, Instant};
 
 use tokio::runtime::Handle;
 
-use super::body::body;
-use super::log::{Finished, RunLog, now_ms};
-use super::plan::{Outcome, Plan};
+use super::log::{Finished, RunLog, Started};
+use super::plan::Plan;
 use super::scheduler::Scheduler;
 use super::source::{CommitMode, MessageSource};
 use crate::model::RunState;
@@ -113,22 +112,17 @@ impl<'a, S: MessageSource + ?Sized> Runner<'a, S> {
     }
 
     fn start(&self, record: Record) {
-        let started_at = now_ms();
-        let started = Instant::now();
-        match (self.plan.build)(&record) {
+        let started = Started::now();
+        match self.plan.prepare(&record) {
             // Reported like any failed invocation, so it's committed in order.
-            Err(error) => {
-                let outcome = Outcome::failed(error);
-                let _ =
-                    self.tx.send(Finished { record, request: None, outcome, started_at, elapsed: started.elapsed() });
+            Err(outcome) => {
+                let _ = self.tx.send(started.finish(record, None, outcome));
             }
-            Ok(payload) => {
-                let request = Some(body(&payload));
-                let invocation = (self.plan.invoke)(payload);
+            Ok((request, invocation)) => {
                 let tx = self.tx.clone();
                 self.runtime.spawn(async move {
                     let outcome = invocation.await;
-                    let _ = tx.send(Finished { record, request, outcome, started_at, elapsed: started.elapsed() });
+                    let _ = tx.send(started.finish(record, Some(request), outcome));
                 });
             }
         }
@@ -171,7 +165,7 @@ mod tests {
     use super::*;
     use crate::Error;
     use crate::model::ExecutionStatus;
-    use crate::run::plan::Invocation;
+    use crate::run::plan::{Invocation, Outcome};
     use crate::run::scheduler::BUFFER_LIMIT;
     use crate::run::source::NextOffsets;
 
