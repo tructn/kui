@@ -6,10 +6,10 @@ use base64::engine::general_purpose::STANDARD;
 
 use super::model::{ChartExport, ChartExportFormat};
 use crate::error::{Error, Result};
+use crate::file_name::safe_stem;
 
 /// Largest CSV or image accepted; a chart's rows are capped far below this.
 const MAX_EXPORT_BYTES: usize = 32 * 1024 * 1024;
-const MAX_NAME_CHARS: usize = 80;
 const PNG_SIGNATURE: &[u8] = b"\x89PNG\r\n\x1a\n";
 
 #[derive(Debug)]
@@ -28,7 +28,11 @@ pub fn prepare(export: &ChartExport) -> Result<PreparedExport> {
         return Err(Error::msg("The chart is too large to export"));
     }
     let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S");
-    Ok(PreparedExport { file_name: format!("{}-{stamp}.{extension}", file_stem(&export.name)), extension, bytes })
+    Ok(PreparedExport {
+        file_name: format!("{}-{stamp}.{extension}", safe_stem(&export.name, "chart")),
+        extension,
+        bytes,
+    })
 }
 
 fn decode_png(data: &str) -> Result<Vec<u8>> {
@@ -41,17 +45,6 @@ fn decode_png(data: &str) -> Result<Vec<u8>> {
         return Err(Error::msg("The chart image is not a PNG"));
     }
     Ok(bytes)
-}
-
-/// A name safe as a file name on every system: letters, digits, `-` and `_`.
-fn file_stem(name: &str) -> String {
-    let clean: String = name
-        .chars()
-        .map(|c| if c.is_alphanumeric() || c == '-' || c == '_' { c } else { '-' })
-        .take(MAX_NAME_CHARS)
-        .collect();
-    let trimmed = clean.trim_matches('-');
-    if trimmed.is_empty() { "chart".to_string() } else { trimmed.to_string() }
 }
 
 #[cfg(test)]
@@ -83,12 +76,5 @@ mod tests {
     fn oversized_exports_are_refused() {
         assert!(prepare(&export(ChartExportFormat::Csv, &"x".repeat(MAX_EXPORT_BYTES + 1))).is_err());
         assert!(prepare(&export(ChartExportFormat::Png, &"A".repeat(MAX_EXPORT_BYTES * 2))).is_err());
-    }
-
-    #[test]
-    fn names_cannot_escape_the_folder_or_be_empty() {
-        assert_eq!(file_stem("../../etc/passwd"), "etc-passwd");
-        assert_eq!(file_stem("///"), "chart");
-        assert_eq!(file_stem(&"a".repeat(500)).len(), MAX_NAME_CHARS);
     }
 }

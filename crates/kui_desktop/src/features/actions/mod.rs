@@ -5,6 +5,7 @@
 
 pub mod commands;
 pub mod projects;
+mod service;
 pub mod store;
 
 use std::collections::HashMap;
