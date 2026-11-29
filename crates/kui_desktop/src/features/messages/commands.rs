@@ -3,7 +3,8 @@ use tauri::{State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
 use super::model::{
-    BrowsePage, BrowseRequest, CopyRequest, Delivered, ExportRequest, Exported, Message, ProduceRequest, TailRequest,
+    BrowsePage, BrowseRequest, ChartData, ChartRequest, CopyRequest, Delivered, ExportRequest, Exported, Message,
+    ProduceRequest, TailRequest,
 };
 use super::query::{Query, QueryError};
 use super::service;
@@ -19,6 +20,17 @@ pub async fn browse_messages(
 ) -> Result<BrowsePage> {
     let clients = state.clients(&cluster_id)?;
     run_blocking(move || service::browse(&clients, &request)).await
+}
+
+/// Aggregates a range of messages for a chart. Read-only, like browsing.
+#[tauri::command]
+pub async fn chart_messages(
+    state: State<'_, AppState>,
+    cluster_id: String,
+    request: ChartRequest,
+) -> Result<ChartData> {
+    let clients = state.clients(&cluster_id)?;
+    run_blocking(move || service::chart(&clients, &request)).await
 }
 
 #[tauri::command]

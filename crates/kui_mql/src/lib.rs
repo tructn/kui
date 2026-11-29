@@ -39,6 +39,30 @@ impl Query {
     }
 }
 
+pub use evaluate::parse_date;
+
+/// A field read out of each message, written as in a filter: `value.total`,
+/// `value.items[*].sku`, `lower(headers.source)`. What a chart groups by or adds up.
+#[derive(Debug)]
+pub struct Field {
+    operand: parser::Operand,
+}
+
+/// Values one message may give a field. `[*]` over a hostile array could otherwise copy
+/// millions of them per message.
+const MAX_FIELD_VALUES: usize = 1000;
+
+impl Field {
+    pub fn parse(input: &str) -> Result<Field, QueryError> {
+        Ok(Field { operand: parser::parse_operand(input)? })
+    }
+
+    /// Every value the field has in `record` (several through arrays); empty when it is missing.
+    pub fn values<R: Record + ?Sized>(&self, record: &R) -> Vec<serde_json::Value> {
+        evaluate::field_values(&self.operand, &evaluate::Doc::new(record), MAX_FIELD_VALUES)
+    }
+}
+
 /// One message as the query sees it.
 pub trait Record {
     fn partition(&self) -> i32;

@@ -1,0 +1,161 @@
+// The chart being built: which fields sit on which shelf. The drag-and-drop UI only edits
+// this; `toRequest` turns it into what Rust aggregates, so every rule here is unit-tested.
+
+import type { Aggregate, ChartRequest, TimeBucket } from "./types";
+
+/** How a field behaves when dropped: numbers are added up, times are bucketed, the rest are grouped. */
+export type FieldKind = "number" | "text" | "time";
+
+/** A field offered in the list, written as in a filter (`value.totals.subtotal`). */
+export interface ChartField {
+  path: string;
+  kind: FieldKind;
+}
+
+export interface DimensionSlot {
+  path: string;
+  kind: FieldKind;
+  /** Set for times: the period each group covers. */
+  bucket: TimeBucket | null;
+}
+
+export interface MeasureSlot {
+  /** null: count of messages. */
+  path: string | null;
+  aggregate: Aggregate;
+}
+
+export type ChartType = "bar" | "line" | "area" | "pie";
+
+export type RangeChoice =
+  | { kind: "latest"; limit: number }
+  | { kind: "since"; hours: number }
+  | { kind: "all" };
+
+export interface ChartSpec {
+  topic: string | null;
+  range: RangeChoice;
+  /** MQL filter; null = every message. */
+  filter: string | null;
+  x: DimensionSlot | null;
+  series: DimensionSlot | null;
+  measures: MeasureSlot[];
+  /** null: picked from the shelves (`chartType`). */
+  chart: ChartType | null;
+  top: number;
+}
+
+export type Shelf = "x" | "y" | "series";
+
+export const MAX_MEASURES = 4;
+/** Mirrors `MAX_CHART_MESSAGES` in the Rust service. */
+export const MAX_MESSAGES = 500_000;
+
+export const COUNT_FIELD: ChartField = { path: "", kind: "number" };
+
+export const EMPTY_SPEC: ChartSpec = {
+  topic: null,
+  range: { kind: "latest", limit: 10_000 },
+  filter: null,
+  x: null,
+  series: null,
+  measures: [],
+  chart: null,
+  top: 10,
+};
+
+/** The spec after `field` is dropped on `shelf`. */
+export function dropField(spec: ChartSpec, shelf: Shelf, field: ChartField): ChartSpec {
+  switch (shelf) {
+    case "x":
+      return { ...spec, x: dimension(field) };
+    case "series":
+      return { ...spec, series: dimension(field) };
+    case "y": {
+      const measure = measureFor(field);
+      const exists = spec.measures.some((m) => m.path === measure.path && m.aggregate === measure.aggregate);
+      if (exists) return spec;
+      // A full shelf swaps out its last measure rather than refusing the drop.
+      const kept = spec.measures.length >= MAX_MEASURES ? spec.measures.slice(0, MAX_MEASURES - 1) : spec.measures;
+      return { ...spec, measures: [...kept, measure] };
+    }
+  }
+}
+
+function dimension(field: ChartField): DimensionSlot {
+  return { path: field.path, kind: field.kind, bucket: field.kind === "time" ? "day" : null };
+}
+
+function measureFor(field: ChartField): MeasureSlot {
+  if (field === COUNT_FIELD || field.path === "") return { path: null, aggregate: "count" };
+  return { path: field.path, aggregate: field.kind === "number" ? "sum" : "count" };
+}
+
+/** The aggregates a measure can switch to: only counting makes sense for text. */
+export function aggregatesFor(measure: MeasureSlot, kind: FieldKind | undefined): Aggregate[] {
+  if (measure.path === null) return ["count"];
+  return kind === "number" ? ["sum", "avg", "min", "max", "count"] : ["count"];
+}
+
+/** The chart drawn when none was picked: a line over time, bars for categories. */
+export function chartType(spec: ChartSpec): ChartType | "number" {
+  if (!spec.x) return spec.series ? "bar" : "number";
+  if (spec.chart) return spec.chart === "pie" && spec.series ? "bar" : spec.chart;
+  return spec.x.bucket ? "line" : "bar";
+}
+
+/** Why the spec can't be charted yet, or null when it can. */
+export function missingPart(spec: ChartSpec): string | null {
+  if (!spec.topic) return "Pick a topic to chart.";
+  if (spec.measures.length === 0) return "Drag a field to Y axis, or Count of messages, to see a number.";
+  return null;
+}
+
+/** What Rust aggregates for `spec`, or null while it is incomplete. `now` anchors "since" ranges. */
+export function toRequest(spec: ChartSpec, now: number): ChartRequest | null {
+  if (missingPart(spec) !== null || !spec.topic) return null;
+  const range = rangeRequest(spec.range, now);
+  return {
+    topic: spec.topic,
+    partition: null,
+    ...range,
+    query: spec.filter?.trim() || null,
+    x: spec.x && { field: spec.x.path, bucket: spec.x.bucket },
+    series: spec.series && { field: spec.series.path, bucket: spec.series.bucket },
+    measures: spec.measures.map((m) => ({ field: m.path, aggregate: m.aggregate })),
+    top: spec.top,
+  };
+}
+
+function rangeRequest(range: RangeChoice, now: number): Pick<ChartRequest, "from" | "value" | "limit"> {
+  switch (range.kind) {
+    case "latest":
+      return { from: "latest", value: null, limit: Math.min(range.limit, MAX_MESSAGES) };
+    case "since":
+      return { from: "timestamp", value: now - range.hours * 3_600_000, limit: MAX_MESSAGES };
+    case "all":
+      return { from: "earliest", value: null, limit: MAX_MESSAGES };
+  }
+}
+
+const AGGREGATE_LABEL: Record<Aggregate, string> = {
+  count: "Count",
+  sum: "Sum",
+  avg: "Average",
+  min: "Min",
+  max: "Max",
+};
+
+export function aggregateLabel(aggregate: Aggregate): string {
+  return AGGREGATE_LABEL[aggregate];
+}
+
+/** A path without its `value.` prefix, which almost every chart field has. */
+export function shortPath(path: string): string {
+  return path.startsWith("value.") ? path.slice("value.".length) : path;
+}
+
+export function measureLabel(measure: MeasureSlot): string {
+  if (measure.path === null) return "Messages";
+  return `${aggregateLabel(measure.aggregate)} of ${shortPath(measure.path)}`;
+}

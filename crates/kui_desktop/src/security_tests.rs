@@ -197,6 +197,7 @@ const READ_ONLY_COMMANDS: &[&str] = &[
     "list_topics",
     "topic_detail",
     "browse_messages",
+    "chart_messages",
     "tail_messages",
     "export_messages",
     "check_message_query",

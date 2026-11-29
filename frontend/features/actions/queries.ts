@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { clusterKeys } from "@/features/clusters";
 
@@ -72,10 +72,21 @@ export function useActionStatuses(clusterId: string | null) {
   });
 }
 
-/** For the sidebar's "running" dot. */
+/** For the sidebar's "running" dot: an Action runs while its consumer or its function does. */
 export function useRunningActionCount(clusterId: string | null): number {
   const statuses = useActionStatuses(clusterId);
-  return (statuses.data ?? []).filter((s) => isActive(s.state)).length;
+  const actions = useQuery({
+    queryKey: actionKeys.all(clusterId ?? ""),
+    queryFn: () => actionsApi.list(clusterId ?? ""),
+    enabled: clusterId != null,
+  });
+  const functionStates = useQueries({
+    queries: (actions.data ?? []).map((a) => functionOutputOptions(a.id)),
+    combine: (results) => results.map((r) => r.data?.state),
+  });
+  const consumerRunning = (statuses.data ?? []).filter((s) => isActive(s.state)).map((s) => s.actionId);
+  const functionRunning = (actions.data ?? []).filter((_, i) => isFunctionActive(functionStates[i]));
+  return new Set([...consumerRunning, ...functionRunning.map((a) => a.id)]).size;
 }
 
 function anyActive(statuses: RunStatus[] | undefined): boolean {
@@ -201,12 +212,16 @@ export function useSetUpFunction() {
 }
 
 /** Polls while the function runs, then goes quiet. */
-export function useFunctionOutput(actionId: string) {
-  return useQuery({
+function functionOutputOptions(actionId: string) {
+  return queryOptions({
     queryKey: actionKeys.functionOutput(actionId),
     queryFn: () => actionsApi.functionOutput(actionId),
     refetchInterval: (query) => (isFunctionActive(query.state.data?.state) ? LIVE_INTERVAL : false),
   });
+}
+
+export function useFunctionOutput(actionId: string) {
+  return useQuery(functionOutputOptions(actionId));
 }
 
 export function isFunctionActive(state: FunctionState | undefined): boolean {

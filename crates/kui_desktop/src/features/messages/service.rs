@@ -11,12 +11,13 @@ use rdkafka::message::{BorrowedMessage, Header, OwnedHeaders, OwnedMessage};
 use rdkafka::producer::FutureRecord;
 use rdkafka::{Message as _, Offset, TopicPartitionList};
 
+use super::chart::Chart;
 use super::codec::{Budget, MAX_HEADERS, Mode, PAGE_BYTE_BUDGET, decode_within, headers_text, shrink};
 use super::export::ExportWriter;
 use super::headers;
 use super::model::{
-    BrowsePage, BrowseRequest, CopyRequest, Delivered, ExportRequest, ExportSource, Message, MessageHeader,
-    ProduceRequest, StartFrom, TailRequest,
+    BrowsePage, BrowseRequest, ChartData, ChartRequest, ChartStop, CopyRequest, Delivered, ExportRequest, ExportSource,
+    Message, MessageHeader, ProduceRequest, StartFrom, TailRequest,
 };
 use super::query;
 use super::window::{
@@ -342,6 +343,73 @@ pub fn export(clients: &KafkaClients, request: &ExportRequest, out: impl Write) 
         }
     }
     writer.finish()
+}
+
+/// Most messages one chart reads.
+pub const MAX_CHART_MESSAGES: usize = 500_000;
+/// How many messages a chart reads at a time. Each is aggregated and dropped, so only one chunk is held.
+const CHART_CHUNK: usize = 500;
+/// How long one chart may read; it then draws what it has and says so.
+const CHART_TIME_BUDGET: Duration = Duration::from_secs(20);
+
+/// Reads a range of messages and aggregates the ones the filter keeps into chart rows.
+///
+/// Payloads are read whole (a cut value would no longer parse as JSON). Like `browse`, it
+/// uses a fresh consumer with manual assignment and never commits.
+pub fn chart(clients: &KafkaClients, request: &ChartRequest) -> Result<ChartData> {
+    // Parse first: a typo should fail fast, before any reading.
+    let query = query::optional(request.query.as_deref())?;
+    let mut chart = Chart::new(request)?;
+    let consumer = browsing_consumer(clients)?;
+    let range = BrowseRequest {
+        topic: request.topic.clone(),
+        partition: request.partition,
+        from: request.from,
+        value: request.value,
+        page_size: CHART_CHUNK,
+        cursor: None,
+        query: None,
+    };
+    let partitions = plan_partitions(&consumer, &range)?;
+    let backward = request.from == StartFrom::Latest;
+    let reader = PageReader {
+        consumer: &consumer,
+        topic: &request.topic,
+        partitions: &partitions,
+        backward,
+        mode: Mode::Export,
+    };
+    let limit = request.limit.clamp(1, MAX_CHART_MESSAGES);
+    let deadline = Instant::now() + CHART_TIME_BUDGET;
+
+    let mut cursor: Cursor = partitions.iter().map(|p| (p.id, p.start)).collect();
+    let mut scanned = 0usize;
+    let stop = loop {
+        let (raw, next) = reader.read(&cursor, CHART_CHUNK.min(limit - scanned), None)?;
+        scanned += raw.len();
+        for message in raw.iter().filter(|m| query.as_ref().is_none_or(|q| q.matches(*m))) {
+            chart.add(message);
+        }
+        let Some(next) = next else { break ChartStop::End };
+        // No progress means it could spin forever; treat it like the end of the range.
+        if raw.is_empty() && next == cursor {
+            break ChartStop::End;
+        }
+        cursor = next;
+        if scanned >= limit {
+            break ChartStop::Limit;
+        }
+        if Instant::now() >= deadline {
+            break ChartStop::Time;
+        }
+    };
+    Ok(ChartData {
+        rows: chart.rows(request.top),
+        scanned: scanned as u64,
+        matched: chart.matched(),
+        missing: chart.missing().to_vec(),
+        stop,
+    })
 }
 
 /// How often a live tail hands new messages to the UI, and the most it sends at once.

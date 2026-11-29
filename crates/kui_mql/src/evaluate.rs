@@ -157,6 +157,11 @@ pub fn evaluate<R: Record + ?Sized>(expr: &Expr, doc: &Doc<R>) -> bool {
     }
 }
 
+/// The values `operand` has in the message, at most `limit` of them.
+pub fn field_values<R: Record + ?Sized>(operand: &Operand, doc: &Doc<R>, limit: usize) -> Vec<Value> {
+    values(operand, doc).into_iter().take(limit).map(Cow::into_owned).collect()
+}
+
 /// What a LIKE/CONTAINS tests: the raw text for a whole key or value
 /// (`value CONTAINS 'error'` searches the payload as written), otherwise each value.
 enum Candidate<'a> {
@@ -831,5 +836,41 @@ mod tests {
         assert_eq!(parse_date("2026-10-01"), Some(1_790_812_800_000));
         assert_eq!(parse_date("2026-10-01 08:30"), Some(1_790_812_800_000 + 8 * 3_600_000 + 30 * 60_000));
         assert_eq!(parse_date("yesterday"), None);
+    }
+
+    fn field(input: &str, m: &Message) -> Vec<Value> {
+        crate::Field::parse(input).unwrap_or_else(|e| panic!("{input}: {e:?}")).values(m)
+    }
+
+    #[test]
+    fn fields_read_every_value_a_path_leads_to() {
+        let m = message(
+            Some("k1"),
+            r#"{"total": 12.5, "city": "Hà Nội", "items": [{"sku": "A"}, {"sku": "B"}], "meta": "{\"region\":\"eu\"}"}"#,
+            &[("source", "web")],
+        );
+        assert_eq!(field("value.total", &m), vec![Value::from(12.5)]);
+        assert_eq!(field("value.items[*].sku", &m), vec![Value::from("A"), Value::from("B")]);
+        assert_eq!(field("value.items.sku", &m), vec![Value::from("A"), Value::from("B")]);
+        assert_eq!(field("value.meta.region", &m), vec![Value::from("eu")]);
+        assert_eq!(field("upper(headers.source)", &m), vec![Value::from("WEB")]);
+        assert_eq!(field("partition", &m), vec![Value::from(2)]);
+        assert_eq!(field("key", &m), vec![Value::from("k1")]);
+        assert!(field("value.missing", &m).is_empty());
+    }
+
+    #[test]
+    fn a_field_must_be_one_path_or_call() {
+        assert!(crate::Field::parse("").is_err());
+        assert!(crate::Field::parse("42").is_err());
+        assert!(crate::Field::parse("value.a = 1").is_err());
+        assert!(crate::Field::parse("unknown.a").is_err());
+    }
+
+    #[test]
+    fn a_field_over_a_huge_array_is_capped() {
+        let items = vec!["1"; 5000].join(",");
+        let m = message(None, &format!(r#"{{"n": [{items}]}}"#), &[]);
+        assert_eq!(field("value.n[*]", &m).len(), crate::MAX_FIELD_VALUES);
     }
 }

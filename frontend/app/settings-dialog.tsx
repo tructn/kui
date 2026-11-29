@@ -352,7 +352,7 @@ function UpdateSettings() {
 
 const SHORTCUTS: [keys: string[], action: string][] = [
   [[MOD_KEY, "K"], "Search topics"],
-  [[MOD_KEY, "1 – 3"], "Go to Topics, Consumer groups, Brokers"],
+  [[MOD_KEY, "1 – 5"], "Go to Brokers, Topics, Consumer groups, Actions, Insights"],
   [[MOD_KEY, ","], "Open Settings"],
   [["↑", "↓"], "Move between table rows (also k / j)"],
   [["Home", "End"], "First / last row"],

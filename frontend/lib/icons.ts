@@ -6,6 +6,11 @@ import {
   BugIcon,
   BugPlayIcon,
   CalendarClockIcon,
+  ChartAreaIcon,
+  ChartColumnIcon,
+  ChartLineIcon,
+  ChartNoAxesCombinedIcon,
+  ChartPieIcon,
   CheckIcon,
   ChevronDownIcon,
   ChevronLeftIcon,
@@ -16,6 +21,7 @@ import {
   ChevronsUpDownIcon,
   CircleAlertIcon,
   CircleCheckIcon,
+  ClockIcon,
   CopyIcon,
   CornerDownLeftIcon,
   CreditCardIcon,
@@ -26,6 +32,7 @@ import {
   FileOutputIcon,
   FilterIcon,
   FolderOpenIcon,
+  GripVerticalIcon,
   HashIcon,
   InfoIcon,
   KeyboardIcon,
@@ -59,6 +66,7 @@ import {
   TerminalIcon,
   ThermometerIcon,
   Trash2Icon,
+  TypeIcon,
   TriangleAlertIcon,
   UserPlusIcon,
   UserRoundGroupIcon,
@@ -81,6 +89,7 @@ export const icons = {
   internalTopics: ServerCogIcon,
   consumerGroup: UserRoundGroupIcon,
   action: WorkflowIcon,
+  insights: ChartNoAxesCombinedIcon,
   structure: DatabaseIcon,
 
   // Commands
@@ -153,6 +162,16 @@ export const icons = {
   calendar: CalendarClockIcon,
   console: TerminalIcon,
   executions: ListIcon,
+
+  // Charts and the fields they are built from
+  chartBar: ChartColumnIcon,
+  chartLine: ChartLineIcon,
+  chartArea: ChartAreaIcon,
+  chartPie: ChartPieIcon,
+  numberField: HashIcon,
+  textField: TypeIcon,
+  timeField: ClockIcon,
+  dragHandle: GripVerticalIcon,
 
   // Generator presets
   presetEcommerce: ShoppingCartIcon,

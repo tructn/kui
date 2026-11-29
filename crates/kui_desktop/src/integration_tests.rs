@@ -12,8 +12,8 @@ use rdkafka::{Offset, TopicPartitionList};
 
 use crate::features::generator::model::{GenerateRequest, HeaderTemplate, RecordTemplate};
 use crate::features::messages::model::{
-    BrowseRequest, CopyRequest, ExportFormat, ExportRequest, ExportSource, MessageRef, ProduceHeader, ProduceRequest,
-    StartFrom, TailRequest,
+    Aggregate, BrowseRequest, ChartRequest, ChartStop, CopyRequest, Dimension, ExportFormat, ExportRequest,
+    ExportSource, GroupKey, Measure, MessageRef, ProduceHeader, ProduceRequest, StartFrom, TailRequest,
 };
 use crate::features::topics::model::NewTopicRequest;
 use crate::features::{brokers, clusters, consumer_groups, generator, messages, topics};
@@ -365,6 +365,67 @@ async fn export_messages() {
     assert_eq!(messages::service::export_to_file(&clients, &range(10, ExportFormat::Json), &path).unwrap(), 10);
     assert!(path.exists() && !path.with_extension("json.part").exists());
     std::fs::remove_file(&path).unwrap();
+
+    topics::service::delete(&clients, &[topic]).await.unwrap();
+}
+
+#[tokio::test]
+#[ignore = "needs a running Kafka broker"]
+async fn chart_messages() {
+    use rdkafka::producer::FutureRecord;
+
+    let clients = KafkaClients::connect(local_cluster()).unwrap();
+    let topic = format!("kui-it-chart-{}", uuid::Uuid::new_v4());
+    let request =
+        NewTopicRequest { name: topic.clone(), partitions: 2, replication_factor: 1, configs: Default::default() };
+    topics::service::create(&clients, &request).await.unwrap();
+    tokio::time::sleep(Duration::from_secs(1)).await;
+
+    // More than one chunk (500) per partition, so the scan has to continue.
+    for i in 0..1500 {
+        let status = if i % 3 == 0 { "paid" } else { "shipped" };
+        let value = format!("{{\"status\":\"{status}\",\"total\":{}}}", i % 10);
+        let record = FutureRecord::<str, str>::to(&topic).partition(i % 2).key("k").payload(&value);
+        clients.producer.send(record, Duration::from_secs(5)).await.unwrap();
+    }
+
+    let chart = |limit, query: Option<&str>| ChartRequest {
+        topic: topic.clone(),
+        partition: None,
+        from: StartFrom::Earliest,
+        value: None,
+        limit,
+        query: query.map(str::to_string),
+        x: Some(Dimension { field: "value.status".into(), bucket: None }),
+        series: None,
+        measures: vec![
+            Measure { field: None, aggregate: Aggregate::Count },
+            Measure { field: Some("value.total".into()), aggregate: Aggregate::Sum },
+        ],
+        top: 10,
+    };
+    let text = |s: &str| Some(GroupKey::Text { text: s.into() });
+
+    let all = messages::service::chart(&clients, &chart(10_000, None)).unwrap();
+    assert_eq!((all.scanned, all.matched, all.stop), (1500, 1500, ChartStop::End));
+    let summary: Vec<_> = all.rows.iter().map(|r| (r.x.clone(), r.values.clone())).collect();
+    let paid_total: f64 = (0..1500).filter(|i| i % 3 == 0).map(|i| f64::from(i % 10)).sum();
+    let shipped_total: f64 = (0..1500).filter(|i| i % 3 != 0).map(|i| f64::from(i % 10)).sum();
+    assert_eq!(
+        summary,
+        vec![
+            (text("shipped"), vec![Some(1000.0), Some(shipped_total)]),
+            (text("paid"), vec![Some(500.0), Some(paid_total)])
+        ]
+    );
+
+    let filtered = messages::service::chart(&clients, &chart(10_000, Some("value.status = 'paid'"))).unwrap();
+    assert_eq!((filtered.scanned, filtered.matched, filtered.rows.len()), (1500, 500, 1));
+
+    let limited = messages::service::chart(&clients, &chart(700, None)).unwrap();
+    assert_eq!((limited.scanned, limited.stop), (700, ChartStop::Limit));
+
+    assert!(messages::service::chart(&clients, &chart(10, Some("value.status ="))).is_err());
 
     topics::service::delete(&clients, &[topic]).await.unwrap();
 }

@@ -14,6 +14,7 @@ import {
   openDialog,
   openNewAction,
   openSheet,
+  snapshot,
 } from "../helpers.js";
 
 /**
@@ -61,6 +62,45 @@ describe("Nothing changes without the user's consent", () => {
     await openSheet().waitForExist({ reverse: true });
   });
 
+  it("charts a topic's messages by reading them only", async () => {
+    await goTo("Insights");
+    await $("#insights-topic").click();
+    await $('[data-slot="command-input"]').setValue("demo.orders");
+    await browser.keys(Key.Enter);
+    // The + menu is the keyboard and click route to the shelves that dragging also reaches.
+    for (const [field, shelf] of [
+      ["Count of messages, messages", "Y axis"],
+      ["status, text", "X axis"],
+    ]) {
+      const add = $(`button[aria-label="Add ${field} to the chart"]`);
+      await add.parentElement().moveTo();
+      await add.click();
+      await $(`[role="menuitem"]=${shelf}`).click();
+      // A closing menu stays in the DOM while it fades, and the next one would match it too.
+      await $('[role="menu"]').waitForExist({ reverse: true });
+    }
+    await expect($('[data-slot="chart"] .recharts-surface')).toBeDisplayed();
+    await expect($("p*=Read 50 messages")).toBeDisplayed();
+    await snapshot("insights-chart");
+
+    // Saved, cleared by a new insight, then opened again from the menu.
+    await button("Save…").click();
+    await expect($("#insight-name")).toHaveValue("Messages by status");
+    await browser.keys(Key.Enter);
+    await openDialog().waitForExist({ reverse: true });
+    await $('button[aria-label^="Insight: Messages by status"]').click();
+    await $('[role="menuitem"]*=New insight').click();
+    await $('[role="menu"]').waitForExist({ reverse: true });
+    await expect($("span*=Drop a field to group by")).toBeDisplayed();
+    await $('button[aria-label^="Insight: new"]').click();
+    await $('[role="menuitem"]*=Messages by status').click();
+    await expect($('[data-slot="chart"] .recharts-surface')).toBeDisplayed();
+    await snapshot("insights-saved");
+
+    expect(await commandsSent()).toContain("chart_messages");
+    await expectSeedUntouched();
+  });
+
   it("saves and starts no action when the action editor is closed", async () => {
     await goTo("Actions");
     await openNewAction();
@@ -104,6 +144,7 @@ describe("Nothing changes without the user's consent", () => {
       ["1", "Brokers"],
       ["3", "Consumer groups"],
       ["4", "Actions"],
+      ["5", "Insights"],
       ["2", "Topics"],
     ]) {
       await pressMod(key);

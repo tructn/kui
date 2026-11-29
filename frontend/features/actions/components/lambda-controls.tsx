@@ -5,7 +5,13 @@ import { Spinner } from "@/components/ui/spinner";
 import { icons } from "@/lib/icons";
 
 import { isActive } from "../draft";
-import { isFunctionActive, useActionStatuses, useFunctionOutput, useStartLambda, useStopLambda } from "../queries";
+import {
+  isFunctionActive,
+  useActionStatuses,
+  useFunctionOutput,
+  useStartLambda,
+  useStopLambda,
+} from "../queries";
 import type { Action } from "../types";
 
 interface LambdaControlsProps {
@@ -16,7 +22,11 @@ interface LambdaControlsProps {
 }
 
 /** Starts or stops the Action: its function and its consumer. Starting runs the code in its folder, so it is always a click. */
-export function LambdaControls({ action, blocker = null, size = "sm" }: LambdaControlsProps) {
+export function LambdaControls({
+  action,
+  blocker = null,
+  size = "sm",
+}: LambdaControlsProps) {
   const output = useFunctionOutput(action.id);
   const statuses = useActionStatuses(action.clusterId);
   const start = useStartLambda(action.clusterId, action.id);
@@ -25,7 +35,8 @@ export function LambdaControls({ action, blocker = null, size = "sm" }: LambdaCo
   const run = statuses.data?.find((s) => s.actionId === action.id)?.state;
 
   if (isFunctionActive(state) || (run && isActive(run))) {
-    const stopping = state?.kind === "stopping" || run?.kind === "stopping" || stop.isPending;
+    const stopping =
+      state?.kind === "stopping" || run?.kind === "stopping" || stop.isPending;
     return (
       <Button
         size={size}
@@ -37,7 +48,8 @@ export function LambdaControls({ action, blocker = null, size = "sm" }: LambdaCo
           stop.mutate(undefined);
         }}
       >
-        {stopping ? <Spinner aria-hidden /> : <icons.stop />} {stopping ? "Stopping" : "Stop"}
+        {stopping ? <Spinner aria-hidden /> : <icons.stop />}{" "}
+        {stopping ? "Stopping" : "Stop"}
       </Button>
     );
   }
@@ -50,11 +62,14 @@ export function LambdaControls({ action, blocker = null, size = "sm" }: LambdaCo
       onClick={(e) => {
         e.stopPropagation();
         start.mutate(undefined, {
-          onError: (error) => toast.error(`${action.name} couldn't start`, { description: error.message }),
+          onError: (error) =>
+            toast.error(`${action.name} couldn't start`, {
+              description: error.message,
+            }),
         });
       }}
     >
-      {start.isPending ? <Spinner aria-hidden /> : <icons.start />} Start lambda
+      {start.isPending ? <Spinner aria-hidden /> : <icons.start />} Start
     </Button>
   );
 }

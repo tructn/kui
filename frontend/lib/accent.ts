@@ -1,30 +1,20 @@
 /**
- * Accent colors. A preset's real light/dark values live in `index.css` per
- * `data-accent`; `swatch` is only for drawing the picker, as a CSS `background`.
+ * Accent colors. A preset's light/dark values live in `index.css` per `data-accent`.
  * Anything else is a custom `#rrggbb` color picked by the user, applied as
  * inline CSS variables.
  */
 export const ACCENTS = {
-  aurora: {
-    label: "Aurora",
-    swatch: "linear-gradient(135deg, oklch(0.702 0.183 293.541), oklch(0.718 0.202 349.761))",
-  },
-  sunset: {
-    label: "Sunset",
-    swatch: "linear-gradient(135deg, oklch(0.828 0.189 84.429), oklch(0.712 0.194 13.428))",
-  },
-  ocean: {
-    label: "Ocean",
-    swatch: "linear-gradient(135deg, oklch(0.707 0.165 254.624), oklch(0.777 0.152 181.912))",
-  },
-  violet: { label: "Violet", swatch: "oklch(0.702 0.183 293.541)" },
-  amber: { label: "Amber", swatch: "oklch(0.769 0.188 70.08)" },
-  rose: { label: "Rose", swatch: "oklch(0.712 0.194 13.428)" },
-  orange: { label: "Orange", swatch: "oklch(0.705 0.213 47.604)" },
-  green: { label: "Green", swatch: "oklch(0.723 0.219 149.579)" },
-  teal: { label: "Teal", swatch: "oklch(0.704 0.14 182.503)" },
-  blue: { label: "Blue", swatch: "oklch(0.707 0.165 254.624)" },
-  neutral: { label: "Neutral", swatch: "oklch(0.556 0 0)" },
+  aurora: { label: "Aurora" },
+  sunset: { label: "Sunset" },
+  ocean: { label: "Ocean" },
+  violet: { label: "Violet" },
+  amber: { label: "Amber" },
+  rose: { label: "Rose" },
+  orange: { label: "Orange" },
+  green: { label: "Green" },
+  teal: { label: "Teal" },
+  blue: { label: "Blue" },
+  neutral: { label: "Neutral" },
 } as const;
 
 export type AccentPreset = keyof typeof ACCENTS;

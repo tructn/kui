@@ -31,7 +31,13 @@ interface NavItem {
   route: Route;
   /** Opens the page with ⌘/Ctrl + this key. */
   key: string;
+  /** Marks a page that is still settling, so people know it may change. Omit once it is stable. */
+  stage?: ReleaseStage;
 }
+
+type ReleaseStage = "beta";
+
+const STAGE_LABEL: Record<ReleaseStage, string> = { beta: "Beta" };
 
 // Ordered the way a cluster is built up: the brokers, the topics they host,
 // then the consumer groups reading those topics.
@@ -59,6 +65,19 @@ const CLUSTER_ITEMS: NavItem[] = [
   },
 ];
 
+// Reading meaning out of the messages themselves, not the cluster's state.
+const ANALYTICS_ITEMS: NavItem[] = [
+  {
+    label: "Insights",
+    icon: icons.insights,
+    page: "insights",
+    route: { page: "insights" },
+    // Added after Actions had ⌘4, which people already use.
+    key: "5",
+    stage: "beta",
+  },
+];
+
 // KUI's own work on the cluster's messages rather than views of Kafka state.
 const AUTOMATION_ITEMS: NavItem[] = [
   {
@@ -67,10 +86,11 @@ const AUTOMATION_ITEMS: NavItem[] = [
     page: "actions",
     route: { page: "actions" },
     key: "4",
+    stage: "beta",
   },
 ];
 
-const NAV_ITEMS = [...CLUSTER_ITEMS, ...AUTOMATION_ITEMS];
+const NAV_ITEMS = [...CLUSTER_ITEMS, ...ANALYTICS_ITEMS, ...AUTOMATION_ITEMS];
 
 export function AppSidebar() {
   const route = useNavigation((s) => s.route);
@@ -86,10 +106,15 @@ export function AppSidebar() {
       : route.page === "action"
       ? "actions"
       : route.page;
-  useShortcut("mod+1", () => navigate(NAV_ITEMS[0].route), clusterId !== null);
-  useShortcut("mod+2", () => navigate(NAV_ITEMS[1].route), clusterId !== null);
-  useShortcut("mod+3", () => navigate(NAV_ITEMS[2].route), clusterId !== null);
-  useShortcut("mod+4", () => navigate(NAV_ITEMS[3].route), clusterId !== null);
+  const go = (key: string) => {
+    const item = NAV_ITEMS.find((i) => i.key === key);
+    if (item) navigate(item.route);
+  };
+  useShortcut("mod+1", () => go("1"), clusterId !== null);
+  useShortcut("mod+2", () => go("2"), clusterId !== null);
+  useShortcut("mod+3", () => go("3"), clusterId !== null);
+  useShortcut("mod+4", () => go("4"), clusterId !== null);
+  useShortcut("mod+5", () => go("5"), clusterId !== null);
   const runningActions = useRunningActionCount(clusterId);
 
   return (
@@ -104,6 +129,13 @@ export function AppSidebar() {
             <NavGroup
               label="Cluster"
               items={CLUSTER_ITEMS}
+              activePage={activePage}
+              onNavigate={navigate}
+            />
+            <IconModeSeparator />
+            <NavGroup
+              label="Analytics"
+              items={ANALYTICS_ITEMS}
               activePage={activePage}
               onNavigate={navigate}
             />
@@ -160,7 +192,7 @@ function NavGroup({
           {items.map((item) => (
             <SidebarMenuItem key={item.page}>
               <SidebarMenuButton
-                tooltip={`${item.label} (${MOD_KEY}${item.key})`}
+                tooltip={`${item.label}${item.stage ? ` · ${STAGE_LABEL[item.stage]}` : ""} (${MOD_KEY}${item.key})`}
                 aria-keyshortcuts={`Meta+${item.key} Control+${item.key}`}
                 isActive={activePage === item.page}
                 aria-current={activePage === item.page ? "page" : undefined}
@@ -169,9 +201,10 @@ function NavGroup({
               >
                 <item.icon />
                 <span>{item.label}</span>
+                {item.stage && <StageBadge stage={item.stage} />}
                 {indicators[item.page] && (
                   <span
-                    className="relative flex size-2"
+                    className="relative flex size-2 shrink-0 self-center"
                     role="status"
                     aria-label={indicators[item.page]}
                   >
@@ -186,6 +219,15 @@ function NavGroup({
         </SidebarMenu>
       </SidebarGroupContent>
     </SidebarGroup>
+  );
+}
+
+/** Hidden in the icon strip, where the tooltip names the stage instead. */
+function StageBadge({ stage }: { stage: ReleaseStage }) {
+  return (
+    <span className="shrink-0 rounded-full border border-primary/30 bg-primary/10 px-1.5 text-[10px] leading-4 font-medium text-primary group-data-[collapsible=icon]:hidden">
+      {STAGE_LABEL[stage]}
+    </span>
   );
 }
 

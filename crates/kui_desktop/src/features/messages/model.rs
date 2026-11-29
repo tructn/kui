@@ -187,3 +187,116 @@ pub struct Exported {
     pub path: String,
     pub count: usize,
 }
+
+/// How a chart combines the values of a field within one group.
+#[derive(Debug, Deserialize, Clone, Copy, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum Aggregate {
+    /// Messages in the group, or with a field: the values it has (`[*]` counts each element).
+    Count,
+    Sum,
+    Avg,
+    Min,
+    Max,
+}
+
+/// Groups times into calendar periods, in UTC (the zone the UI shows times in).
+#[derive(Debug, Deserialize, Clone, Copy, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum TimeBucket {
+    Minute,
+    Hour,
+    Day,
+    /// Weeks start on Monday.
+    Week,
+    Month,
+}
+
+/// What a chart axis or series groups by: a field's value, or its time period with a `bucket`.
+#[derive(Debug, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct Dimension {
+    pub field: String,
+    pub bucket: Option<TimeBucket>,
+}
+
+#[derive(Debug, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct Measure {
+    /// `None` only for `Count`: messages in the group.
+    pub field: Option<String>,
+    pub aggregate: Aggregate,
+}
+
+/// Aggregates the messages of a range into chart rows.
+#[derive(Debug, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct ChartRequest {
+    pub topic: String,
+    /// `None` means all partitions.
+    pub partition: Option<i32>,
+    pub from: StartFrom,
+    pub value: Option<i64>,
+    /// Most messages to read (before the filter).
+    pub limit: usize,
+    #[serde(default)]
+    pub query: Option<String>,
+    /// `None` puts every message in one group.
+    pub x: Option<Dimension>,
+    /// Splits each x group, e.g. one bar segment or line per country.
+    pub series: Option<Dimension>,
+    pub measures: Vec<Measure>,
+    /// Most x groups shown (the rest are merged into `Other`); time axes keep every period.
+    pub top: usize,
+}
+
+/// One value a chart groups by.
+#[derive(Debug, Serialize, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[serde(rename_all = "camelCase", tag = "kind")]
+pub enum GroupKey {
+    Text {
+        text: String,
+    },
+    /// Start of a time period, epoch millis.
+    Time {
+        ms: i64,
+    },
+    /// The message has no value here (or, for a time bucket, none that reads as a time).
+    Missing,
+    /// Groups beyond the top ones, merged.
+    Other,
+}
+
+#[derive(Debug, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ChartRow {
+    pub x: Option<GroupKey>,
+    pub series: Option<GroupKey>,
+    /// One per measure; `None` when no message in the group had a number for it.
+    pub values: Vec<Option<f64>>,
+}
+
+/// Why reading stopped.
+#[derive(Debug, Serialize, Clone, Copy, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum ChartStop {
+    /// The range was read to its end.
+    End,
+    /// `ChartRequest::limit` messages were read.
+    Limit,
+    /// The time budget ran out first.
+    Time,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChartData {
+    pub rows: Vec<ChartRow>,
+    /// Messages read.
+    pub scanned: u64,
+    /// Of those, the ones the filter kept.
+    pub matched: u64,
+    /// Per measure: kept messages with no number for it (missing field, text, null).
+    pub missing: Vec<u64>,
+    pub stop: ChartStop,
+}

@@ -143,6 +143,24 @@ pub fn parse(input: &str) -> Result<Expr, QueryError> {
     Ok(expr)
 }
 
+/// One operand on its own, such as a chart's field: `value.total` or `lower(value.city)`.
+pub fn parse_operand(input: &str) -> Result<Operand, QueryError> {
+    let tokens = tokenize(input)?;
+    let mut p = Parser { tokens, at: 0, depth: 0, connectives: 0 };
+    if p.peek().tok == Tok::Eof {
+        return Err(p.error_here("Type a field, e.g. value.total"));
+    }
+    let start = p.peek().clone();
+    let operand = p.operand()?;
+    if matches!(operand, Operand::Literal(_)) {
+        return Err(QueryError::new("Expected a field, not a value", start.start, start.end));
+    }
+    if p.peek().tok != Tok::Eof {
+        return Err(p.error_here("Expected the end of the field"));
+    }
+    Ok(operand)
+}
+
 /// Parentheses, `NOT` and function calls may nest this deep. Evaluation and `Drop` recurse over
 /// the tree, so unbounded input would overflow the stack, which aborts the app.
 const MAX_DEPTH: usize = 64;

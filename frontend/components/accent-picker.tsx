@@ -38,8 +38,8 @@ export function AccentPicker({ value, onChange }: AccentPickerProps) {
         onValueChange={(v) => v && onChange(v as Accent)}
         className="flex items-center gap-1.5"
       >
-        {Object.entries(ACCENTS).map(([id, { label, swatch }]) => (
-          <Swatch key={id} value={id} label={label} color={swatch} />
+        {Object.entries(ACCENTS).map(([id, { label }]) => (
+          <Swatch key={id} value={id} label={label} />
         ))}
       </ToggleGroup.Root>
       <CustomSwatch value={custom} onChange={onChange} />
@@ -47,15 +47,21 @@ export function AccentPicker({ value, onChange }: AccentPickerProps) {
   );
 }
 
-function Swatch({ value, label, color }: { value: string; label: string; color: string }) {
+// data-accent scopes that preset's --brand / --brand-fill (index.css) to the swatch, so it shows
+// exactly what buttons get in the current light or dark theme.
+function Swatch({ value, label }: { value: string; label: string }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <ToggleGroup.Item
           value={value}
           aria-label={label}
-          style={{ background: color }}
-          className={cn(SWATCH, SELECTED, "focus-visible:ring-2 focus-visible:ring-ring/50")}
+          data-accent={value}
+          className={cn(
+            SWATCH,
+            SELECTED,
+            "bg-(--brand) bg-(image:--brand-fill) focus-visible:ring-2 focus-visible:ring-ring/50",
+          )}
         />
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>

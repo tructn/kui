@@ -1,9 +1,10 @@
-//! Browsing (reading), producing and exporting messages.
+//! Browsing (reading), producing, exporting and charting messages.
 //!
 //! `window.rs`, `codec.rs` and `export.rs` are pure helpers so the tricky parts
 //! (which offsets to read, how to show bytes, file formats) are unit-testable
 //! without Kafka.
 
+mod chart;
 mod codec;
 pub mod commands;
 mod export;

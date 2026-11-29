@@ -63,6 +63,7 @@ pub fn run() {
             topics::commands::create_topic,
             topics::commands::delete_topics,
             messages::commands::browse_messages,
+            messages::commands::chart_messages,
             messages::commands::produce_message,
             messages::commands::copy_messages,
             messages::commands::tail_messages,

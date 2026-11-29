@@ -7,6 +7,12 @@
 #   demo.catalog    30 wide product documents: dynamic-key maps, arrays of arrays, mixed arrays, edge-case numbers
 #   demo.webhooks   40 webhook envelopes whose payload is JSON encoded 2-3 levels deep, base64 or NDJSON
 #   demo.untrusted  6 messages carrying HTML/script payloads in keys, values, JSON keys and headers (e2e: they must render inert)
+# For Insights charts (trends, breakdowns, an incident to find), all with fixed dates in late 2026:
+#   demo.sales      2,000 orders, Sep-Nov: growth, weekend dips, a Black Friday spike
+#   demo.pageviews  3,000 page views over one week: daily rhythm, hot pages, mobile at weekends
+#   demo.requests   2,500 API requests over two days, with a checkout outage on Nov 29 14:00-14:45
+#   demo.telemetry  2,088 sensor readings, Nov 1-29: daily temperature cycle, draining batteries
+#   demo.signups    a 700-user signup funnel whose conversion depends on the traffic source
 # Each topic is created only if missing, so re-running adds new demo topics to an old broker.
 set -euo pipefail
 BIN=/opt/kafka/bin
@@ -237,3 +243,232 @@ else
     --reader-property parse.key=true --reader-property key.separator='|'
   echo "Seeded demo.untrusted."
 fi
+
+# The Insights topics below. Each sets its own RANDOM seed so the data is the same on every broker.
+# Their loops write thousands of messages, so they use bash builtins only: a subshell per value
+# (`$(date …)`) would take minutes.
+export TZ=UTC
+SEP_1=1788220800 NOV_1=1793491200 NOV_23=1795392000 NOV_28=1795824000 NOV_29=1795910400
+# Weighted toward the working day and the evening.
+HOURS=(7 8 9 9 10 10 11 11 12 12 13 14 14 15 16 17 18 19 19 20 20 21 21 22 23 0)
+
+iso() { printf -v "$1" '%(%Y-%m-%dT%H:%M:%SZ)T' "$2"; }
+money() { printf -v "$1" '%d.%02d' $(($2 / 100)) $(($2 % 100)); }
+
+seed_json() { # topic partitions generator [extra producer properties…]
+  local topic=$1 partitions=$2 generator=$3
+  shift 3
+  if has_topic "$topic"; then
+    echo "$topic already seeded."
+    return
+  fi
+  $BIN/kafka-topics.sh --bootstrap-server "$BOOTSTRAP" --create --topic "$topic" --partitions "$partitions"
+  "$generator" | $BIN/kafka-console-producer.sh --bootstrap-server "$BOOTSTRAP" --topic "$topic" \
+    --reader-property parse.key=true --reader-property key.separator='|' "$@"
+  echo "Seeded $topic."
+}
+
+# `key|json`. Orders grow toward November (the later of two random days), drift from weekends to
+# Friday, and 7% land on Black Friday (Nov 27) with deeper discounts. `discount` is usually absent.
+sales() {
+  RANDOM=101
+  local countries=(DE FR GB US US CA VN JP SG BR MX) regions=(EMEA EMEA EMEA AMER AMER AMER APAC APAC APAC LATAM LATAM)
+  local categories=(Electronics Apparel Home Books Toys Grocery) prefixes=(EL AP HO BK TY GR)
+  local bases=(14999 3999 5999 1599 2499 899) weights=(0 0 0 1 1 1 2 2 3 4 5 5)
+  local channels=(web web web web web ios ios ios android android store)
+  local segments=(new new returning returning returning vip) payments=(card card card paypal applepay giftcard)
+  local i day a b dow hour ts at c k qty unit gross pct off net unit_s net_s off_s discount
+  for ((i = 1; i <= 2000; i++)); do
+    if ((RANDOM % 100 < 7)); then
+      day=87
+    else
+      a=$((RANDOM % 91)) b=$((RANDOM % 91))
+      day=$((a > b ? a : b))
+      dow=$(((SEP_1 / 86400 + day + 4) % 7))
+      if ((dow == 0 || dow == 6)) && ((RANDOM % 10 < 4)); then day=$((day - (dow == 6 ? 1 : 2))); fi
+    fi
+    hour=${HOURS[RANDOM % ${#HOURS[@]}]}
+    ts=$((SEP_1 + day * 86400 + hour * 3600 + RANDOM % 3600))
+    iso at "$ts"
+    c=$((RANDOM % ${#countries[@]})) k=${weights[RANDOM % ${#weights[@]}]}
+    qty=$((RANDOM % 10 < 7 ? 1 : 2 + RANDOM % 4))
+    unit=$((bases[k] * (80 + RANDOM % 41) / 10000 * 100 + 99))
+    gross=$((qty * unit)) pct=0
+    if ((day == 87)); then
+      if ((RANDOM % 10 < 7)); then pct=$((20 + RANDOM % 21)); fi
+    elif ((RANDOM % 100 < 15)); then
+      pct=$((5 + RANDOM % 11))
+    fi
+    off=$((gross * pct / 100)) net=$((gross - gross * pct / 100))
+    money unit_s "$unit"
+    money net_s "$net"
+    discount=""
+    if ((pct > 0)); then
+      money off_s "$off"
+      discount=",\"discount\":$off_s,\"discountPct\":$pct"
+    fi
+    printf 'S-%d|{"orderId":"S-%d","orderedAt":"%s","region":"%s","country":"%s","channel":"%s","category":"%s","sku":"%s-%d","quantity":%d,"unitPrice":%s,"revenue":%s%s,"currency":"USD","customer":{"id":"c-%d","segment":"%s"},"payment":"%s"}\n' \
+      $((100000 + i)) $((100000 + i)) "$at" "${regions[c]}" "${countries[c]}" "${channels[RANDOM % ${#channels[@]}]}" \
+      "${categories[k]}" "${prefixes[k]}" $((100 + RANDOM % 40)) "$qty" "$unit_s" "$net_s" "$discount" \
+      $((RANDOM % 400)) "${segments[RANDOM % ${#segments[@]}]}" "${payments[RANDOM % ${#payments[@]}]}"
+  done
+}
+
+# `key|json`. `ts` is epoch millis. Weekends (Nov 28-29) lean mobile. Direct visits have no `referrer`.
+pageviews() {
+  RANDOM=202
+  local pages=(/ / / / / / /docs /docs /docs /docs /pricing /pricing /pricing /blog/consumer-lag /blog/consumer-lag
+    /signup /signup /login /login /docs/query /changelog)
+  local refs=(google google google google direct direct direct newsletter twitter hn github)
+  local weekday_devices=(desktop desktop desktop desktop mobile mobile tablet) weekend_devices=(desktop mobile mobile mobile tablet)
+  local browsers=(chrome chrome chrome safari safari firefox edge) countries=(US US US DE GB VN IN BR JP FR)
+  local i day hour ms page ref device bounced duration scroll referrer
+  for ((i = 1; i <= 3000; i++)); do
+    day=$((RANDOM % 7)) hour=${HOURS[RANDOM % ${#HOURS[@]}]}
+    ms=$(((NOV_23 + day * 86400 + hour * 3600 + RANDOM % 3600) * 1000 + RANDOM % 1000))
+    page=${pages[RANDOM % ${#pages[@]}]} ref=${refs[RANDOM % ${#refs[@]}]}
+    if ((day >= 5)); then device=${weekend_devices[RANDOM % ${#weekend_devices[@]}]}; else device=${weekday_devices[RANDOM % ${#weekday_devices[@]}]}; fi
+    if ((RANDOM % 100 < (${#page} == 1 ? 45 : 25))); then
+      bounced=true duration=$((500 + RANDOM % 4000)) scroll=$((RANDOM % 30))
+    else
+      bounced=false duration=$((5000 + RANDOM % 1200 * 100)) scroll=$((30 + RANDOM % 71))
+    fi
+    referrer=""
+    if [ "$ref" != direct ]; then referrer=",\"referrer\":\"$ref\""; fi
+    printf 's-%d|{"ts":%d,"sessionId":"s-%d","page":"%s"%s,"device":"%s","browser":"%s","country":"%s","durationMs":%d,"scrollDepth":%d,"bounced":%s}\n' \
+      $((RANDOM % 900)) "$ms" $((RANDOM % 900)) "$page" "$referrer" "$device" "${browsers[RANDOM % ${#browsers[@]}]}" \
+      "${countries[RANDOM % ${#countries[@]}]}" "$duration" "$scroll" "$bounced"
+  done
+}
+
+# `headers<TAB>key|json`. `time` has no zone (read as UTC) and `bytes` is a number written as text.
+# 300 requests fall in the outage window, where checkout answers 503 for most calls and is 10x slower.
+requests() {
+  RANDOM=303
+  local services=(gateway gateway gateway catalog catalog catalog checkout checkout auth) regions=(eu-west-1 us-east-1 us-east-1)
+  local ok=(200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 201 304 400 401 404 500)
+  local i ts svc incident base method route status latency at error
+  for ((i = 1; i <= 2500; i++)); do
+    incident=$((i % 25 < 3))
+    if ((incident)); then
+      ts=$((NOV_29 + 14 * 3600 + RANDOM % 2700))
+      if ((RANDOM % 10 < 6)); then svc=checkout; else svc=${services[RANDOM % ${#services[@]}]}; fi
+    else
+      ts=$((NOV_28 + RANDOM % 2 * 86400 + ${HOURS[RANDOM % ${#HOURS[@]}]} * 3600 + RANDOM % 3600))
+      svc=${services[RANDOM % ${#services[@]}]}
+    fi
+    case $svc in
+      gateway) base=8 method=GET
+        if ((RANDOM % 2)); then route=/v1/health; else route=/v1/config; fi ;;
+      catalog) base=45 method=GET
+        case $((RANDOM % 3)) in 0) route=/v1/products ;; 1) route=/v1/products/{id} ;; *) route=/v1/search ;; esac ;;
+      checkout) base=120
+        case $((RANDOM % 3)) in 0) method=POST route=/v1/cart ;; 1) method=POST route=/v1/orders ;; *) method=GET route=/v1/orders/{id} ;; esac ;;
+      auth) base=60 method=POST
+        if ((RANDOM % 2)); then route=/v1/login; else route=/v1/token; fi ;;
+    esac
+    status=${ok[RANDOM % ${#ok[@]}]}
+    latency=$((base + RANDOM % base))
+    if ((RANDOM % 100 < 5)); then latency=$((latency * (4 + RANDOM % 6))); fi
+    if ((incident)) && [ "$svc" = checkout ]; then
+      latency=$((latency * 10))
+      if ((RANDOM % 100 < 70)); then status=503; fi
+    fi
+    error=""
+    if ((status == 503)); then
+      error=',"error":{"code":"UPSTREAM_UNAVAILABLE"}'
+    elif ((status >= 500)); then
+      error=',"error":{"code":"INTERNAL"}'
+    fi
+    printf -v at '%(%Y-%m-%d %H:%M:%S)T' "$ts"
+    printf 'x-service:%s,x-region:%s\treq-%d|{"requestId":"req-%d","time":"%s","service":"%s","method":"%s","route":"%s","status":%d,"latencyMs":%d,"bytes":"%d"%s}\n' \
+      "$svc" "${regions[RANDOM % ${#regions[@]}]}" "$i" "$i" "$at" "$svc" "$method" "$route" "$status" "$latency" \
+      $((200 + RANDOM % 8000)) "$error"
+  done
+}
+
+# `key|json`, every 2 hours per sensor. Temperature follows a daily cycle and Berlin cools through
+# the month; dev-4's battery is swapped on Nov 15. 2% of readings drop out (null temperature).
+# Hanoi sensors write local time (+07:00) and dev-6 writes temperature as text.
+telemetry() {
+  RANDOM=404
+  local sites=(berlin berlin austin austin hanoi hanoi) bases=(190 200 240 250 290 300) cooling=(3 3 1 1 0 0)
+  # Tenths of a degree added at each 2-hour slot of local time, coldest before dawn.
+  local cycle=(-30 -40 -45 -30 -5 20 40 50 45 25 0 -15)
+  local day slot s ts local_slot temp temp_s battery status at vib
+  for ((day = 0; day < 29; day++)); do
+    for ((slot = 0; slot < 12; slot++)); do
+      for ((s = 0; s < 6; s++)); do
+        ts=$((NOV_1 + day * 86400 + slot * 7200 + RANDOM % 300))
+        local_slot=$(((slot + (s >= 4 ? 4 : 0)) % 12))
+        temp=$((bases[s] + cycle[local_slot] - day * cooling[s] + RANDOM % 21 - 10))
+        temp_s="$((temp / 10)).$((temp % 10))"
+        if ((s == 5)); then temp_s="\"$temp_s\""; fi
+        if ((RANDOM % 100 < 2)); then temp_s=null; fi
+        if ((s == 3)); then
+          battery=$((day < 14 ? 60 - day * 4 : 100 - (day - 14) * 4))
+        else
+          battery=$((100 - day * (2 + s % 3) - slot / 6))
+        fi
+        battery=$((battery < 3 ? 3 : battery))
+        if ((battery < 20)); then status=low_battery; elif ((RANDOM % 100 < 3)); then status=error; else status=ok; fi
+        if ((s >= 4)); then printf -v at '%(%Y-%m-%dT%H:%M:%S)T+07:00' $((ts + 25200)); else iso at "$ts"; fi
+        vib=$((RANDOM % 40))
+        printf 'dev-%d|{"sensorId":"dev-%d","site":"%s","recordedAt":"%s","temperature":%s,"humidity":%d,"battery":%d,"status":"%s","vibration":[%d,%d,%d]}\n' \
+          $((s + 1)) $((s + 1)) "${sites[s]}" "$at" "$temp_s" $((40 + RANDOM % 35)) "$battery" "$status" \
+          "$vib" $((vib + RANDOM % 15)) $((vib + RANDOM % 30))
+      done
+    done
+  done
+}
+
+# `key|json`, one event per funnel stage a user reaches: visited → signed_up → activated → subscribed.
+# `date` is a plain date. `tags` is an array, so grouping by tags[*] counts a user in each of its tags.
+signups() {
+  RANDOM=505
+  local sources=(organic organic organic ads ads referral partner) countries=(US US DE GB VN IN BR)
+  local tag_pool=(newsletter trial webinar mobile beta) stages=(visited signed_up activated subscribed)
+  local plans=(pro pro pro team team enterprise) mrrs=(29 29 29 99 99 499)
+  local u src p1 p2 p3 a b day reached stage tags t extra date country plan
+  for ((u = 1; u <= 700; u++)); do
+    src=${sources[RANDOM % ${#sources[@]}]} country=${countries[RANDOM % ${#countries[@]}]}
+    case $src in
+      organic) p1=55 p2=60 p3=25 ;;
+      ads) p1=35 p2=40 p3=12 ;;
+      referral) p1=75 p2=70 p3=40 ;;
+      partner) p1=65 p2=55 p3=30 ;;
+    esac
+    reached=0
+    if ((RANDOM % 100 < p1)); then
+      reached=1
+      if ((RANDOM % 100 < p2)); then
+        reached=2
+        if ((RANDOM % 100 < p3)); then reached=3; fi
+      fi
+    fi
+    tags=""
+    for t in "${tag_pool[@]}"; do
+      if ((RANDOM % 100 < 25)); then tags+="${tags:+,}\"$t\""; fi
+    done
+    a=$((RANDOM % 91)) b=$((RANDOM % 91))
+    day=$((a > b ? a : b))
+    for ((stage = 0; stage <= reached; stage++)); do
+      printf -v date '%(%Y-%m-%d)T' $((SEP_1 + day * 86400))
+      extra=""
+      if ((stage == 3)); then
+        plan=$((RANDOM % ${#plans[@]}))
+        extra=",\"plan\":\"${plans[plan]}\",\"mrr\":${mrrs[plan]}"
+      fi
+      printf 'u-%d|{"event":"%s","step":%d,"userId":"u-%d","date":"%s","source":"%s","country":"%s","tags":[%s]%s}\n' \
+        "$u" "${stages[stage]}" $((stage + 1)) "$u" "$date" "$src" "$country" "$tags" "$extra"
+      day=$((day + RANDOM % 4))
+      day=$((day > 90 ? 90 : day))
+    done
+  done
+}
+
+seed_json demo.sales 3 sales
+seed_json demo.pageviews 3 pageviews
+seed_json demo.requests 3 requests --reader-property parse.headers=true
+seed_json demo.telemetry 3 telemetry
+seed_json demo.signups 3 signups

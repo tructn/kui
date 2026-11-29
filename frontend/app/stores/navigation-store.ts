@@ -12,6 +12,7 @@ export type Route =
   | { page: "topics" }
   | { page: "topic"; topic: string }
   | { page: "consumer-groups" }
+  | { page: "insights" }
   | { page: "actions" }
   | { page: "action"; actionId: string };
 
