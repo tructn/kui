@@ -1,12 +1,4 @@
 import { getVersion } from "@tauri-apps/api/app";
-import {
-  Download01Icon,
-  KeyboardIcon,
-  PaintBoardIcon,
-  RefreshIcon,
-  SlidersHorizontalIcon,
-  Undo02Icon,
-} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { useEffect, useState, type ReactNode } from "react";
 
@@ -20,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import {
   CODE_FONT_SIZES,
+  UI_FONT_SIZES,
   CODE_FONTS,
   UI_FONTS,
   useAppearance,
@@ -29,6 +22,7 @@ import {
 import { AccentPicker } from "@/components/accent-picker";
 import { MOD_KEY, ShortcutHint } from "@/components/shortcut-hint";
 import { useShortcut } from "@/hooks/use-shortcut";
+import { icons } from "@/lib/icons";
 
 import { usePrivacy } from "./stores/privacy-store";
 import { useSettingsDialog } from "./stores/settings-dialog-store";
@@ -48,28 +42,28 @@ const SECTIONS: Section[] = [
   {
     id: "general",
     label: "General",
-    icon: SlidersHorizontalIcon,
+    icon: icons.generalSettings,
     description: "How KUI behaves as you move around it, and what it hides.",
     content: () => <GeneralSettings />,
   },
   {
     id: "appearance",
     label: "Appearance",
-    icon: PaintBoardIcon,
+    icon: icons.appearance,
     description: "Applies right away and is remembered on this machine.",
     content: () => <AppearanceSettings />,
   },
   {
     id: "updates",
     label: "Updates",
-    icon: Download01Icon,
+    icon: icons.updates,
     description: "Which versions KUI offers to install, and when it looks for them.",
     content: () => <UpdateSettings />,
   },
   {
     id: "shortcuts",
     label: "Shortcuts",
-    icon: KeyboardIcon,
+    icon: icons.shortcuts,
     description: "Move around KUI without the mouse.",
     content: () => <KeyboardShortcuts />,
   },
@@ -85,7 +79,7 @@ export function SettingsDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {/* Fixed height, one section at a time: switching sections doesn't make the dialog jump. */}
-      <DialogContent className="flex h-[min(42rem,90vh)] gap-0 overflow-hidden p-0 sm:max-w-3xl">
+      <DialogContent className="flex h-[min(52rem,92vh)] gap-0 overflow-hidden p-0 sm:max-w-4xl">
         <Tabs orientation="vertical" defaultValue={SECTIONS[0].id} className="min-h-0 min-w-0 flex-1 gap-0">
           <div className="flex w-48 shrink-0 flex-col gap-3 border-r bg-muted/40 p-3">
             <DialogTitle className="px-2 pt-1.5 text-base">Settings</DialogTitle>
@@ -163,7 +157,7 @@ function GeneralSettings() {
 }
 
 function AppearanceSettings() {
-  const { accent, ribbon, uiFont, codeFont, codeFontSize, codeLigatures, update, resetFonts } = useAppearance();
+  const { accent, ribbon, uiFont, codeFont, uiFontSize, codeFontSize, codeLigatures, update, resetFonts } = useAppearance();
 
   return (
     <div className="flex flex-col gap-6">
@@ -183,7 +177,7 @@ function AppearanceSettings() {
         <div className="flex items-center justify-between">
           <h3 className="px-1 text-xs font-medium text-muted-foreground">Fonts</h3>
           <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={resetFonts}>
-            <HugeiconsIcon icon={Undo02Icon} /> Reset
+            <HugeiconsIcon icon={icons.reset} /> Reset
           </Button>
         </div>
         <SettingsGroup>
@@ -196,6 +190,21 @@ function AppearanceSettings() {
                 {Object.entries(UI_FONTS).map(([id, font]) => (
                   <SelectItem key={id} value={id} style={{ fontFamily: font.stack }}>
                     {font.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </SettingRow>
+
+          <SettingRow label="Interface font size">
+            <Select value={String(uiFontSize)} onValueChange={(v) => update({ uiFontSize: Number(v) })}>
+              <SelectTrigger size="sm" className="w-44">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {UI_FONT_SIZES.map((size) => (
+                  <SelectItem key={size} value={String(size)}>
+                    {size}px
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -288,7 +297,7 @@ function UpdateSettings() {
         }
       >
         <Button variant="outline" size="sm" disabled={state.step === "checking"} onClick={checkNow}>
-          {state.step === "checking" ? <Spinner /> : <HugeiconsIcon icon={RefreshIcon} />} Check now
+          {state.step === "checking" ? <Spinner /> : <HugeiconsIcon icon={icons.checkForUpdates} />} Check now
         </Button>
       </SettingRow>
 

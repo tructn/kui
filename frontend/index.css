@@ -8,6 +8,7 @@
 @import "@fontsource/be-vietnam-pro/500.css";
 @import "@fontsource/be-vietnam-pro/600.css";
 @import "@fontsource/be-vietnam-pro/700.css";
+@import "@fontsource/patrick-hand/400.css";
 @import "@fontsource-variable/cascadia-code";
 @import "@fontsource-variable/fira-code";
 @import "@fontsource-variable/jetbrains-mono";
@@ -126,25 +127,30 @@
     --sidebar-ring: var(--brand);
 }
 
+/*
+ * Soft charcoal greys after ChatGPT's dark theme rather than near-black: the sidebar sits a step
+ * below the canvas, and raised surfaces (cards, hover, menus) step lighter instead of relying on
+ * shadows, which barely show on dark backgrounds.
+ */
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
+    --background: #212121;
+    --foreground: #ececec;
+    --card: #262626;
+    --card-foreground: #ececec;
+    --popover: #353535;
+    --popover-foreground: #ececec;
+    --secondary: #2f2f2f;
+    --secondary-foreground: #ececec;
     --json-key: oklch(0.8 0.1 265);
     --json-string: oklch(0.82 0.14 150);
     --json-number: oklch(0.83 0.13 70);
     --json-boolean: oklch(0.8 0.14 310);
     --json-null: oklch(0.65 0 0);
     --json-punct: oklch(0.6 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
+    --muted: #2f2f2f;
+    --muted-foreground: #b4b4b4;
+    --accent: #2f2f2f;
+    --accent-foreground: #ececec;
     --destructive: oklch(0.704 0.191 22.216);
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
@@ -153,11 +159,11 @@
     --chart-3: oklch(0.439 0 0);
     --chart-4: oklch(0.371 0 0);
     --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar: #181818;
+    --sidebar-foreground: #ececec;
+    --sidebar-accent: #2a2a2a;
+    --sidebar-accent-foreground: #ececec;
+    --sidebar-border: oklch(1 0 0 / 8%);
 }
 
 /*
