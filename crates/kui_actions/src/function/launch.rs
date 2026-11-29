@@ -187,6 +187,8 @@ mod tests {
         assert_eq!(env(Language::Go, &target()).unwrap().len(), 1);
     }
 
+    // The shim is found by joining Unix-style paths, which Windows' `Path` doesn't split the same way.
+    #[cfg(unix)]
     #[test]
     fn runs_a_class_library_under_the_test_tools_shim() {
         let dir = TestDir::new();

@@ -57,12 +57,14 @@ impl Host {
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
-
     use super::*;
 
+    // `split_paths` and `join_paths` use the running OS's separator, so a Unix host can only be checked on Unix.
+    #[cfg(unix)]
     #[test]
     fn adds_tool_folders_after_the_inherited_path() {
+        use std::path::Path;
+
         let host = Host { windows: false, home: Some("/Users/me".into()) };
         let path = host.search_path(Some("/usr/bin:/custom".into())).unwrap();
         let dirs: Vec<PathBuf> = std::env::split_paths(&path).collect();
