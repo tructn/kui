@@ -106,6 +106,9 @@ pub async fn generate(
         let records: Vec<GeneratedRecord> = (next..end).map(|i| compiled.render(i, &mut rng)).collect();
 
         let mut deliveries = Vec::with_capacity(records.len());
+        // A record librdkafka refuses outright (too large, unknown partition) ends the run, but
+        // what was already queued still gets its delivery report and counts in the tally.
+        let mut refused = None;
         for record in &records {
             let headers = record
                 .headers
@@ -127,8 +130,14 @@ pub async fn generate(
                         out = back;
                         tokio::time::sleep(Duration::from_millis(20)).await;
                     }
-                    Err((e, _)) => return Err(e.into()),
+                    Err((e, _)) => {
+                        refused = Some(e.to_string());
+                        break;
+                    }
                 }
+            }
+            if refused.is_some() {
+                break;
             }
         }
 
@@ -141,6 +150,14 @@ pub async fn generate(
                 }
                 Err(_) => stats.failed += 1,
             }
+        }
+        if let Some(error) = refused {
+            if stats.sent == 0 {
+                return Err(Error::msg(error));
+            }
+            stats.failed += 1;
+            stats.first_error.get_or_insert(error);
+            break;
         }
         next = end;
         stats.elapsed_ms = started.elapsed().as_millis() as u64;
