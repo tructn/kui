@@ -1,9 +1,9 @@
-import { RefreshIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
 import { JsonTree, JsonTreeBoundary } from "@/components/json-tree";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { icons } from "@/lib/icons";
 import { parseJson } from "@/lib/json-tree";
 import { cn } from "@/lib/utils";
 
@@ -34,7 +34,7 @@ export function RecordPreview({ records, error, loading, stale, onShuffle }: Rec
           title="New samples"
           onClick={onShuffle}
         >
-          <HugeiconsIcon icon={RefreshIcon} />
+          <HugeiconsIcon icon={icons.regenerate} />
         </Button>
       </div>
       {error && (

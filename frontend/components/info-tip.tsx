@@ -1,4 +1,3 @@
-import { InformationCircleIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ReactNode } from "react";
 
@@ -7,6 +6,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { icons } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
 /** A small info icon that explains something on hover or focus. */
@@ -30,7 +30,7 @@ export function InfoTip({
             className,
           )}
         >
-          <HugeiconsIcon icon={InformationCircleIcon} className="size-3.5" />
+          <HugeiconsIcon icon={icons.info} className="size-3.5" />
         </button>
       </TooltipTrigger>
       <TooltipContent>{children}</TooltipContent>

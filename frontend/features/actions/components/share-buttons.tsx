@@ -1,8 +1,8 @@
-import { FileExportIcon, FileImportIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { icons } from "@/lib/icons";
 
 import { useExportActions, useImportActions } from "../queries";
 
@@ -25,7 +25,7 @@ export function ImportActionsButton({ clusterId, variant = "outline" }: { cluste
         })
       }
     >
-      <HugeiconsIcon icon={FileImportIcon} /> Import
+      <HugeiconsIcon icon={icons.importFile} /> Import
     </Button>
   );
 }
@@ -51,7 +51,7 @@ export function ExportActionsButton({ clusterId, actionIds, label = "Export" }: 
         })
       }
     >
-      <HugeiconsIcon icon={FileExportIcon} /> {label}
+      <HugeiconsIcon icon={icons.exportFile} /> {label}
     </Button>
   );
 }

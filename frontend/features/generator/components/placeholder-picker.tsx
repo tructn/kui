@@ -1,10 +1,10 @@
-import { PlusSignIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { icons } from "@/lib/icons";
 
 import { useGenerators } from "../queries";
 
@@ -17,7 +17,7 @@ export function PlaceholderPicker({ onInsert }: { onInsert: (snippet: string) =>
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button type="button" size="sm" variant="outline">
-          <HugeiconsIcon icon={PlusSignIcon} /> Placeholder
+          <HugeiconsIcon icon={icons.add} /> Placeholder
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-96 p-0">

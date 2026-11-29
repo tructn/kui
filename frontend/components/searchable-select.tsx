@@ -1,10 +1,10 @@
-import { UnfoldMoreIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { icons } from "@/lib/icons";
 import { matchByName } from "@/lib/name-search";
 import { cn } from "@/lib/utils";
 
@@ -68,7 +68,7 @@ export function SearchableSelect({
           }}
         >
           <span className={cn("truncate", !value && "text-muted-foreground")}>{value || placeholder}</span>
-          <HugeiconsIcon icon={UnfoldMoreIcon} className="text-muted-foreground" />
+          <HugeiconsIcon icon={icons.dropdown} className="text-muted-foreground" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-(--radix-popover-trigger-width) min-w-64 p-0">

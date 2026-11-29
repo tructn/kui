@@ -1,4 +1,3 @@
-import { InsertColumnRightIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useMemo, useState } from "react";
 import { create } from "zustand";
@@ -19,6 +18,7 @@ import {
 import { useShortcut } from "@/hooks/use-shortcut";
 import { useViewValue } from "@/hooks/use-view-state";
 import { formatNumber } from "@/lib/format";
+import { icons } from "@/lib/icons";
 import { matchByName } from "@/lib/name-search";
 
 import { useTopics } from "../queries";
@@ -79,7 +79,7 @@ function TopicResults({ onSelect }: { onSelect: (topic: string) => void }) {
           <CommandGroup heading="Topics">
             {shown.map((t) => (
               <CommandItem key={t.name} value={t.name} onSelect={onSelect}>
-                <HugeiconsIcon icon={InsertColumnRightIcon} />
+                <HugeiconsIcon icon={icons.topic} />
                 <span className="min-w-0 truncate font-mono">{t.name}</span>
                 {t.internal && <Badge variant="outline">internal</Badge>}
                 {/* A shortcut slot hides CommandItem's trailing check icon, which would otherwise split the ml-auto space. */}

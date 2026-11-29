@@ -1,9 +1,3 @@
-import {
-  ArrowLeft01Icon,
-  ArrowLeftDoubleIcon,
-  ArrowRight01Icon,
-  ArrowRightDoubleIcon,
-} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ReactElement, ReactNode } from "react";
 
@@ -15,6 +9,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import type { Pager } from "@/hooks/use-pagination";
 import { useShortcut } from "@/hooks/use-shortcut";
 import { formatNumber } from "@/lib/format";
+import { icons } from "@/lib/icons";
 import { PAGE_SIZES } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
 
@@ -111,7 +106,7 @@ function TablePagination({ pager, shortcuts }: { pager: Pager<unknown>; shortcut
         </span>
         <div className="flex items-center gap-0.5">
           <Button variant="ghost" size="icon-xs" aria-label="First page" disabled={first} onClick={() => setPage(0)}>
-            <HugeiconsIcon icon={ArrowLeftDoubleIcon} />
+            <HugeiconsIcon icon={icons.firstPage} />
           </Button>
           <ShortcutTooltip label="Previous page" shortcut={shortcuts ? "[" : undefined}>
             <Button
@@ -122,7 +117,7 @@ function TablePagination({ pager, shortcuts }: { pager: Pager<unknown>; shortcut
               disabled={first}
               onClick={() => setPage(page - 1)}
             >
-              <HugeiconsIcon icon={ArrowLeft01Icon} />
+              <HugeiconsIcon icon={icons.chevronLeft} />
             </Button>
           </ShortcutTooltip>
           <ShortcutTooltip label="Next page" shortcut={shortcuts ? "]" : undefined}>
@@ -134,7 +129,7 @@ function TablePagination({ pager, shortcuts }: { pager: Pager<unknown>; shortcut
               disabled={last}
               onClick={() => setPage(page + 1)}
             >
-              <HugeiconsIcon icon={ArrowRight01Icon} />
+              <HugeiconsIcon icon={icons.chevronRight} />
             </Button>
           </ShortcutTooltip>
           {hasNext === undefined && (
@@ -145,7 +140,7 @@ function TablePagination({ pager, shortcuts }: { pager: Pager<unknown>; shortcut
               disabled={last}
               onClick={() => setPage(pageCount - 1)}
             >
-              <HugeiconsIcon icon={ArrowRightDoubleIcon} />
+              <HugeiconsIcon icon={icons.lastPage} />
             </Button>
           )}
         </div>

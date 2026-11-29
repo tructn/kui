@@ -1,4 +1,3 @@
-import { ReloadIcon, Search01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useMemo, useState } from "react";
 
@@ -18,6 +17,7 @@ import { useRowNavigation } from "@/hooks/use-row-navigation";
 import { useSort, type SortColumns } from "@/hooks/use-sort";
 import { useViewSearch } from "@/hooks/use-view-state";
 import { formatNumber } from "@/lib/format";
+import { icons } from "@/lib/icons";
 
 import { useConsumerGroupLags, useConsumerGroups } from "../queries";
 import type { GroupLag, GroupSummary } from "../types";
@@ -66,7 +66,7 @@ export function ConsumerGroupsPage() {
         actions={
           <Button variant="ghost" size="icon-sm" aria-label="Refresh" onClick={refresh}>
             <HugeiconsIcon
-              icon={ReloadIcon}
+              icon={icons.refresh}
               className={groups.isFetching || lags.isFetching ? "animate-spin" : undefined}
             />
           </Button>
@@ -75,7 +75,7 @@ export function ConsumerGroupsPage() {
       <div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
         <div className="relative max-w-sm">
           <HugeiconsIcon
-            icon={Search01Icon}
+            icon={icons.search}
             className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
           />
           <Input

@@ -1,4 +1,3 @@
-import { Calendar03Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useId, useState } from "react";
 
@@ -8,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { formatDateTime } from "@/lib/format";
+import { icons } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
 interface DateTimePickerProps {
@@ -75,7 +75,7 @@ export function DateTimePicker({ value, onChange, label, className }: DateTimePi
           aria-label={`${label}: ${formatDateTime(value.getTime())}`}
         >
           <span className="tabular-nums">{formatDateTime(value.getTime())}</span>
-          <HugeiconsIcon icon={Calendar03Icon} className="text-muted-foreground" />
+          <HugeiconsIcon icon={icons.calendar} className="text-muted-foreground" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto overflow-hidden p-0" align="start" aria-label={label}>

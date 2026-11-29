@@ -1,4 +1,3 @@
-import { PlusSignIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -17,6 +16,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
+import { icons } from "@/lib/icons";
 import { parseKeyValueLines } from "@/lib/key-value";
 
 import { useCreateTopic } from "../queries";
@@ -56,7 +56,7 @@ export function CreateTopicDialog({ clusterId, onCreated }: CreateTopicDialogPro
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button size="sm">
-          <HugeiconsIcon icon={PlusSignIcon} /> New topic
+          <HugeiconsIcon icon={icons.add} /> New topic
         </Button>
       </DialogTrigger>
       <DialogContent>

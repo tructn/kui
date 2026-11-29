@@ -1,4 +1,3 @@
-import { ReloadIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
 import { useClusterId } from "@/app/stores/navigation-store";
@@ -15,6 +14,7 @@ import { useColumnResize } from "@/hooks/use-column-resize";
 import { usePagination } from "@/hooks/use-pagination";
 import { useSort, type SortColumns } from "@/hooks/use-sort";
 import { formatNumber } from "@/lib/format";
+import { icons } from "@/lib/icons";
 import { maskAddress, maskPort } from "@/lib/mask";
 
 import { useClusterOverview } from "../queries";
@@ -48,7 +48,7 @@ export function BrokersPage() {
         description="Cluster health and partition distribution"
         actions={
           <Button variant="ghost" size="icon-sm" aria-label="Refresh" onClick={() => overview.refetch()}>
-            <HugeiconsIcon icon={ReloadIcon} className={overview.isFetching ? "animate-spin" : undefined} />
+            <HugeiconsIcon icon={icons.refresh} className={overview.isFetching ? "animate-spin" : undefined} />
           </Button>
         }
       />

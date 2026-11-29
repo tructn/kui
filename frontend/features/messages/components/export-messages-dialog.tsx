@@ -1,4 +1,3 @@
-import { Download01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -18,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { formatDateTime, formatNumber } from "@/lib/format";
+import { icons } from "@/lib/icons";
 
 import { useExportMessages } from "../queries";
 import type { BrowseRequest, ExportFormat, ExportSource, MessageRef } from "../types";
@@ -89,7 +89,7 @@ export function ExportMessagesDialog({ clusterId, request, pageCount, selected, 
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" disabled={disabled}>
-          <HugeiconsIcon icon={Download01Icon} /> Export
+          <HugeiconsIcon icon={icons.download} /> Export
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
@@ -154,7 +154,7 @@ export function ExportMessagesDialog({ clusterId, request, pageCount, selected, 
           </FieldGroup>
           <DialogFooter>
             <Button type="submit" disabled={!canExport || exporter.isPending}>
-              {exporter.isPending ? <Spinner /> : <HugeiconsIcon icon={Download01Icon} />}
+              {exporter.isPending ? <Spinner /> : <HugeiconsIcon icon={icons.download} />}
               {exporter.isPending ? "Exporting…" : "Save as…"}
             </Button>
           </DialogFooter>

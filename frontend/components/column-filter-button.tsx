@@ -1,4 +1,3 @@
-import { FilterIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 
@@ -8,6 +7,7 @@ import { Command, CommandGroup, CommandItem, CommandList } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { isFilterActive, type ColumnFilter } from "@/lib/column-filter";
+import { icons } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
 export interface FilterOption {
@@ -39,7 +39,7 @@ export function ColumnFilterButton({ label, filter, onChange, options }: ColumnF
           aria-pressed={active}
           className={cn("size-6", active ? "text-primary" : "text-muted-foreground opacity-60 hover:opacity-100")}
         >
-          <HugeiconsIcon icon={FilterIcon} className="size-3.5" />
+          <HugeiconsIcon icon={icons.filter} className="size-3.5" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-56 p-0" aria-label={`Filter ${label.toLowerCase()}`}>

@@ -11,11 +11,13 @@
   "no unprompted changes" e2e spec, so don't call `invoke` directly.
 - `frontend/features/*/types.ts` hand-mirrors the Rust models. Change both in the same commit.
 - `frontend/components/ui` is shadcn output. Add components with the shadcn CLI, don't hand-edit them.
+- Icons come from `icons` in `frontend/lib/icons.ts`, keyed by meaning (`icons.topic`, `icons.delete`). Don't import
+  `@hugeicons/core-free-icons` elsewhere; `lib/icons.test.ts` fails the build if you do.
 
 ## Design
 
 - **Single responsibility.** A command adapts IPC, a service holds the logic, a model is data. Keep pure logic
-  (paging windows, codecs, reset plans, completion) in its own module so it is unit-tested without Kafka or a DOM.
+  (paging windows, codecs, completion) in its own module so it is unit-tested without Kafka or a DOM.
 - **Depend on abstractions at the edges.** Side effects sit behind small traits or functions (`SecretStore`,
   `Record`, `callCommand`) so tests swap in fakes. Don't add a trait with only one implementation and no test
   double.
@@ -63,7 +65,7 @@
 
 ## Security
 
-- Operations that change a cluster (delete, reset offsets, produce) must be explicit user actions, and browsing
+- Operations that change a cluster (delete, produce) must be explicit user actions, and browsing
   must never send one.
 - Treat message keys, values and headers as untrusted: render them as text, never as HTML or URLs.
 - Never log or serialize cluster credentials. They go through `clusters/secrets.rs`.

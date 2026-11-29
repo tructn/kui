@@ -1,8 +1,8 @@
-import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState, type ReactNode } from "react";
 
 import { formatNumber } from "@/lib/format";
+import { icons } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
 import type { PartitionOffset, TopicProgress } from "../types";
@@ -37,7 +37,7 @@ export function ProgressSection({ title, extra, progress, offsets, defaultOpen =
             onClick={() => setOpen(!open)}
           >
             <HugeiconsIcon
-              icon={ArrowRight01Icon}
+              icon={icons.chevronRight}
               className={cn("size-4 shrink-0 transition-transform", open && "rotate-90")}
             />
             <span className="truncate font-mono">{title}</span>

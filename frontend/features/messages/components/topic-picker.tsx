@@ -1,4 +1,3 @@
-import { UnfoldMoreIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useMemo, useState } from "react";
 
@@ -6,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { formatNumber } from "@/lib/format";
+import { icons } from "@/lib/icons";
 import { matchByName } from "@/lib/name-search";
 
 import type { CopyTarget } from "../types";
@@ -60,7 +60,7 @@ export function TopicPicker({ id, value, options, currentTopic, onChange }: Topi
           }}
         >
           <span className="truncate">{value}</span>
-          <HugeiconsIcon icon={UnfoldMoreIcon} className="text-muted-foreground" />
+          <HugeiconsIcon icon={icons.dropdown} className="text-muted-foreground" />
         </Button>
       </PopoverTrigger>
       <PopoverContent

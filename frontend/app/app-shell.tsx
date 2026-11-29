@@ -12,7 +12,8 @@ import { UpdateDialog, useAutomaticUpdateCheck } from "./update-dialog";
 export function AppShell() {
   const clusterId = useNavigation((s) => s.clusterId);
   const { data: clusters = [], isPending } = useClusters();
-  const hasActiveCluster = clusterId != null && clusters.some((c) => c.id === clusterId);
+  const hasActiveCluster =
+    clusterId != null && clusters.some((c) => c.id === clusterId);
   // A remembered cluster opens straight on its page: don't flash the welcome screen while the list loads.
   const restoring = clusterId != null && isPending;
   useAutomaticUpdateCheck();

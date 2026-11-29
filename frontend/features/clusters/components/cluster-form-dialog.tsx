@@ -1,4 +1,3 @@
-import { Alert02Icon, CheckmarkCircle02Icon, PlugSocketIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -28,6 +27,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { icons } from "@/lib/icons";
 import { formatKeyValueLines, parseKeyValueLines } from "@/lib/key-value";
 import { cn } from "@/lib/utils";
 
@@ -192,7 +192,7 @@ function ClusterForm({ initial, onSaved }: { initial: ClusterConfig; onSaved: (c
             </Field>
             {mechanism === "PLAIN" && form.securityProtocol === "SASL_PLAINTEXT" && (
               <Alert variant="destructive">
-                <HugeiconsIcon icon={Alert02Icon} />
+                <HugeiconsIcon icon={icons.warning} />
                 <AlertTitle>The password will be sent unencrypted</AlertTitle>
                 <AlertDescription>
                   PLAIN over SASL_PLAINTEXT lets anyone on the network read it. Use SASL_SSL, or SCRAM if the cluster
@@ -310,7 +310,7 @@ function ClusterForm({ initial, onSaved }: { initial: ClusterConfig; onSaved: (c
                   </Field>
                   {!form.sslVerifyHostname && (
                     <Alert variant="destructive">
-                      <HugeiconsIcon icon={Alert02Icon} />
+                      <HugeiconsIcon icon={icons.warning} />
                       <AlertTitle>Hostname check is off</AlertTitle>
                       <AlertDescription>
                         Any server with a certificate from a trusted CA could pose as the broker and read your traffic.
@@ -358,9 +358,9 @@ function ClusterForm({ initial, onSaved }: { initial: ClusterConfig; onSaved: (c
           {test.isPending ? (
             <Spinner />
           ) : test.isSuccess ? (
-            <HugeiconsIcon icon={CheckmarkCircle02Icon} className="text-emerald-500" />
+            <HugeiconsIcon icon={icons.success} className="text-emerald-500" />
           ) : (
-            <HugeiconsIcon icon={PlugSocketIcon} />
+            <HugeiconsIcon icon={icons.testConnection} />
           )}
           {test.isSuccess ? `Connected · ${test.data} broker${test.data === 1 ? "" : "s"}` : "Test connection"}
         </Button>

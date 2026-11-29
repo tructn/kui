@@ -1,11 +1,3 @@
-import {
-  Database01Icon,
-  Delete02Icon,
-  PencilEdit02Icon,
-  PlusSignIcon,
-  Tick02Icon,
-  UnfoldMoreIcon,
-} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -35,6 +27,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
+import { icons } from "@/lib/icons";
 import { maskAddress, maskClusterName } from "@/lib/mask";
 
 import { useClusters, useDeleteCluster } from "../queries";
@@ -90,7 +83,7 @@ export function ClusterSwitcher() {
                       : "No cluster selected"}
                   </span>
                 </div>
-                <HugeiconsIcon icon={UnfoldMoreIcon} className="ml-auto" />
+                <HugeiconsIcon icon={icons.dropdown} className="ml-auto" />
               </SidebarMenuButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent
@@ -104,14 +97,14 @@ export function ClusterSwitcher() {
                   key={c.id}
                   onSelect={() => selectCluster(c.id)}
                 >
-                  <HugeiconsIcon icon={Database01Icon} />
+                  <HugeiconsIcon icon={icons.cluster} />
                   <span className="flex-1 truncate">{label(c)}</span>
-                  {c.id === clusterId && <HugeiconsIcon icon={Tick02Icon} />}
+                  {c.id === clusterId && <HugeiconsIcon icon={icons.selected} />}
                 </DropdownMenuItem>
               ))}
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => setDialog({ kind: "add" })}>
-                <HugeiconsIcon icon={PlusSignIcon} /> Add cluster
+                <HugeiconsIcon icon={icons.add} /> Add cluster
               </DropdownMenuItem>
               {active && (
                 <>
@@ -120,7 +113,7 @@ export function ClusterSwitcher() {
                       setDialog({ kind: "edit", cluster: active })
                     }
                   >
-                    <HugeiconsIcon icon={PencilEdit02Icon} /> Edit {label(active)}
+                    <HugeiconsIcon icon={icons.edit} /> Edit {label(active)}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     variant="destructive"
@@ -128,7 +121,7 @@ export function ClusterSwitcher() {
                       setDialog({ kind: "delete", cluster: active })
                     }
                   >
-                    <HugeiconsIcon icon={Delete02Icon} /> Remove {label(active)}
+                    <HugeiconsIcon icon={icons.delete} /> Remove {label(active)}
                   </DropdownMenuItem>
                 </>
               )}

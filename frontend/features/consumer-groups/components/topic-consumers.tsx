@@ -1,8 +1,8 @@
-import { ReloadIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
 import { emptyText, ErrorState } from "@/components/query-states";
 import { Button } from "@/components/ui/button";
+import { icons } from "@/lib/icons";
 
 import { useTopicConsumers } from "../queries";
 import { GroupStateBadge } from "./group-state-badge";
@@ -18,7 +18,7 @@ export function TopicConsumers({ clusterId, topic }: { clusterId: string; topic:
       <div className="flex items-center justify-between gap-2">
         <ProgressLegend />
         <Button variant="ghost" size="icon-sm" aria-label="Refresh consumers" onClick={() => consumers.refetch()}>
-          <HugeiconsIcon icon={ReloadIcon} className={consumers.isFetching ? "animate-spin" : undefined} />
+          <HugeiconsIcon icon={icons.refresh} className={consumers.isFetching ? "animate-spin" : undefined} />
         </Button>
       </div>
       {consumers.error && <ErrorState error={consumers.error} onRetry={() => consumers.refetch()} />}

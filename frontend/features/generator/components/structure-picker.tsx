@@ -1,4 +1,3 @@
-import { ArrowDown01Icon, Database01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
 import {
@@ -11,6 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatNumber } from "@/lib/format";
+import { icons } from "@/lib/icons";
 
 import type { Structure } from "../infer";
 import { TemplateChip } from "./template-chip";
@@ -61,7 +61,7 @@ function SingleEnvelope({
     <Tooltip>
       <TooltipTrigger asChild>
         <TemplateChip selected={selected} onClick={() => onPick(structure)}>
-          <HugeiconsIcon icon={Database01Icon} />
+          <HugeiconsIcon icon={icons.structure} />
           Envelope
           {/* The tooltip only mounts on hover, so screen readers get the shape here. */}
           <span className="sr-only">{shape}</span>
@@ -85,10 +85,10 @@ function EnvelopeMenu({ structures, sampled, active, onPick }: StructurePickerPr
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <TemplateChip selected={activeIndex >= 0}>
-          <HugeiconsIcon icon={Database01Icon} />
+          <HugeiconsIcon icon={icons.structure} />
           {activeIndex >= 0 ? `Envelope ${activeIndex + 1}` : "Envelope"}
           <span className="text-xs text-muted-foreground tabular-nums">{structures.length}</span>
-          <HugeiconsIcon icon={ArrowDown01Icon} />
+          <HugeiconsIcon icon={icons.chevronDown} />
           {/* The menu only mounts when open, so screen readers get the current shape here. */}
           {shown && <span className="sr-only">{describe(shown)}</span>}
         </TemplateChip>

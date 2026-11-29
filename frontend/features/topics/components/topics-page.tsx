@@ -1,11 +1,3 @@
-import {
-  Cancel01Icon,
-  Delete02Icon,
-  RegexIcon,
-  ReloadIcon,
-  Search01Icon,
-  ServerCogIcon,
-} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useMemo, useState } from "react";
 
@@ -26,6 +18,7 @@ import { useRowNavigation } from "@/hooks/use-row-navigation";
 import { useSort, type SortColumns } from "@/hooks/use-sort";
 import { useViewSearch, useViewState } from "@/hooks/use-view-state";
 import { formatNumber } from "@/lib/format";
+import { icons } from "@/lib/icons";
 import { nameFilter } from "@/lib/name-search";
 
 import { useTopics } from "../queries";
@@ -97,7 +90,7 @@ export function TopicsPage() {
         actions={
           <>
             <Button variant="ghost" size="icon-sm" aria-label="Refresh" onClick={() => topics.refetch()}>
-              <HugeiconsIcon icon={ReloadIcon} className={topics.isFetching ? "animate-spin" : undefined} />
+              <HugeiconsIcon icon={icons.refresh} className={topics.isFetching ? "animate-spin" : undefined} />
             </Button>
             <CreateTopicDialog clusterId={clusterId} onCreated={openTopic} />
           </>
@@ -108,7 +101,7 @@ export function TopicsPage() {
           <div className="flex w-full max-w-sm flex-col gap-1">
             <InputGroup>
               <InputGroupAddon>
-                <HugeiconsIcon icon={Search01Icon} />
+                <HugeiconsIcon icon={icons.search} />
               </InputGroupAddon>
               <InputGroupInput
                 placeholder={regex ? "Filter topics by regex" : "Filter topics"}
@@ -128,7 +121,7 @@ export function TopicsPage() {
                       aria-pressed={regex}
                       onClick={() => setRegex(!regex)}
                     >
-                      <HugeiconsIcon icon={RegexIcon} />
+                      <HugeiconsIcon icon={icons.regex} />
                     </InputGroupButton>
                   </TooltipTrigger>
                   <TooltipContent>Use regular expression</TooltipContent>
@@ -142,7 +135,7 @@ export function TopicsPage() {
                       aria-pressed={showInternal}
                       onClick={() => setShowInternal(!showInternal)}
                     >
-                      <HugeiconsIcon icon={ServerCogIcon} />
+                      <HugeiconsIcon icon={icons.internalTopics} />
                     </InputGroupButton>
                   </TooltipTrigger>
                   <TooltipContent>Show internal</TooltipContent>
@@ -163,11 +156,11 @@ export function TopicsPage() {
               <span className="font-medium tabular-nums">{selected.length}</span> selected
             </span>
             <Button variant="ghost" size="xs" onClick={() => setChecked(new Set())}>
-              <HugeiconsIcon icon={Cancel01Icon} /> Clear
+              <HugeiconsIcon icon={icons.clear} /> Clear
             </Button>
             <div className="flex-1" />
             <Button variant="destructive" size="sm" onClick={() => setConfirmOpen(true)}>
-              <HugeiconsIcon icon={Delete02Icon} />
+              <HugeiconsIcon icon={icons.delete} />
               Delete {selected.length} {selected.length === 1 ? "topic" : "topics"}
             </Button>
           </div>
@@ -245,7 +238,7 @@ export function TopicsPage() {
                             aria-label={`Delete ${t.name}`}
                             className="text-muted-foreground hover:text-destructive"
                           >
-                            <HugeiconsIcon icon={Delete02Icon} />
+                            <HugeiconsIcon icon={icons.delete} />
                           </Button>
                         }
                       />

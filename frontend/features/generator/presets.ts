@@ -1,11 +1,6 @@
-import {
-  CreditCardIcon,
-  CursorPointer01Icon,
-  ShoppingCart01Icon,
-  TemperatureIcon,
-  UserAdd01Icon,
-} from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
+
+import { icons } from "@/lib/icons";
 
 import type { RecordTemplate } from "./types";
 
@@ -19,7 +14,7 @@ export interface Preset {
 export const PRESETS: Preset[] = [
   {
     label: "E-commerce",
-    icon: ShoppingCart01Icon,
+    icon: icons.presetEcommerce,
     template: {
       key: "order-{{seq}}",
       value: `{
@@ -42,7 +37,7 @@ export const PRESETS: Preset[] = [
   },
   {
     label: "Sign-ups",
-    icon: UserAdd01Icon,
+    icon: icons.presetSignups,
     template: {
       key: "{{uuid}}",
       value: `{
@@ -67,7 +62,7 @@ export const PRESETS: Preset[] = [
   },
   {
     label: "Clickstream",
-    icon: CursorPointer01Icon,
+    icon: icons.presetClickstream,
     template: {
       key: "session-{{hex 12}}",
       value: `{
@@ -83,7 +78,7 @@ export const PRESETS: Preset[] = [
   },
   {
     label: "IoT sensors",
-    icon: TemperatureIcon,
+    icon: icons.presetIot,
     template: {
       key: "sensor-{{int 1 20}}",
       value: `{
@@ -99,7 +94,7 @@ export const PRESETS: Preset[] = [
   },
   {
     label: "Payments",
-    icon: CreditCardIcon,
+    icon: icons.presetPayments,
     template: {
       key: "{{uuid}}",
       value: `{

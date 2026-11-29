@@ -1,8 +1,8 @@
-import { ArrowDown02Icon, ArrowUp02Icon, UnfoldMoreIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ComponentProps, ReactNode } from "react";
 
 import { TableHead } from "@/components/ui/table";
+import { icons } from "@/lib/icons";
 import type { SortState } from "@/lib/sort";
 import { cn } from "@/lib/utils";
 
@@ -32,10 +32,10 @@ export function SortableTableHead<K extends string>({
   const direction = sort?.key === column ? sort.direction : null;
   const Icon =
     direction === "asc"
-      ? ArrowUp02Icon
+      ? icons.sortAscending
       : direction === "desc"
-        ? ArrowDown02Icon
-        : UnfoldMoreIcon;
+        ? icons.sortDescending
+        : icons.sortNone;
   return (
     <TableHead
       aria-sort={

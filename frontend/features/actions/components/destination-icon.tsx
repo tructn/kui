@@ -1,15 +1,15 @@
-import { FunctionIcon, FunctionSquareIcon, GlobalIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 
+import { icons } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
 import type { DestinationId } from "../destinations";
 
 // Provider tints echo each cloud's console colours, so a card reads as AWS or Azure at a glance.
 const ICONS: Record<DestinationId, { icon: IconSvgElement; tint: string }> = {
-  localLambda: { icon: FunctionIcon, tint: "bg-orange-500/10 text-orange-600 dark:text-orange-400" },
-  localAzureFunction: { icon: FunctionSquareIcon, tint: "bg-sky-500/10 text-sky-600 dark:text-sky-400" },
-  http: { icon: GlobalIcon, tint: "bg-violet-500/10 text-violet-600 dark:text-violet-400" },
+  localLambda: { icon: icons.localLambda, tint: "bg-orange-500/10 text-orange-600 dark:text-orange-400" },
+  localAzureFunction: { icon: icons.localAzureFunction, tint: "bg-sky-500/10 text-sky-600 dark:text-sky-400" },
+  http: { icon: icons.http, tint: "bg-violet-500/10 text-violet-600 dark:text-violet-400" },
 };
 
 export function DestinationIcon({ id, size = "md", className }: { id: DestinationId; size?: "sm" | "md"; className?: string }) {

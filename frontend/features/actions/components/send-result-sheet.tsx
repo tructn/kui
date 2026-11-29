@@ -1,4 +1,3 @@
-import { AlertCircleIcon, ArrowRight02Icon, Bug01Icon, StopIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useMutationState, type MutationState } from "@tanstack/react-query";
 import { useRef, useState } from "react";
@@ -8,6 +7,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
+import { icons } from "@/lib/icons";
 
 import { MAX_TIMEOUT_SECS } from "../draft";
 import { actionKeys, useSendToAction, useStopAction, type SendRequest } from "../queries";
@@ -61,27 +61,27 @@ function SendBody({ clusterId, request, state }: { clusterId: string; request: S
     <>
       <SheetHeader className="border-b">
         <SheetTitle className="flex items-center gap-2">
-          <HugeiconsIcon icon={Bug01Icon} className="size-4" aria-hidden />
+          <HugeiconsIcon icon={icons.debug} className="size-4" aria-hidden />
           {action.name}
         </SheetTitle>
         <SheetDescription className="flex items-center gap-1.5 font-mono">
           partition {partition} · offset {offset}
-          <HugeiconsIcon icon={ArrowRight02Icon} className="size-3" aria-label="sent to" />
+          <HugeiconsIcon icon={icons.flowsTo} className="size-3" aria-label="sent to" />
           {action.executor.functionName}
         </SheetDescription>
         <div className="flex flex-wrap gap-2 pt-2">
           {pending ? (
             <Button size="sm" variant="outline" disabled={stop.isPending} onClick={() => stop.mutate(action.id)}>
-              <HugeiconsIcon icon={StopIcon} /> Stop waiting
+              <HugeiconsIcon icon={icons.stop} /> Stop waiting
             </Button>
           ) : (
             <Button size="sm" variant="outline" onClick={() => send.mutate(request)}>
-              <HugeiconsIcon icon={Bug01Icon} /> Send again
+              <HugeiconsIcon icon={icons.debug} /> Send again
             </Button>
           )}
         </div>
       </SheetHeader>
-      <div className="flex flex-col gap-4 overflow-y-auto p-4">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
         {pending && (
           <div role="status" className="flex items-start gap-3 rounded-lg border p-4 text-sm">
             <Spinner className="mt-0.5" />
@@ -96,7 +96,7 @@ function SendBody({ clusterId, request, state }: { clusterId: string; request: S
         )}
         {state.status === "error" && (
           <Alert variant="destructive">
-            <HugeiconsIcon icon={AlertCircleIcon} />
+            <HugeiconsIcon icon={icons.error} />
             <AlertTitle>The message wasn't sent</AlertTitle>
             <AlertDescription className="break-all whitespace-pre-wrap">{state.error?.message}</AlertDescription>
           </Alert>

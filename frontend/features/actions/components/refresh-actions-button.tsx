@@ -1,7 +1,7 @@
-import { ReloadIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
 import { Button } from "@/components/ui/button";
+import { icons } from "@/lib/icons";
 
 import { useRefreshActions } from "../queries";
 
@@ -16,7 +16,7 @@ export function RefreshActionsButton({ clusterId }: { clusterId: string }) {
       disabled={refresh.isPending}
       onClick={() => refresh.mutate()}
     >
-      <HugeiconsIcon icon={ReloadIcon} className={refresh.isPending ? "animate-spin" : undefined} />
+      <HugeiconsIcon icon={icons.refresh} className={refresh.isPending ? "animate-spin" : undefined} />
     </Button>
   );
 }

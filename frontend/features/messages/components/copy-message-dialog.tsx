@@ -1,4 +1,3 @@
-import { ArrowTurnForwardIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -16,6 +15,7 @@ import {
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { icons } from "@/lib/icons";
 
 import { useCopyMessages } from "../queries";
 import type { CopyTarget, MessageRef } from "../types";
@@ -84,7 +84,7 @@ export function CopyMessageDialog({ clusterId, topic, messages, targets, onCopie
     >
       <DialogTrigger asChild>
         <Button variant="outline" size="sm">
-          <HugeiconsIcon icon={ArrowTurnForwardIcon} />
+          <HugeiconsIcon icon={icons.send} />
           {single ? "Copy to topic" : `Copy ${messages.length} to topic`}
         </Button>
       </DialogTrigger>
@@ -131,8 +131,8 @@ export function CopyMessageDialog({ clusterId, topic, messages, targets, onCopie
           </FieldGroup>
           <DialogFooter>
             <Button type="submit" disabled={copy.isPending}>
-              {copy.isPending ? <Spinner /> : <HugeiconsIcon icon={ArrowTurnForwardIcon} />}
-              {targetTopic === topic ? "Duplicate" : "Copy"}
+              {copy.isPending ? <Spinner /> : <HugeiconsIcon icon={icons.send} />}
+              Send
             </Button>
           </DialogFooter>
         </form>

@@ -1,10 +1,3 @@
-import {
-  ArrowExpandIcon,
-  ArrowShrinkIcon,
-  ArrowTurnBackwardIcon,
-  Cancel01Icon,
-  FilterIcon,
-} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useState, type ReactNode } from "react";
 
@@ -12,6 +5,7 @@ import { InfoList, InfoTip } from "@/components/info-tip";
 import { MOD_KEY, ShortcutHint } from "@/components/shortcut-hint";
 import { Button } from "@/components/ui/button";
 import { useViewState } from "@/hooks/use-view-state";
+import { icons } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
 import { messagesApi } from "../api";
@@ -90,7 +84,7 @@ export function QueryBar({ query, onApply, getCatalog, onFocus, disabled, leadin
             if (applied) onApply(null);
           }}
         >
-          <HugeiconsIcon icon={Cancel01Icon} />
+          <HugeiconsIcon icon={icons.clear} />
         </Button>
       )}
       <Button
@@ -101,11 +95,11 @@ export function QueryBar({ query, onApply, getCatalog, onFocus, disabled, leadin
         title={expanded ? "Collapse to one line" : "Open the multi-line editor"}
         onClick={() => setExpanded((e) => !e)}
       >
-        {expanded ? <HugeiconsIcon icon={ArrowShrinkIcon} /> : <HugeiconsIcon icon={ArrowExpandIcon} />}
+        {expanded ? <HugeiconsIcon icon={icons.minimize} /> : <HugeiconsIcon icon={icons.maximize} />}
       </Button>
       <Button variant={pending ? "default" : "ghost"} size="xs" disabled={disabled || !pending || invalid} onClick={() => apply()}>
         Apply {expanded ? <span className="opacity-70">{MOD_KEY}</span> : null}
-        <HugeiconsIcon icon={ArrowTurnBackwardIcon} className="size-3" />
+        <HugeiconsIcon icon={icons.apply} className="size-3" />
       </Button>
     </div>
   );
@@ -117,7 +111,7 @@ export function QueryBar({ query, onApply, getCatalog, onFocus, disabled, leadin
   );
   const filterIcon = (
     <HugeiconsIcon
-      icon={FilterIcon}
+      icon={icons.filter}
       className={cn("size-3.5 shrink-0", applied ? "text-primary" : "text-muted-foreground")}
     />
   );

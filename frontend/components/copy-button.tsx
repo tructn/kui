@@ -1,4 +1,3 @@
-import { Copy01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -9,6 +8,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { icons } from "@/lib/icons";
 
 /** Copies text to the clipboard; `copied` stays true for a moment after. */
 export function useCopy() {
@@ -32,9 +32,9 @@ export function useCopy() {
 /** Copy icon that pops into a check mark once copied. */
 export function CopyIndicator({ copied }: { copied: boolean }) {
   return copied ? (
-    <HugeiconsIcon icon={Tick02Icon} className="animate-in duration-200 zoom-in-50 fade-in" />
+    <HugeiconsIcon icon={icons.copied} className="animate-in duration-200 zoom-in-50 fade-in" />
   ) : (
-    <HugeiconsIcon icon={Copy01Icon} />
+    <HugeiconsIcon icon={icons.copy} />
   );
 }
 

@@ -1,4 +1,3 @@
-import { SentIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -18,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
+import { icons } from "@/lib/icons";
 import { parseKeyValueLines } from "@/lib/key-value";
 
 import { useProduceMessage } from "../queries";
@@ -61,7 +61,7 @@ export function ProduceDialog({ clusterId, topic, partitions }: ProduceDialogPro
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button size="sm">
-          <HugeiconsIcon icon={SentIcon} /> Produce
+          <HugeiconsIcon icon={icons.send} /> Produce
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
@@ -118,7 +118,7 @@ export function ProduceDialog({ clusterId, topic, partitions }: ProduceDialogPro
           </FieldGroup>
           <DialogFooter>
             <Button type="submit" disabled={produce.isPending}>
-              {produce.isPending ? <Spinner /> : <HugeiconsIcon icon={SentIcon} />} Send
+              {produce.isPending ? <Spinner /> : <HugeiconsIcon icon={icons.send} />} Send
             </Button>
           </DialogFooter>
         </form>

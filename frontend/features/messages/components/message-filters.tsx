@@ -1,4 +1,3 @@
-import { SlidersHorizontalIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useId, useRef, useState } from "react";
 
@@ -10,6 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatDateTime } from "@/lib/format";
+import { icons } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
 import type { BrowseFilters, StartFrom } from "../types";
@@ -85,7 +85,7 @@ export function MessageFilters({ partitions, filters, onChange, disabled }: Mess
               aria-label={`Reading options: ${summary(filters)}`}
             >
               <HugeiconsIcon
-                icon={SlidersHorizontalIcon}
+                icon={icons.readingOptions}
                 className={cn(isDefault(filters) ? "text-muted-foreground" : "text-primary")}
               />
             </Button>

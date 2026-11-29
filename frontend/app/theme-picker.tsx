@@ -1,4 +1,3 @@
-import { ComputerIcon, Moon02Icon, Sun03Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { ToggleGroup } from "radix-ui";
 
@@ -13,14 +12,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { SEGMENT_ITEM as ITEM, SEGMENT_ROOT } from "@/components/segmented-control";
+import { icons } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
 import { useTheme, type Theme } from "./stores/theme-store";
 
 const THEMES: { value: Theme; label: string; icon: IconSvgElement }[] = [
-  { value: "system", label: "System", icon: ComputerIcon },
-  { value: "light", label: "Light", icon: Sun03Icon },
-  { value: "dark", label: "Dark", icon: Moon02Icon },
+  { value: "system", label: "System", icon: icons.themeSystem },
+  { value: "light", label: "Light", icon: icons.themeLight },
+  { value: "dark", label: "Dark", icon: icons.themeDark },
 ];
 
 /** System / Light / Dark segmented control. */
