@@ -1,12 +1,3 @@
-import {
-  DatabaseLightningIcon,
-  InsertColumnRightIcon,
-  Radar01Icon,
-  Search01Icon,
-  SidebarLeftIcon,
-  SlidersHorizontalIcon,
-  ZapIcon,
-} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 
 import {
@@ -29,7 +20,9 @@ import { useRunningActionCount } from "@/features/actions";
 import { ClusterSwitcher } from "@/features/clusters";
 import { useTopicSearch } from "@/features/topics";
 import { useShortcut } from "@/hooks/use-shortcut";
+import { icons } from "@/lib/icons";
 
+import { GenerationRuns } from "./generation-runs";
 import { useNavigation, type Route } from "./stores/navigation-store";
 import { useSettingsDialog } from "./stores/settings-dialog-store";
 
@@ -47,21 +40,21 @@ interface NavItem {
 const CLUSTER_ITEMS: NavItem[] = [
   {
     label: "Brokers",
-    icon: DatabaseLightningIcon,
+    icon: icons.broker,
     page: "brokers",
     route: { page: "brokers" },
     key: "1",
   },
   {
     label: "Topics",
-    icon: InsertColumnRightIcon,
+    icon: icons.topic,
     page: "topics",
     route: { page: "topics" },
     key: "2",
   },
   {
     label: "Consumer groups",
-    icon: Radar01Icon,
+    icon: icons.consumerGroup,
     page: "consumer-groups",
     route: { page: "consumer-groups" },
     key: "3",
@@ -72,7 +65,7 @@ const CLUSTER_ITEMS: NavItem[] = [
 const AUTOMATION_ITEMS: NavItem[] = [
   {
     label: "Actions",
-    icon: ZapIcon,
+    icon: icons.action,
     page: "actions",
     route: { page: "actions" },
     key: "4",
@@ -89,7 +82,12 @@ export function AppSidebar() {
   // The mobile sidebar is a full-width sheet, never the icon strip.
   const collapsed = state === "collapsed" && !isMobile;
   // Detail pages belong to their list's section.
-  const activePage = route.page === "topic" ? "topics" : route.page === "action" ? "actions" : route.page;
+  const activePage =
+    route.page === "topic"
+      ? "topics"
+      : route.page === "action"
+      ? "actions"
+      : route.page;
   useShortcut("mod+1", () => navigate(NAV_ITEMS[0].route), clusterId !== null);
   useShortcut("mod+2", () => navigate(NAV_ITEMS[1].route), clusterId !== null);
   useShortcut("mod+3", () => navigate(NAV_ITEMS[2].route), clusterId !== null);
@@ -128,6 +126,7 @@ export function AppSidebar() {
         <SettingsGroup />
       </SidebarContent>
       <SidebarFooter>
+        <GenerationRuns />
         <SidebarMenu>
           <SidebarMenuItem>
             <CollapseButton collapsed={collapsed} />
@@ -197,7 +196,9 @@ function NavGroup({
  * a rule keeps the groups visibly apart there.
  */
 function IconModeSeparator() {
-  return <SidebarSeparator className="mx-auto hidden h-px w-5 group-data-[collapsible=icon]:block" />;
+  return (
+    <SidebarSeparator className="mx-auto hidden h-px w-5 group-data-[collapsible=icon]:block" />
+  );
 }
 
 /** Shortcut labels sit at the right of a menu item and hide when the sidebar collapses to icons. */
@@ -205,7 +206,8 @@ const HINT = "ml-auto group-data-[collapsible=icon]:hidden";
 
 // shadcn's active fill (--sidebar-accent) is barely lighter than the sidebar and identical to hover,
 // so hover and the current page get a stronger neutral tint that also works in dark mode.
-const ACTIVE_NAV = "hover:bg-sidebar-foreground/10 data-active:bg-sidebar-foreground/10";
+const ACTIVE_NAV =
+  "hover:bg-sidebar-foreground/10 data-active:bg-sidebar-foreground/10";
 
 function SearchButton() {
   const openSearch = useTopicSearch((s) => s.setOpen);
@@ -220,7 +222,7 @@ function SearchButton() {
             variant="outline"
             className="text-muted-foreground"
           >
-            <HugeiconsIcon icon={Search01Icon} />
+            <HugeiconsIcon icon={icons.search} />
             <span>Search topics</span>
             <ShortcutHint keys={[MOD_KEY, "K"]} className={HINT} />
           </SidebarMenuButton>
@@ -242,7 +244,7 @@ function CollapseButton({ collapsed }: { collapsed: boolean }) {
       onClick={toggleSidebar}
       className="text-muted-foreground"
     >
-      <HugeiconsIcon icon={SidebarLeftIcon} />
+      <HugeiconsIcon icon={icons.toggleSidebar} />
       <span>Collapse</span>
       <ShortcutHint keys={[MOD_KEY, "B"]} className={HINT} />
     </SidebarMenuButton>
@@ -266,7 +268,7 @@ function SettingsGroup() {
               className={ACTIVE_NAV}
               onClick={() => showSettings()}
             >
-              <HugeiconsIcon icon={SlidersHorizontalIcon} />
+              <HugeiconsIcon icon={icons.settings} />
               <span>Settings</span>
               <ShortcutHint keys={[MOD_KEY, ","]} className={HINT} />
             </SidebarMenuButton>

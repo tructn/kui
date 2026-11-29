@@ -43,7 +43,7 @@ pub struct GenerateRequest {
     pub partition: Option<i32>,
     pub template: RecordTemplate,
     pub count: u64,
-    /// Messages per second; `None` or 0 means as fast as possible.
+    /// Messages per second, clamped to 1..=1000; `None` means 1.
     pub rate: Option<u32>,
 }
 

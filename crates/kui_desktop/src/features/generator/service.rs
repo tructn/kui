@@ -17,6 +17,9 @@ use kui_kafka::metadata::ensure_writable;
 
 const MAX_COUNT: u64 = 10_000_000;
 const MAX_PREVIEW: usize = 20;
+/// Messages per second used when the request names no rate.
+const DEFAULT_RATE: u64 = 1;
+const MAX_RATE: u64 = 1000;
 /// Records handed to librdkafka before waiting for their delivery reports.
 const MAX_BATCH: u64 = 500;
 
@@ -76,7 +79,7 @@ pub fn preview(template: &RecordTemplate, count: usize) -> Result<Vec<GeneratedR
     Ok((0..count.clamp(1, MAX_PREVIEW) as u64).map(|i| compiled.render(i, &mut rng)).collect())
 }
 
-/// Produces `count` generated records, optionally throttled to `rate` per second.
+/// Produces `count` generated records, throttled to `rate` per second (default 1, at most 1000).
 ///
 /// Reports progress after every batch and stops early when `cancel` fires.
 /// Returns the final tally; delivery failures are counted, not fatal.
@@ -89,9 +92,9 @@ pub async fn generate(
     ensure_writable(&request.topic)?;
     let compiled = Compiled::new(&request.template)?;
     let total = request.count.clamp(1, MAX_COUNT);
-    let rate = request.rate.filter(|r| *r > 0).map(u64::from);
+    let rate = request.rate.map_or(DEFAULT_RATE, u64::from).clamp(1, MAX_RATE);
     // Small batches when throttled so progress and pacing stay smooth.
-    let batch_size = rate.map_or(MAX_BATCH, |r| (r / 4).clamp(1, MAX_BATCH));
+    let batch_size = (rate / 4).clamp(1, MAX_BATCH);
     // StdRng (unlike the thread-local rng) is `Send`, so it can live across awaits.
     let mut rng = StdRng::from_rng(&mut fake::rand::rng());
 
@@ -143,11 +146,9 @@ pub async fn generate(
         stats.elapsed_ms = started.elapsed().as_millis() as u64;
         progress(&stats);
 
-        if let Some(rate) = rate {
-            let due = Duration::from_secs_f64(next as f64 / rate as f64);
-            if let Some(wait) = due.checked_sub(started.elapsed()) {
-                tokio::time::sleep(wait).await;
-            }
+        let due = Duration::from_secs_f64(next as f64 / rate as f64);
+        if let Some(wait) = due.checked_sub(started.elapsed()) {
+            tokio::time::sleep(wait).await;
         }
     }
     stats.elapsed_ms = started.elapsed().as_millis() as u64;
