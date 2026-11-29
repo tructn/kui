@@ -1,6 +1,8 @@
 import { useState } from "react";
 
 import { useNavigation } from "@/app/stores/navigation-store";
+import { Spinner } from "@/components/ui/spinner";
+import { useIsSlow } from "@/hooks/use-is-slow";
 import { icons } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +20,27 @@ export function IssuesPanel({
 }) {
   const navigate = useNavigation((s) => s.navigate);
   const [collapsed, setCollapsed] = useState(false);
+  const slow = useIsSlow(loading);
+
+  if (loading && issues.length === 0) {
+    return (
+      <section
+        aria-label="Cluster health"
+        aria-busy
+        className="flex items-center gap-3 rounded-xl bg-muted/50 px-4 py-3 text-sm ring-1 ring-border"
+      >
+        <Spinner aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+        <div role="status">
+          <p className="font-medium">{slow ? "Still waiting on the cluster…" : "Checking the cluster…"}</p>
+          <p className="text-xs text-muted-foreground">
+            {slow
+              ? "The brokers are slow to respond. Each tile fills in as its answer arrives."
+              : "Reading brokers, topics, consumer groups and Actions."}
+          </p>
+        </div>
+      </section>
+    );
+  }
 
   if (issues.length === 0) {
     return (
@@ -27,13 +50,9 @@ export function IssuesPanel({
       >
         <icons.success className="size-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
         <div>
-          <p className="font-medium">
-            {loading ? "Checking the cluster…" : "All clear"}
-          </p>
+          <p className="font-medium">All clear</p>
           <p className="text-xs text-muted-foreground">
-            {loading
-              ? "Reading brokers, topics, consumer groups and Actions."
-              : "Every partition has a leader, replicas are in sync and nothing is failing."}
+            Every partition has a leader, replicas are in sync and nothing is failing.
           </p>
         </div>
       </section>

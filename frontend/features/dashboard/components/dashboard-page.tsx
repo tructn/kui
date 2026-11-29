@@ -37,7 +37,8 @@ export function DashboardPage() {
   const totals = topics.data ? topicTotals(topics.data) : null;
 
   // A stat's value until its query arrives: pulsing while it loads, a dash if it failed.
-  const pending = (query: { isPending: boolean }) => (query.isPending ? <Skeleton className="h-8 w-12" /> : "—");
+  const pending = (query: { isPending: boolean }) =>
+    query.isPending ? <Skeleton role="status" aria-label="Loading" className="h-8 w-16" /> : "—";
 
   return (
     <>

@@ -1,6 +1,5 @@
 import { useNavigation } from "@/app/stores/navigation-store";
 import { useServerMask } from "@/app/stores/privacy-store";
-import { emptyText } from "@/components/query-states";
 import { GroupStateBadge } from "@/features/consumer-groups";
 import { formatNumber } from "@/lib/format";
 import { icons } from "@/lib/icons";
@@ -18,7 +17,7 @@ import {
   PANEL_ROWS,
 } from "../summary";
 import type { DashboardQueries } from "../use-dashboard-data";
-import { BarRow, Panel, PanelEmpty } from "./panel";
+import { BarRow, Panel, PanelEmpty, PanelStatus } from "./panel";
 
 type Props = { queries: DashboardQueries };
 
@@ -44,7 +43,7 @@ export function TopicsPanel({ queries: { topics } }: Props) {
           onSelect={() => navigate({ page: "topic", topic: t.name })}
         />
       ))}
-      {rows.length === 0 && <PanelEmpty>{emptyText(topics, "No topics yet.")}</PanelEmpty>}
+      {rows.length === 0 && <PanelStatus query={topics} empty="No topics yet." />}
     </Panel>
   );
 }
@@ -72,7 +71,7 @@ export function LagPanel({ queries: { lags } }: Props) {
         />
       ))}
       {rows.length === 0 && (
-        <PanelEmpty>{emptyText(lags, "Every group is caught up.")}</PanelEmpty>
+        <PanelStatus query={lags} empty="Every group is caught up." />
       )}
     </Panel>
   );
@@ -150,7 +149,7 @@ export function GroupsPanel({ queries: { groups } }: Props) {
           ))}
         </>
       ) : (
-        <PanelEmpty>{emptyText(groups, "No consumer groups.")}</PanelEmpty>
+        <PanelStatus query={groups} empty="No consumer groups." />
       )}
     </Panel>
   );
@@ -183,7 +182,7 @@ export function BrokersPanel({ queries: { overview } }: Props) {
       {brokers.length > PANEL_ROWS && (
         <PanelEmpty>and {brokers.length - PANEL_ROWS} more</PanelEmpty>
       )}
-      {brokers.length === 0 && <PanelEmpty>{emptyText(overview, "No brokers reported.")}</PanelEmpty>}
+      {brokers.length === 0 && <PanelStatus query={overview} empty="No brokers reported." />}
     </Panel>
   );
 }

@@ -1,7 +1,6 @@
 import { useShallow } from "zustand/react/shallow";
 
 import { useNavigation } from "@/app/stores/navigation-store";
-import { emptyText } from "@/components/query-states";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import type { RunStatus } from "@/features/actions";
@@ -12,7 +11,7 @@ import { runStats } from "@/lib/run-stats";
 
 import { PANEL_ROWS } from "../summary";
 import type { DashboardQueries } from "../use-dashboard-data";
-import { BarRow, Panel, PanelEmpty } from "./panel";
+import { BarRow, Panel, PanelEmpty, PanelStatus } from "./panel";
 
 const GOOD = "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400";
 const BUSY = "bg-amber-500/15 text-amber-600 dark:text-amber-400";
@@ -85,7 +84,7 @@ export function ActionsPanel({ queries: { actions, statuses } }: { queries: Dash
       })}
       {all.length > PANEL_ROWS && <PanelEmpty>and {all.length - PANEL_ROWS} more</PanelEmpty>}
       {all.length === 0 && (
-        <PanelEmpty>{emptyText(actions, "No Actions yet. Create one to run a function on each message.")}</PanelEmpty>
+        <PanelStatus query={actions} empty="No Actions yet. Create one to run a function on each message." />
       )}
     </Panel>
   );

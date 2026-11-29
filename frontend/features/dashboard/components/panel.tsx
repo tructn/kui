@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 
+import { emptyText } from "@/components/query-states";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { type IconComponent, icons } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
@@ -84,7 +86,35 @@ export function BarRow({
   );
 }
 
-/** What a panel shows when it has no rows: loading, failed or genuinely empty. */
+/** A muted line under a panel's rows, such as "and 3 more". */
 export function PanelEmpty({ children }: { children: ReactNode }) {
   return <p className="px-2 py-3 text-sm text-muted-foreground">{children}</p>;
+}
+
+const PLACEHOLDER_WIDTHS = ["w-2/3", "w-1/2", "w-3/5"];
+
+/** What a panel shows when it has no rows: placeholder rows while loading, otherwise failed or empty. */
+export function PanelStatus({
+  query,
+  empty,
+}: {
+  query: { isPending: boolean; isError: boolean };
+  empty: ReactNode;
+}) {
+  if (query.isPending) {
+    return (
+      <div role="status" aria-label="Loading" className="flex flex-col gap-1">
+        {PLACEHOLDER_WIDTHS.map((width) => (
+          <div key={width} className="flex flex-col gap-2 px-2 py-1.5">
+            <span className="flex items-center justify-between gap-3">
+              <Skeleton className={cn("h-3", width)} />
+              <Skeleton className="h-3 w-10" />
+            </span>
+            <Skeleton className="h-1 w-full rounded-full" />
+          </div>
+        ))}
+      </div>
+    );
+  }
+  return <PanelEmpty>{emptyText(query, empty)}</PanelEmpty>;
 }
