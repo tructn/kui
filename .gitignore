@@ -36,3 +36,6 @@ security/findings/
 # graphify knowledge graph, rebuilt locally by its git hooks
 graphify-out/
 .claude/*.graphify-bak
+
+# Playwright MCP debug logs
+.playwright-mcp/
