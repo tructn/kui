@@ -30,9 +30,9 @@ export const CHART_TYPES: { value: "auto" | ChartType; label: string; icon?: Ico
   { value: "hbar", label: "Horizontal", icon: icons.chartHorizontalBar },
   { value: "line", label: "Line", icon: icons.chartLine },
   { value: "area", label: "Area", icon: icons.chartArea },
-  { value: "pie", label: "Pie", icon: icons.chartPie },
-  { value: "radar", label: "Radar", icon: icons.chartRadar },
-  { value: "radial", label: "Radial", icon: icons.chartRadial },
+  { value: "stacked", label: "Stacked", icon: icons.chartStacked },
+  { value: "cumulative", label: "Running total", icon: icons.chartCumulative },
+  { value: "funnel", label: "Funnel", icon: icons.chartFunnel },
 ];
 
 export const LEGEND_LABELS: Record<LegendPosition, string> = {

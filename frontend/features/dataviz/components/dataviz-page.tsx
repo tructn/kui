@@ -12,11 +12,18 @@ import { chartFields } from "../fields";
 import type { View } from "../options";
 import { toPlot } from "../plot";
 import { useChartData } from "../queries";
-import { COUNT_FIELD, dropField, type ChartField, type Shelf } from "../spec";
+import {
+  COUNT_FIELD,
+  dropField,
+  missingPart,
+  type ChartField,
+  type Shelf,
+} from "../spec";
 import { useDraft } from "../spec-store";
 import { useChartExport } from "../use-chart-export";
 import { useFieldDrag } from "../use-field-drag";
 import { ChartArea } from "./chart-area";
+import { ChartOptionsPane } from "./chart-options-pane";
 import { ChartToolbar } from "./chart-toolbar";
 import { FieldsPane } from "./fields-pane";
 import { DraggedField } from "./field-list";
@@ -30,20 +37,21 @@ export function DataVizPage() {
   const topicFields = useTopicFields(
     clusterId,
     spec.topic ?? "",
-    spec.topic !== null,
+    spec.topic !== null
   );
   const { catalog } = topicFields;
   const fields = useMemo(() => chartFields(catalog), [catalog]);
   const kinds = useMemo(
     () => new Map(fields.map((f) => [f.path, f.kind])),
-    [fields],
+    [fields]
   );
   const chart = useChartData(clusterId, spec);
   const plot = useMemo(
     () => (chart.data ? toPlot(chart.data, spec) : null),
-    [chart.data, spec],
+    [chart.data, spec]
   );
   const [view, setView] = useState<View>("chart");
+  const [optionsOpen, setOptionsOpen] = useState(true);
   const chartRef = useRef<HTMLDivElement>(null);
   const exporter = useChartExport(plot, spec, chartRef);
   useUndoShortcuts(draft.undo, draft.redo);
@@ -110,6 +118,8 @@ export function DataVizPage() {
               onChange={update}
               view={view}
               onViewChange={setView}
+              optionsOpen={optionsOpen}
+              onToggleOptions={() => setOptionsOpen((o) => !o)}
             />
             <ChartArea
               spec={spec}
@@ -121,6 +131,9 @@ export function DataVizPage() {
               onCount={() => add("y", COUNT_FIELD)}
             />
           </section>
+          {optionsOpen && missingPart(spec) === null && (
+            <ChartOptionsPane spec={spec} onChange={update} />
+          )}
         </div>
         <DragOverlay dropAnimation={null}>
           {dragging && <DraggedField field={dragging} />}

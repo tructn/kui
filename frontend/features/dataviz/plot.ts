@@ -72,7 +72,24 @@ export function periodLabel(ms: number, bucket: TimeBucket): string {
 export function toPlot(data: ChartData, spec: ChartSpec): Plot {
   const filled = isTimeAxis(spec) ? fillGaps(data.rows, spec) : data.rows;
   const rows = spec.sort ? sortRows(filled, spec.sort, spec) : filled;
-  return byMeasure(rows, spec);
+  const plot = byMeasure(rows, spec);
+  return spec.chart === "cumulative" ? accumulate(plot) : plot;
+}
+
+/** Running total per series: what the topic holds so far, since a log only grows. */
+function accumulate(plot: Plot): Plot {
+  const totals = new Map<string, number>();
+  const points = plot.points.map((point) => {
+    const next: PlotPoint = { label: point.label };
+    for (const s of plot.series) {
+      const v = point[s.key];
+      const total = (totals.get(s.key) ?? 0) + (typeof v === "number" ? v : 0);
+      totals.set(s.key, total);
+      next[s.key] = total;
+    }
+    return next;
+  });
+  return { ...plot, points };
 }
 
 /** Orders the x groups; "(none)" and "Other" stay last whichever way it goes. */

@@ -2,8 +2,7 @@ import type { Plot } from "../plot";
 import type { ChartType, LegendPosition } from "../spec";
 import { AxisView } from "./charts/axis-view";
 import { Numbers } from "./charts/numbers";
-import { RadarView } from "./charts/radar-view";
-import { SliceView } from "./charts/slice-view";
+import { FunnelView } from "./charts/funnel-view";
 
 interface DataVizChartProps {
   plot: Plot;
@@ -22,15 +21,14 @@ export function DataVizChart({ plot, type, legend, onSelect }: DataVizChartProps
   switch (type) {
     case "number":
       return <Numbers plot={plot} />;
-    case "pie":
-    case "radial":
-      return <SliceView plot={plot} type={type} legend={legend} onSelect={onSelect} />;
-    case "radar":
-      return <RadarView plot={plot} legend={legend} onSelect={onSelect} />;
+    case "funnel":
+      return <FunnelView plot={plot} legend={legend} onSelect={onSelect} />;
     case "bar":
     case "hbar":
     case "line":
     case "area":
+    case "stacked":
+    case "cumulative":
       return <AxisView plot={plot} type={type} legend={legend} onSelect={onSelect} />;
   }
 }

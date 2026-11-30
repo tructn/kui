@@ -51,7 +51,7 @@ describe("reading saved charts back", () => {
 
   test("keeps charts saved before the legend could move", () => {
     expect(isChartSpec({ ...EMPTY_SPEC, legend: undefined })).toBe(true);
-    expect(isChartSpec({ ...EMPTY_SPEC, legend: "left", chart: "radar" })).toBe(true);
+    expect(isChartSpec({ ...EMPTY_SPEC, legend: "left", chart: "funnel" })).toBe(true);
     expect(isChartSpec({ ...EMPTY_SPEC, legend: "middle" })).toBe(false);
   });
 

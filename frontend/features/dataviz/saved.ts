@@ -48,7 +48,7 @@ export function isEdited(spec: ChartSpec, saved: SavedChart | undefined): boolea
 const AGGREGATES: readonly Aggregate[] = ["count", "sum", "avg", "min", "max", "median", "distinct"];
 const BUCKETS: readonly TimeBucket[] = ["minute", "hour", "day", "week", "month"];
 const KINDS = ["number", "text", "time"] as const;
-const CHARTS = ["bar", "hbar", "line", "area", "pie", "radar", "radial"] as const;
+const CHARTS = ["bar", "hbar", "line", "area", "stacked", "cumulative", "funnel"] as const;
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);

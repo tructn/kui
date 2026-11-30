@@ -12,7 +12,7 @@ export const CHART_SIZE = "aspect-auto h-full min-h-60 w-full";
 
 /** Marks that open a drill-down show it. */
 export const CLICKABLE =
-  "[&_.recharts-bar-rectangle]:cursor-pointer [&_.recharts-pie-sector]:cursor-pointer [&_.recharts-radial-bar-sector]:cursor-pointer";
+  "[&_.recharts-bar-rectangle]:cursor-pointer [&_.recharts-funnel-trapezoid]:cursor-pointer";
 
 export function tick(label: string): string {
   return label.length > MAX_TICK_CHARS ? `${label.slice(0, MAX_TICK_CHARS - 1)}…` : label;

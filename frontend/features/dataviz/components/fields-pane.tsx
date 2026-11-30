@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { ErrorState } from "@/components/query-states";
 import { ResizableSidePane } from "@/components/resizable-side-pane";
 import { SearchableSelect } from "@/components/searchable-select";
+import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
@@ -36,6 +37,7 @@ export function FieldsPane({ clusterId, spec, onChange, topicFields, fields, onA
     [topics.data]
   );
   const { catalog, sample } = topicFields;
+  const topicIsEmpty = topics.data?.find((t) => t.name === spec.topic)?.messageCount === 0;
 
   function pickTopic(topic: string) {
     // Fields differ between topics, so the shelves start over; the range and chart type stay.
@@ -57,9 +59,16 @@ export function FieldsPane({ clusterId, spec, onChange, topicFields, fields, onA
       className="gap-3 p-3"
     >
       <div className="grid gap-1.5">
-        <Label htmlFor="dataviz-topic" className="text-xs">
-          Topic
-        </Label>
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor="dataviz-topic" className="text-xs">
+            Topic
+          </Label>
+          {topicIsEmpty && (
+            <Badge className="bg-amber-500/15 text-amber-600 dark:text-amber-400">
+              Empty
+            </Badge>
+          )}
+        </div>
         <SearchableSelect
           id="dataviz-topic"
           value={spec.topic ?? ""}

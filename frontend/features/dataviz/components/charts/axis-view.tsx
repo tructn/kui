@@ -12,7 +12,7 @@ type Radius = [number, number, number, number];
 
 interface AxisViewProps {
   plot: Plot;
-  type: "bar" | "hbar" | "line" | "area";
+  type: "bar" | "hbar" | "line" | "area" | "stacked" | "cumulative";
   legend: LegendPosition;
   onSelect: (index: number) => void;
 }
@@ -21,6 +21,7 @@ interface AxisViewProps {
 export function AxisView({ plot, type, legend, onSelect }: AxisViewProps) {
   const showLegend = plot.series.length > 1 ? legend : "hidden";
   const horizontal = type === "hbar";
+  const filled = type === "area" || type === "cumulative";
   const axes = (
     <>
       <CartesianGrid vertical={horizontal} horizontal={!horizontal} />
@@ -49,7 +50,7 @@ export function AxisView({ plot, type, legend, onSelect }: AxisViewProps) {
           <YAxis tickLine={false} axisLine={false} width={48} tickFormatter={(v: number) => compact.format(v)} />
         </>
       )}
-      <ChartTooltip content={<ChartTooltipContent indicator={type === "line" || type === "area" ? "line" : "dot"} />} />
+      <ChartTooltip content={<ChartTooltipContent indicator={type === "line" || filled ? "line" : "dot"} />} />
       {renderLegend(showLegend)}
     </>
   );
@@ -58,11 +59,14 @@ export function AxisView({ plot, type, legend, onSelect }: AxisViewProps) {
 
   return (
     <ChartContainer config={seriesConfig(plot)} className={cn(CHART_SIZE, CLICKABLE)}>
-      {type === "bar" || type === "hbar" ? (
+      {type === "bar" || type === "hbar" || type === "stacked" ? (
         <BarChart data={plot.points} layout={horizontal ? "vertical" : "horizontal"} onClick={select} accessibilityLayer>
           {axes}
           {plot.series.map((s) => (
-            <Bar key={s.key} dataKey={s.key} fill={`var(--color-${s.key})`} radius={radius} maxBarSize={56} />
+            <Bar key={s.key} dataKey={s.key} fill={`var(--color-${s.key})`} radius={type === "stacked" ? undefined : radius}
+              stackId={type === "stacked" ? "all" : undefined}
+              maxBarSize={56}
+            />
           ))}
         </BarChart>
       ) : type === "line" ? (

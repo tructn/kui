@@ -160,9 +160,11 @@ export function ChartMenu({ clusterId, spec, savedId, onOpen, onNew, onSaved }: 
           )}
         </DropdownMenuContent>
       </DropdownMenu>
-      <Button size="sm" disabled={!canSave} onClick={save} title={`Save (${MOD_KEY}S)`}>
-        {current ? "Save" : "Save…"}
-      </Button>
+      {missingPart(spec) === null && (
+        <Button size="sm" disabled={!canSave} onClick={save} title={`Save (${MOD_KEY}S)`}>
+          {current ? "Save" : "Save…"}
+        </Button>
+      )}
 
       <NameDialog naming={naming} onCancel={() => setNaming(null)} onSubmit={commitName} />
 

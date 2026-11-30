@@ -61,8 +61,8 @@ optional, so charts saved before those settings existed still load.
 - Otherwise it's a `line` when the x axis is a single bucketed time field (`isTimeAxis`), and a `bar` in every
   other case.
 
-`chartConflict` explains why a picked type can't show the spec. Pie and radial charts draw one slice per x
-group, so they can't have more than one x field. `missingPart` returns the empty-state message
+`chartConflict` explains why a picked type can't show the spec. A funnel draws one stage per x
+group, so it can't have more than one x field, and a running total only adds up counts and sums. `missingPart` returns the empty-state message
 while the spec has no topic or no measure.
 
 ### Building the request
@@ -134,9 +134,8 @@ the empty state, the conflict message, `DataTable` (capped at 500 rows), or `Dat
 | Type | View | What it draws |
 | --- | --- | --- |
 | `number` | `Numbers` | One `StatCard` per series from the single point |
-| `bar`, `hbar`, `line`, `area` | `AxisView` | One `Bar` / `Line` / `Area` per `plot.series` against `label` |
-| `radar` | `RadarView` | x groups as spokes, one polygon per series |
-| `pie`, `radial` | `SliceView` | One slice per point of the first series, with empty and zero slices dropped |
+| `bar`, `hbar`, `line`, `area`, `stacked`, `cumulative` | `AxisView` | One `Bar` / `Line` / `Area` per `plot.series` against `label`; `stacked` piles the bars up, and `cumulative` is an area over the running totals `toPlot` computes |
+| `funnel` | `FunnelView` | One stage per point of the first series, in plot order, with empty and zero stages dropped |
 
 Details:
 
@@ -145,7 +144,7 @@ Details:
 - **Legend.** `legendFor` places it where the user chose. It is hidden when there is only one series, since the
   axis label already says what it is.
 - **Drill-down.** A click reports the index of a point (`clickedPoint` reads Recharts' `activeTooltipIndex`,
-  and slices carry their original `point` index). `drillFilter(spec, plot.groups[i])` turns that group into
+  and stages carry their original `point` index). `drillFilter(spec, plot.groups[i])` turns that group into
   an MQL condition (`path = 'x'`, `path IS NULL`, or a `>= … AND < …` period range) and ANDs it onto the
   filter. `Other`, and keys Rust cut at 200 characters, can't be matched back to a condition, so clicking them
   does nothing.
@@ -180,7 +179,7 @@ values and headers as untrusted" in [CODE_STANDARDS.md](CODE_STANDARDS.md#securi
 
 1. Add the variant to `ChartType` in `spec.ts` and to `CHARTS` in `saved.ts`, so saved charts using it pass
    validation.
-2. If the new type shows one slice per group, add it to `isSliceChart` so `chartConflict` applies.
+2. If the new type can't show several x fields, extend `chartConflict`.
 3. Add a case to the `switch` in `DataVizChart`. The switch is exhaustive, so `tsc` lists every place left to
    update. Draw from `plot.points` / `plot.series` and colour with `var(--color-<key>)`.
 4. Add an entry, with an icon from `icons`, to `CHART_TYPES` in `dataviz-page.tsx`.

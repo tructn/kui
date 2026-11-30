@@ -23,6 +23,15 @@ describe("toPlot", () => {
     ]);
   });
 
+  test("a running total adds each period to what came before, quiet ones included", () => {
+    const rows = [
+      { x: day("2026-10-01"), values: [3] },
+      { x: day("2026-10-03"), values: [4] },
+    ];
+    const plot = toPlot(data(rows), { ...byDay, chart: "cumulative" });
+    expect(plot.points.map((p) => p.m0)).toEqual([3, 3, 7]);
+  });
+
   test("quiet periods are filled in: zero for sums, no value for averages", () => {
     const rows = [
       { x: day("2026-10-01"), values: [3] },

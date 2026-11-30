@@ -25,7 +25,7 @@ export interface MeasureSlot {
   aggregate: Aggregate;
 }
 
-export type ChartType = "bar" | "hbar" | "line" | "area" | "pie" | "radar" | "radial";
+export type ChartType = "bar" | "hbar" | "line" | "area" | "stacked" | "cumulative" | "funnel";
 
 export const LEGEND_POSITIONS = ["bottom", "top", "left", "right", "hidden"] as const;
 export type LegendPosition = (typeof LEGEND_POSITIONS)[number];
@@ -153,11 +153,6 @@ export function palette(spec: ChartSpec): Palette {
   return spec.palette ?? DEFAULT_PALETTE;
 }
 
-/** Chart types that show one slice per x group. */
-function isSliceChart(chart: ChartType): boolean {
-  return chart === "pie" || chart === "radial";
-}
-
 /** The chart drawn when none was picked: a line over time, bars for categories. */
 export function chartType(spec: ChartSpec): ChartType | "number" {
   if (!spec.x) return "number";
@@ -168,9 +163,12 @@ export function chartType(spec: ChartSpec): ChartType | "number" {
 /** Why the picked chart can't show this spec, or null when it can. */
 export function chartConflict(spec: ChartSpec): string | null {
   const chart = chartType(spec);
-  if (chart === "number" || !isSliceChart(chart)) return null;
-  const name = chart === "pie" ? "A pie chart" : "A radial chart";
-  if (xFields(spec).length > 1) return `${name} shows one slice per x value, so it can't use several x fields. Keep one x field or pick another chart type.`;
+  if (chart === "funnel" && xFields(spec).length > 1) {
+    return "A funnel shows one stage per x value, so it can't use several x fields. Keep one x field or pick another chart type.";
+  }
+  if (chart === "cumulative" && spec.measures.some((m) => m.aggregate !== "count" && m.aggregate !== "sum")) {
+    return "A running total only adds up counts and sums. Use Count or Sum, or pick another chart type.";
+  }
   return null;
 }
 

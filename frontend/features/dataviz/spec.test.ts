@@ -60,13 +60,22 @@ describe("chart type", () => {
     expect(chartType({ ...dropField(spec, "x", status), chart: "area" })).toBe("area");
   });
 
-  test("a pie or radial can't show several x fields, and says why instead of drawing bars", () => {
-    const s = { ...dropField(dropField(spec, "x", status), "x", at), chart: "pie" as const };
-    expect(chartType(s)).toBe("pie");
+  test("a funnel can't show several x fields, and says why instead of drawing bars", () => {
+    const s = { ...dropField(dropField(spec, "x", status), "x", at), chart: "funnel" as const };
+    expect(chartType(s)).toBe("funnel");
     expect(chartConflict(s)).toContain("x fields");
-    expect(chartConflict({ ...s, chart: "radial" })).toContain("x fields");
     expect(chartConflict({ ...s, chart: "bar" })).toBeNull();
+    expect(chartConflict({ ...s, chart: "stacked" })).toBeNull();
     expect(chartConflict(dropField(spec, "x", status))).toBeNull();
+  });
+});
+
+describe("running total", () => {
+  test("only adds up counts and sums", () => {
+    const sum = { ...spec, x: at, measures: [{ path: "value.total", aggregate: "sum" as const }], chart: "cumulative" as const };
+    expect(chartConflict(sum)).toBeNull();
+    const avg = { ...sum, measures: [{ path: "value.total", aggregate: "avg" as const }] };
+    expect(chartConflict(avg)).toContain("counts and sums");
   });
 });
 
