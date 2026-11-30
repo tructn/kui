@@ -210,7 +210,7 @@ is no "cannot read properties of undefined" in Rust.
 let Some(chosen) = chosen else { return Ok(None) };
 
 // Turn an Option into a Result with a helpful error, then `?` returns early on Err.
-let path = chosen.as_path().ok_or_else(|| Error::msg("Can't open that file"))?;
+let path = chosen.as_path().ok_or_else(|| Error::msg("Can't save to that location"))?;
 ```
 
 ### The `?` operator
@@ -235,7 +235,8 @@ and it keeps the happy path flat.
 
 `ok_or_else` takes a closure so the error is only built when needed. Plain `ok_or` builds it every time.
 
-**`unwrap()` and `expect()` are banned outside tests.** They crash the whole app if the value is `None` or `Err`.
+**`unwrap()` and `expect()` are banned outside tests** by project rule (reviewers enforce it; no lint does). They
+panic if the value is `None` or `Err`, and release builds use `panic = "abort"`, so that takes the whole app down.
 Handle the case or return an error.
 
 ## 6. Structs, enums, match
@@ -335,7 +336,8 @@ let names: Vec<String> = groups.iter().filter(|g| g.active).map(|g| g.name.clone
   `iter_mut()` borrows each item so you can change it.
 - **Iterators are lazy.** Nothing runs until something pulls the results: `collect()`, `sum()`, a `for` loop.
 - **`move || { ... }`** makes the closure take ownership of the variables it uses, instead of borrowing them. Threads
-  and `spawn_blocking` require it, because the closure may outlive the function that created it.
+  and `spawn_blocking` need a `'static` closure, because it may outlive the function that created it, so in practice
+  you write `move`.
 
 ## 10. Async, threads and blocking (the part most specific to KUI)
 
@@ -461,8 +463,10 @@ mod tests {
 
     #[test]
     fn missing_file_loads_default_and_save_round_trips() {
-        let loaded: HashMap<String, i32> = load(&temp_path()).unwrap();   // unwrap is fine in tests
-        assert!(loaded.is_empty());
+        let path = temp_path();
+        let empty: HashMap<String, i32> = load(&path).unwrap();   // unwrap is fine in tests
+        assert!(empty.is_empty());
+        // ... the real test goes on to save and reload
     }
 }
 ```
