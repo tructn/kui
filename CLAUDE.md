@@ -5,6 +5,8 @@ Desktop Kafka UI: Tauri 2 (Rust, rdkafka) backend with a React 19 + TypeScript f
 - `crates/kui_kafka` Kafka client layer, `crates/kui_mql` message query language, `crates/kui_dataviz` chart
   aggregation, `crates/kui_actions` Actions runtime, `crates/kui_desktop` Tauri app
 - `frontend/` UI, `e2e/` WebdriverIO suite (runs in Docker)
+- Each crate has its own guide in `docs/`: `KUI_KAFKA.md`, `KUI_MQL.md`, `KUI_DATAVIZ.md`, `KUI_ACTIONS.md`,
+  `KUI_DESKTOP.md`. Update the guide when you change a crate's behavior, limits or module layout.
 - The Cargo workspace root is the repo root. Run `cargo` and `bun` from there.
 
 ## Commands

@@ -1,7 +1,7 @@
 //! KUI Actions: hand each message of a Kafka topic to locally running code and
 //! keep a debugging history of what happened. A local development tool, not a
 //! pipeline: it runs only while KUI does, with at-least-once delivery and no
-//! retries (see `docs/prd/kui-actions.md`).
+//! retries (see `docs/KUI_ACTIONS.md`).
 //!
 //! No Tauri here; `kui_desktop` adapts this crate to commands. rdkafka is used
 //! only in `kafka`: the runner reads through `run::MessageSource`, so its
