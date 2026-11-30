@@ -21,7 +21,7 @@ function RunStateBadge({ status }: { status: RunStatus | undefined }) {
     case "running":
       return (
         <Badge className={GOOD}>
-          <span className="size-1.5 animate-pulse rounded-full bg-current" aria-hidden /> Running
+          <span className="size-1.5 animate-pulse rounded-full bg-current" aria-hidden /> Processing
         </Badge>
       );
     case "starting":

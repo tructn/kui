@@ -12,6 +12,7 @@ import { MessageBrowser, ProduceDialog, useLoadedMessages } from "@/features/mes
 import { formatNumber } from "@/lib/format";
 import { icons } from "@/lib/icons";
 
+import { useClusterFavourites, useFavouriteTopics } from "../favourites-store";
 import { useTopic, useTopics } from "../queries";
 import type { Partition, TopicConfigEntry } from "../types";
 import { ConfigsTable } from "./configs-table";
@@ -31,6 +32,8 @@ export function TopicPage({ topic }: { topic: string }) {
   const loadedMessages = useLoadedMessages(clusterId, topic);
   const topicActions = useTopicActions(clusterId, topic);
   const backToList = () => navigate({ page: "topics" });
+  const favourite = useClusterFavourites(clusterId).includes(topic);
+  const toggleFavourite = useFavouriteTopics((s) => s.toggle);
 
   const partitionIds = detail.data?.partitions.map((p) => p.id) ?? [];
   const copyTargets = (topics.data ?? [])
@@ -51,6 +54,16 @@ export function TopicPage({ topic }: { topic: string }) {
           <span className="flex items-center gap-2">
             <span className="font-mono">{topic}</span>
             <CopyButton value={topic} label="Copy topic name" />
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label={favourite ? "Remove from favourites" : "Add to favourites"}
+              aria-pressed={favourite}
+              className={favourite ? "text-amber-500" : "text-muted-foreground"}
+              onClick={() => toggleFavourite(clusterId, topic)}
+            >
+              <icons.favourite className={favourite ? "fill-current" : undefined} />
+            </Button>
             {internal && (
               <Badge
                 variant="outline"

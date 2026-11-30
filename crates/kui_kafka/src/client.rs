@@ -115,6 +115,7 @@ pub fn created<T>(result: KafkaResult<T>) -> Result<T> {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(not(windows))]
     use rdkafka::consumer::BaseConsumer;
 
     use super::*;

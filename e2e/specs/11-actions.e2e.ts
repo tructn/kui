@@ -26,7 +26,7 @@ describe("Actions", () => {
   const topic = uniqueName("e2e.action");
   const name = uniqueName("Order processor");
   const functionName = "OrderProcessor";
-  const startButton = () => $(`button[aria-label="Start ${name}"]`);
+  const startButton = () => $(`button[aria-label="Stream ${name}"]`);
   let port: number;
   let testTool: FakeTestTool | undefined;
 
@@ -66,7 +66,7 @@ describe("Actions", () => {
   it("sends the function every message and shows each result", async () => {
     const events = testTool?.events ?? [];
     await startButton().click();
-    await expect(statusBadge("Running")).toBeExisting();
+    await expect(statusBadge("Processing")).toBeExisting();
     await browser.waitUntil(async () => (await historyBadges().length) === 2, {
       timeoutMsg: "The history did not show both executions",
     });

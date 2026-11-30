@@ -57,7 +57,7 @@ export function useFunctionFolder(
     }
   }
 
-  /** A .NET class library only runs under the Test Tool, so trusting one starts it unless it already answers. */
+  /** A .NET class library only runs under the Test Tool, so creating its Action starts it unless it already answers. */
   async function ensureTestTool() {
     try {
       const result = await startTestTool.mutateAsync(endpoint);
@@ -77,7 +77,6 @@ export function useFunctionFolder(
   function trust(found: PickedFolder) {
     setUntrusted(null);
     setHandlerEdit(null);
-    if (found.language === "dotnet") void ensureTestTool();
     if (action) {
       link.mutate({ actionId: action.id, dir: found.dir }, { onSuccess: () => void writeLaunchSettings(action.id) });
       return;
@@ -91,6 +90,7 @@ export function useFunctionFolder(
     if (picked) await link.mutateAsync({ actionId: savedId, dir: picked.dir });
     if (handlerChanged) await setHandler.mutateAsync({ actionId: savedId, handler });
     if (picked || handlerChanged) await writeLaunchSettings(savedId);
+    if (picked?.language === "dotnet") void ensureTestTool();
     setPicked(null);
   }
 
