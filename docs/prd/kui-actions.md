@@ -5,7 +5,7 @@ Run local code whenever a Kafka message arrives, and see exactly what happened.
 | | |
 |---|---|
 | Status | Draft |
-| Phase 1 | Local AWS Lambda through the AWS Lambda Test Tool (debugger) or AWS SAM CLI |
+| Phase 1 | Local AWS Lambda through the AWS Lambda Test Tool (debugger) |
 | Phase 2 | HTTP request |
 | Phase 3 | Local Azure Functions through Azure Functions Core Tools |
 | Audience | Developers building Kafka-driven services on their own machine |
@@ -153,41 +153,26 @@ These are shown in the UI (an info tip on Start), not just written down here.
 
 ### 8.1 Runtime
 
-Two local hosts serve the same Invoke API, and an Action picks one (`runtime`):
+The AWS Lambda Test Tool serves the Invoke API. The function runs as a normal process the developer starts, e.g.
+with F5 in Visual Studio or Rider, so breakpoints work. KUI starts neither the Test Tool nor the function.
 
-| | AWS Lambda Test Tool (default) | AWS SAM CLI |
-|---|---|---|
-| Function runs | As a normal process the developer starts, e.g. with F5 in Visual Studio or Rider, so breakpoints work | In a Docker container SAM starts |
-| Start | `dotnet lambda-test-tool start --lambda-emulator-port 5050` | `sam local start-lambda` |
-| Default endpoint | `http://localhost:5050` | `http://127.0.0.1:3001` |
-| Function name | The name after the port in the function's `AWS_LAMBDA_RUNTIME_API` (`localhost:5050/OrderProcessor`) | The template's logical ID |
-| Endpoint check | `GET /lambda-runtime-api/healthcheck` answers `health` | Probe a made-up function, expect `ResourceNotFound` |
+| | |
+|---|---|
+| Start | `dotnet lambda-test-tool start --lambda-emulator-port 5050` |
+| Default endpoint | `http://localhost:5050` |
+| Function name | The name after the port in the function's `AWS_LAMBDA_RUNTIME_API` (`localhost:5050/OrderProcessor`) |
+| Endpoint check | `GET /lambda-runtime-api/healthcheck` answers `health` |
 
-The Test Tool queues an invocation for any name until a process asks for events under that name, so SAM's probe
-would hang there, and a mistyped name shows up as a timeout. Its timeout message says to check
-`AWS_LAMBDA_RUNTIME_API`. The editor shows a ready-to-paste `launchSettings.json` profile for the chosen
-function, built from the template's handler when there is one.
+The Test Tool queues an invocation for any name until a process asks for events under that name, so a mistyped
+name shows up as a timeout. Its timeout message says to check `AWS_LAMBDA_RUNTIME_API`. The Start button
+shows whether the endpoint answers and re-checks it every few seconds.
 
-For SAM, KUI talks to the persistent endpoint started by:
-
-```bash
-sam build
-sam local start-lambda          # http://127.0.0.1:3001 by default
-```
-
-- **Endpoint**: default `http://127.0.0.1:3001`, editable per Action.
-- **Check endpoint**: a button and an automatic check on Start. It reports *reachable*, *not running* (connection
-  refused) or *not a SAM endpoint*.
-- **Never** run `sam local invoke` per message: it starts a container for every call and is far too slow.
-- **Start SAM from KUI (1.1).** The user picks the project directory and presses *Start SAM*. KUI shows the exact
-  command first, runs `sam local start-lambda --port <port>` with a fixed argument list in that directory (no
-  shell, nothing taken from Kafka data), and streams its output to a log panel. KUI only stops processes it
-  started itself. Before launching it checks that `sam` is on `PATH` and that Docker responds, and explains
-  either failure with an install link.
+AWS SAM CLI (`sam local start-lambda`) was supported at first and has been dropped: it runs the function in a
+Docker container, which a debugger can't attach to. Actions saved with SAM load as Test Tool Actions.
 
 **Transport.** The Lambda Invoke API is one HTTP call:
 `POST /2015-03-31/functions/{name}/invocations` with the payload as the body. The response body is the
-function's result, and the `X-Amz-Function-Error` header marks a function error. SAM local doesn't check
+function's result, and the `X-Amz-Function-Error` header marks a function error. The Test Tool doesn't check
 SigV4 signatures. **Recommendation:** call it with the `reqwest` client KUI already ships rather than adding
 `aws-sdk-lambda` and `aws-config`. They would bring a large new dependency tree for CI to audit, and they look
 for AWS credentials on the machine, which this feature shouldn't touch. Revisit only if a real deployed-Lambda

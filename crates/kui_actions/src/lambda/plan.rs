@@ -18,7 +18,7 @@ const MAX_STOP_WAIT: Duration = Duration::from_secs(10);
 
 /// Fails Start with advice instead of filling history with "not running" rows.
 pub async fn check_target(target: &LambdaTarget) -> Result<()> {
-    match probe(&target.endpoint, target.runtime).await? {
+    match probe(&target.endpoint).await? {
         EndpointCheck::Ready => Ok(()),
         EndpointCheck::NotRunning { message } | EndpointCheck::Unexpected { message } => Err(Error::msg(message)),
     }
@@ -29,7 +29,6 @@ pub fn plan(target: &LambdaTarget, cluster: &ClusterConfig) -> Result<Plan> {
     let client = client()?;
     let timeout = Duration::from_secs(target.timeout_secs.into());
     let call = Call {
-        runtime: target.runtime,
         url: invocation_url(&endpoint, &target.function_name)?,
         function: target.function_name.clone(),
         timeout,

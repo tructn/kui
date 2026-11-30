@@ -61,11 +61,10 @@ export function ActionEditorForm({
   });
 
   const target = draft.executor;
-  const runsFunction = target.runtime === "testTool";
   const named = action || draft.name.trim() ? draft : withName(draft, fallbackName);
   const problems = draftProblems(named);
   const errors = showErrors ? problems : {};
-  const folderError = showErrors && runsFunction && folder.folder == null ? "Open the function's folder" : undefined;
+  const folderError = showErrors && folder.folder == null ? "Open the function's folder" : undefined;
   const handlerError =
     showErrors && folder.folder?.needsHandler && !folder.handler.trim() ? "Enter the handler" : undefined;
   const busy = save.isPending || folder.busy || locked;
@@ -97,7 +96,7 @@ export function ActionEditorForm({
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5">
         <fieldset disabled={busy} className="min-w-0">
-          {runsFunction && <FunctionFields folder={folder} folderError={folderError} handlerError={handlerError} />}
+          <FunctionFields folder={folder} folderError={folderError} handlerError={handlerError} />
           <GeneralFields
             clusterId={clusterId}
             draft={draft}

@@ -1,59 +1,13 @@
-// What differs between the two local hosts of the Lambda Invoke API. KUI sends the same request to both; they differ
-// in how the function runs, which decides whether the Visual Studio debugger can attach to it.
-import type { LambdaRuntime, LambdaTarget } from "./types";
+// The .NET Lambda Test Tool: it serves the Lambda Invoke API and queues each event until the function, which the
+// user runs themselves (e.g. under the Visual Studio debugger), asks for it.
+import type { LambdaTarget } from "./types";
 
-interface RuntimeInfo {
-  title: string;
-  description: string;
-  endpoint: string;
-  endpointLabel: string;
+export const TEST_TOOL = {
+  endpoint: "http://localhost:5050",
   /** A new Action's timeout: a function under a debugger may sit at a breakpoint for minutes. */
-  timeoutSecs: number;
-  startCommand: string;
-  startWhere: string;
-  readyText: string;
-  functionHint: string;
-}
-
-export const RUNTIMES: Record<LambdaRuntime, RuntimeInfo> = {
-  testTool: {
-    title: "Lambda Test Tool",
-    description: "Debug in Visual Studio or Rider",
-    endpoint: "http://localhost:5050",
-    endpointLabel: "Lambda Test Tool endpoint",
-    timeoutSecs: 900,
-    startCommand: "dotnet lambda-test-tool start --lambda-emulator-port 5050",
-    startWhere: "Install it once with dotnet tool install -g Amazon.Lambda.TestTool, then run:",
-    readyText: "The Lambda Test Tool is running",
-    functionHint:
-      "Any name you choose, as long as the function uses the same one after the port in AWS_LAMBDA_RUNTIME_API (localhost:5050/OrderProcessor → OrderProcessor). The launch profile below sets it for you. Not the handler.",
-  },
-  sam: {
-    title: "AWS SAM CLI",
-    description: "Runs your template in Docker",
-    endpoint: "http://127.0.0.1:3001",
-    endpointLabel: "SAM local endpoint",
-    timeoutSecs: 30,
-    startCommand: "sam build && sam local start-lambda",
-    startWhere: "In your SAM project folder, run:",
-    readyText: "SAM local is running",
-    functionHint:
-      "The function's logical ID in template.yaml, the key under Resources (OrderProcessor), not its Handler.",
-  },
-};
-
-export const RUNTIME_ORDER: readonly LambdaRuntime[] = ["testTool", "sam"];
-
-/** Switches the runtime, moving the endpoint and timeout along unless the user changed them. */
-export function withRuntime(target: LambdaTarget, runtime: LambdaRuntime): Partial<LambdaTarget> {
-  const from = RUNTIMES[target.runtime];
-  const to = RUNTIMES[runtime];
-  return {
-    runtime,
-    ...(target.endpoint.trim() === from.endpoint ? { endpoint: to.endpoint } : {}),
-    ...(target.timeoutSecs === from.timeoutSecs ? { timeoutSecs: to.timeoutSecs } : {}),
-  };
-}
+  timeoutSecs: 900,
+  readyText: "The Lambda Test Tool is running",
+} as const;
 
 export type HostOs = "windows" | "unix";
 

@@ -1,6 +1,6 @@
-//! Invokes functions through the Lambda Invoke API that `sam local start-lambda`
-//! and the .NET Lambda Test Tool both serve. It's one HTTP call and neither
-//! checks request signatures, so a plain client does the job without the AWS
+//! Invokes functions through the Lambda Invoke API that the .NET Lambda Test
+//! Tool serves. It's one HTTP call and the Test Tool doesn't check request
+//! signatures, so a plain client does the job without the AWS
 //! SDK or any AWS credentials.
 
 mod client;

@@ -1,7 +1,7 @@
-//! Actions: run a local Lambda function (through AWS SAM or the Lambda Test
-//! Tool) for each message of a topic. The logic lives in the `kui_actions`
-//! crate; this feature saves Actions, keeps their run logs, runs their linked
-//! functions and adapts them to commands.
+//! Actions: run a local Lambda function (through the Lambda Test Tool) for
+//! each message of a topic. The logic lives in the `kui_actions`
+//! crate; this feature saves Actions, keeps their run logs, links their
+//! functions' folders and adapts them to commands. The user runs the function.
 
 pub mod commands;
 pub mod projects;
@@ -11,7 +11,6 @@ pub mod store;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use kui_actions::function::FunctionRun;
 use kui_actions::model::FunctionProject;
 use kui_actions::run::RunLog;
 use kui_kafka::lock;
@@ -31,8 +30,6 @@ pub struct ActionsState {
     picked_projects: Mutex<HashMap<String, FunctionProject>>,
     /// Kept after a run ends, so its history stays readable.
     runs: Mutex<HashMap<String, Arc<RunLog>>>,
-    /// Each Action's function process, kept after it exits so its console stays readable.
-    functions: Mutex<HashMap<String, Arc<FunctionRun>>>,
 }
 
 impl ActionsState {
@@ -42,7 +39,6 @@ impl ActionsState {
             projects: Mutex::new(projects),
             picked_projects: Mutex::default(),
             runs: Mutex::default(),
-            functions: Mutex::default(),
         }
     }
 
@@ -70,28 +66,6 @@ impl ActionsState {
 
     fn forget(&self, action_id: &str) {
         lock(&self.runs).remove(action_id);
-        if let Some(function) = lock(&self.functions).remove(action_id) {
-            function.stop();
-        }
-    }
-
-    fn function(&self, action_id: &str) -> Option<Arc<FunctionRun>> {
-        lock(&self.functions).get(action_id).cloned()
-    }
-
-    fn function_is_active(&self, action_id: &str) -> bool {
-        self.function(action_id).is_some_and(|f| f.is_active())
-    }
-
-    fn set_function(&self, action_id: &str, run: FunctionRun) {
-        lock(&self.functions).insert(action_id.to_string(), Arc::new(run));
-    }
-
-    /// When KUI quits: the functions' processes would otherwise outlive it.
-    pub fn stop_functions(&self) {
-        for function in lock(&self.functions).values() {
-            function.kill();
-        }
     }
 }
 

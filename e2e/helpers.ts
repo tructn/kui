@@ -20,8 +20,10 @@ export function button(text: string, within?: ChainablePromiseElement) {
 export const openDialog = () => $('[data-slot="dialog-content"]');
 export const openAlertDialog = () => $('[data-slot="alert-dialog-content"]');
 export const openSheet = () => $('[data-slot="sheet-content"]');
-/** The history and logs side of an action's detail page. */
-export const actionPage = () => $('section[aria-label="Run history"]');
+/** The execution history table of the open action page. */
+export const executionHistory = () => $('table[aria-label^="Execution history"]');
+/** The open action page's side pane, which shows an opened execution. */
+export const executionView = () => $('section[aria-label="Execution"]');
 
 export async function expectToast(text: string) {
   await browser.waitUntil(
@@ -63,16 +65,66 @@ export async function openNewAction() {
 }
 
 /** The execution-history badges of the open action page. WebdriverIO's `=text` selectors can't follow a descendant combinator. */
-export const historyBadges = () => actionPage().$("tbody").$$('[data-slot="badge"]');
+export const historyBadges = () => executionHistory().$("tbody").$$('[data-slot="badge"]');
 export const historyBadge = (text: string) =>
-  actionPage().$("tbody").$(`.//*[@data-slot="badge"][normalize-space()="${text}"]`);
+  executionHistory().$("tbody").$(`.//*[@data-slot="badge"][normalize-space()="${text}"]`);
 /** The status badge in the page title. */
 export const statusBadge = (text: string) => $("h1").$(`.//*[@data-slot="badge"][normalize-space()="${text}"]`);
 
-/** Types `name` into the action editor's function picker and takes it. */
-export async function typeFunction(name: string) {
-  await $("#action-function").setValue(name);
-  await expect($("#action-function")).toHaveValue(name);
+/** Hovers `element` and returns the tooltip it opens. Moves off the page title first, so a tooltip reopens. */
+export async function hoverTooltip(element: ChainablePromiseElement) {
+  await $("h1").moveTo();
+  await element.moveTo();
+  return $('[data-slot="tooltip-content"]');
+}
+
+export interface SeededAction {
+  name: string;
+  topic: string;
+  endpoint: string;
+  functionName: string;
+}
+
+/**
+ * Saves an action on the E2E cluster through IPC, without a function folder. The editor asks for one from a
+ * native picker that WebDriver can't drive.
+ */
+export async function seedAction(seed: SeededAction): Promise<void> {
+  const error = await browser.execute(
+    async (seed, clusterName) => {
+      const { invoke } = (window as unknown as { __TAURI_INTERNALS__: TauriInternals }).__TAURI_INTERNALS__;
+      try {
+        const clusters = (await invoke("list_clusters")) as { id: string; name: string }[];
+        const cluster = clusters.find((c) => c.name === clusterName);
+        if (!cluster) return `No cluster named ${clusterName}`;
+        await invoke("save_action", {
+          action: {
+            id: "",
+            name: seed.name,
+            clusterId: cluster.id,
+            source: { topic: seed.topic, groupId: `kui-action-${Date.now().toString(36)}`, startFrom: "earliest" },
+            executor: {
+              kind: "localLambda",
+              endpoint: seed.endpoint,
+              functionName: seed.functionName,
+              timeoutSecs: 900,
+              concurrency: 1,
+            },
+          },
+        });
+        return null;
+      } catch (e) {
+        return String(e);
+      }
+    },
+    seed,
+    CLUSTER_NAME,
+  );
+  expect(error).toBeNull();
+}
+
+interface TauriInternals {
+  invoke: (command: string, args?: Record<string, unknown>) => Promise<unknown>;
 }
 
 /** Creates `topic` from the Topics page and opens it. */
@@ -193,9 +245,6 @@ export const CHANGING_COMMANDS = [
   "set_function_handler",
   "forget_function_project",
   "set_up_function",
-  "start_function",
-  "stop_function",
-  "stop_stray_function",
 ];
 
 declare global {

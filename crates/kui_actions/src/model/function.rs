@@ -48,63 +48,23 @@ pub struct ProjectView {
     pub needs_handler: bool,
     /// The file Set up writes, relative to `dir`.
     pub config_file: String,
-    /// `AWS_LAMBDA_RUNTIME_API` as Set up and Start pass it.
+    /// `AWS_LAMBDA_RUNTIME_API` as Set up writes it.
     pub runtime_api: String,
-    pub launch: Launch,
 }
 
+/// `profiles` names the launch profiles or configurations that carry the variable.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
-pub enum Launch {
-    Ready { command: String },
-    Blocked { message: String },
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SetupResult {
-    pub path: String,
-    /// The launch profiles or configurations that now carry the variable.
-    pub profiles: Vec<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct FunctionOutput {
-    pub state: FunctionState,
-    pub lines: Vec<OutputLine>,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize)]
-#[serde(tag = "kind", rename_all = "camelCase")]
-pub enum FunctionState {
-    Idle,
-    Running,
-    Stopping,
-    Stopped,
-    Exited { code: Option<i32> },
-    Failed { message: String },
-}
-
-impl FunctionState {
-    pub fn is_active(&self) -> bool {
-        matches!(self, FunctionState::Running | FunctionState::Stopping)
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OutputLine {
-    pub seq: u64,
-    pub stream: Stream,
-    pub text: String,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub enum Stream {
-    Stdout,
-    Stderr,
-    /// What KUI itself reports: the command it runs and how it ended.
-    Kui,
+pub enum SetupResult {
+    Written {
+        path: String,
+        profiles: Vec<String>,
+    },
+    /// The file couldn't be written; `text` is its whole new content for the user to paste.
+    Manual {
+        path: String,
+        profiles: Vec<String>,
+        text: String,
+        reason: String,
+    },
 }

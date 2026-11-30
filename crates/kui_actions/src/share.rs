@@ -115,7 +115,7 @@ pub fn read_file(path: &Path) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{LambdaRuntime, LambdaTarget, StartFrom};
+    use crate::model::{LambdaTarget, StartFrom};
 
     fn saved() -> Action {
         Action {
@@ -128,7 +128,6 @@ mod tests {
                 start_from: StartFrom::Earliest,
             },
             executor: Executor::LocalLambda(LambdaTarget {
-                runtime: LambdaRuntime::TestTool,
                 endpoint: "http://localhost:5050".into(),
                 function_name: "OrderProcessor".into(),
                 timeout_secs: 600,

@@ -1,60 +1,18 @@
-//! What Start runs for each language. Every AWS runtime client reads
+//! What a function needs to take this Action's events. Every AWS runtime client reads
 //! `AWS_LAMBDA_RUNTIME_API` and asks `http://$AWS_LAMBDA_RUNTIME_API/2018-06-01/runtime/invocation/next`
 //! for events, so pointing it at `localhost:5050/<function>` makes the Test
-//! Tool hand it the events KUI sends that function. Only the launch differs.
-
-use std::path::PathBuf;
+//! Tool hand it the events KUI sends that function. The user runs the function
+//! themselves, usually from the IDE profile Set up writes; KUI never starts it.
 
 use super::dotnet;
-use super::host::Host;
 use crate::lambda::validate;
 use crate::model::{FunctionProject, LambdaTarget, Language};
 use crate::{Error, Result};
 
-/// Passed to `node --eval` and `python3 -c`, so nothing is installed or written into the project.
+/// Passed to `node --eval` and `python -c` by the IDE configuration, so nothing is installed or written into the project.
 pub const NODE_RUNTIME: &str = include_str!("runtime/node.mjs");
 pub const PYTHON_RUNTIME: &str = include_str!("runtime/python.py");
 pub const NODE_ARGS: [&str; 2] = ["--input-type=module", "--eval"];
-pub const PYTHON_ARGS: [&str; 2] = ["-u", "-c"];
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct Step {
-    pub program: String,
-    pub args: Vec<String>,
-    pub cwd: PathBuf,
-}
-
-impl Step {
-    fn new(program: &str, args: &[&str], cwd: PathBuf) -> Self {
-        Self { program: program.into(), args: args.iter().map(|a| a.to_string()).collect(), cwd }
-    }
-
-    /// For the console and the UI only; the process gets `args` as they are, without a shell.
-    pub fn display(&self) -> String {
-        std::iter::once(&self.program)
-            .chain(&self.args)
-            .map(|a| match a.as_str() {
-                NODE_RUNTIME | PYTHON_RUNTIME => "<KUI's runtime client>".to_string(),
-                _ if a.contains(' ') => format!("\"{a}\""),
-                _ => a.clone(),
-            })
-            .collect::<Vec<_>>()
-            .join(" ")
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct LaunchPlan {
-    /// Run in order; a step that fails ends the run.
-    pub steps: Vec<Step>,
-    pub env: Vec<(String, String)>,
-}
-
-impl LaunchPlan {
-    pub fn display(&self) -> String {
-        self.steps.iter().map(Step::display).collect::<Vec<_>>().join(" && ")
-    }
-}
 
 /// `host:port/function`: no scheme, which the runtime clients add themselves.
 /// The runtime clients only speak plain HTTP and the function hands every
@@ -114,71 +72,10 @@ pub fn require_handler(project: &FunctionProject) -> Result<&str> {
     if handler.is_empty() { Err(Error::msg(handler_hint(project.language))) } else { Ok(handler) }
 }
 
-pub fn plan(project: &FunctionProject, target: &LambdaTarget, host: &Host) -> Result<LaunchPlan> {
-    let dir = project.dir.clone();
-    let steps = match project.language {
-        Language::Dotnet => dotnet_steps(project, host)?,
-        Language::Node => {
-            let handler = require_handler(project)?;
-            vec![Step::new("node", &[NODE_ARGS[0], NODE_ARGS[1], NODE_RUNTIME, handler], dir)]
-        }
-        Language::Python => {
-            let handler = require_handler(project)?;
-            let python = if host.windows { "python" } else { "python3" };
-            vec![Step::new(python, &[PYTHON_ARGS[0], PYTHON_ARGS[1], PYTHON_RUNTIME, handler], dir)]
-        }
-        Language::Go => vec![Step::new("go", &["run", "."], dir)],
-        Language::Rust => vec![Step::new("cargo", &["run"], dir)],
-    };
-    let mut env = env(project.language, target)?;
-    if project.language == Language::Dotnet {
-        // MSBuild's reusable nodes and the compiler server outlive the build and
-        // inherit its output pipes, which would keep the console's readers open.
-        // MSBuild reads environment variables as properties.
-        env.extend([
-            ("MSBUILDDISABLENODEREUSE".to_string(), "1".to_string()),
-            ("UseSharedCompilation".to_string(), "false".to_string()),
-        ]);
-    }
-    Ok(LaunchPlan { steps, env })
-}
-
-fn dotnet_steps(project: &FunctionProject, host: &Host) -> Result<Vec<Step>> {
-    let dir = project.dir.clone();
-    let dotnet = dotnet::read(&dir)?;
-    let file = dotnet.file.display().to_string();
-    if dotnet.executable {
-        return Ok(vec![Step::new("dotnet", &["run", "--project", &file, "--no-launch-profile"], dir)]);
-    }
-    let handler = require_handler(project)?;
-    let home = host.home.as_deref().ok_or_else(|| Error::msg("KUI can't find your home folder"))?;
-    let version = dotnet::installed_test_tool(Some(home))?;
-    let shim = dotnet::shim(&home.display().to_string(), &version, &dotnet.framework);
-    if !std::path::Path::new(&shim).is_file() {
-        return Err(Error::msg(format!(
-            "The Lambda Test Tool {version} can't run {} functions. Update it with dotnet tool update -g Amazon.Lambda.TestTool",
-            dotnet.framework
-        )));
-    }
-    let output = dir.join("bin").join("Debug").join(&dotnet.framework);
-    Ok(vec![
-        Step::new("dotnet", &["build", &file, "--configuration", "Debug"], dir),
-        Step { program: "dotnet".into(), args: dotnet::exec_args(&dotnet, shim, handler), cwd: output },
-    ])
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::test_dir::{TestDir, target};
-
-    fn unix(home: Option<PathBuf>) -> Host {
-        Host { windows: false, home }
-    }
-
-    fn project(dir: &TestDir, language: Language, handler: &str) -> FunctionProject {
-        FunctionProject { dir: dir.path().to_path_buf(), language, handler: handler.into() }
-    }
 
     #[test]
     fn points_the_runtime_api_at_the_function_without_a_scheme() {
@@ -206,67 +103,15 @@ mod tests {
         assert_eq!(env(Language::Go, &target()).unwrap().len(), 1);
     }
 
-    // The shim is found by joining Unix-style paths, which Windows' `Path` doesn't split the same way.
-    #[cfg(unix)]
     #[test]
-    fn runs_a_class_library_under_the_test_tools_shim() {
-        let dir = TestDir::new();
-        dir.write("OrderLambda.csproj", "<TargetFramework>net8.0</TargetFramework>");
-        let home = TestDir::new();
-        home.write(&dotnet::shim("", "0.16.1", "net8.0")[1..], "");
-        let fn_ = project(&dir, Language::Dotnet, "OrderLambda::OrderLambda.OrderProcessor::FunctionHandler");
-
-        let plan = plan(&fn_, &target(), &unix(Some(home.path().into()))).unwrap();
-        assert_eq!(plan.steps.len(), 2);
-        assert_eq!(plan.steps[0].args[0], "build");
-        let exec = &plan.steps[1];
-        assert!(exec.cwd.ends_with("bin/Debug/net8.0"));
-        assert_eq!(&exec.args[..3], ["exec", "--depsfile", "./OrderLambda.deps.json"]);
-        assert!(exec.args[5].ends_with("net8.0/Amazon.Lambda.RuntimeSupport.TestTool.dll"));
-        assert_eq!(exec.args[6], "OrderLambda::OrderLambda.OrderProcessor::FunctionHandler");
-    }
-
-    #[test]
-    fn a_class_library_needs_its_handler_and_the_test_tool() {
+    fn a_class_library_needs_a_handler_and_an_executable_does_not() {
         let dir = TestDir::new();
         dir.write("Fn.csproj", "<TargetFramework>net8.0</TargetFramework>");
-        let empty_home = TestDir::new();
-        let host = unix(Some(empty_home.path().into()));
-        let error = plan(&project(&dir, Language::Dotnet, " "), &target(), &host).unwrap_err().to_string();
-        assert!(error.contains("handler"), "{error}");
-        let error = plan(&project(&dir, Language::Dotnet, "Fn::Fn.F::H"), &target(), &host).unwrap_err().to_string();
-        assert!(error.contains("dotnet tool install"), "{error}");
-    }
-
-    #[test]
-    fn an_executable_runs_with_dotnet_run_and_needs_no_handler() {
-        let dir = TestDir::new();
+        let project =
+            FunctionProject { dir: dir.path().to_path_buf(), language: Language::Dotnet, handler: " ".into() };
+        assert!(needs_handler(&project));
+        assert!(require_handler(&project).unwrap_err().to_string().contains("handler"));
         dir.write("Fn.csproj", "<OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework>");
-        let fn_ = project(&dir, Language::Dotnet, "");
-        assert!(!needs_handler(&fn_));
-        let plan = plan(&fn_, &target(), &unix(None)).unwrap();
-        assert_eq!(plan.steps[0].args.last().map(String::as_str), Some("--no-launch-profile"));
-    }
-
-    #[test]
-    fn other_languages_run_their_runtime_client() {
-        let dir = TestDir::new();
-        let windows = Host { windows: true, home: None };
-        let cases = [
-            (
-                Language::Node,
-                "index.handler",
-                &windows,
-                "node --input-type=module --eval <KUI's runtime client> index.handler",
-            ),
-            (Language::Python, "app.handler", &unix(None), "python3 -u -c <KUI's runtime client> app.handler"),
-            (Language::Python, "app.handler", &windows, "python -u -c <KUI's runtime client> app.handler"),
-            (Language::Go, "", &unix(None), "go run ."),
-            (Language::Rust, "", &unix(None), "cargo run"),
-        ];
-        for (language, handler, host, command) in cases {
-            assert_eq!(plan(&project(&dir, language, handler), &target(), host).unwrap().display(), command);
-        }
-        assert!(plan(&project(&dir, Language::Python, ""), &target(), &unix(None)).is_err());
+        assert!(!needs_handler(&project));
     }
 }

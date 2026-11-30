@@ -1,14 +1,15 @@
-import { keepPreviousData, queryOptions, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { clusterKeys } from "@/features/clusters";
-import { retryWithDelays } from "@/lib/retry";
 
 import { actionsApi } from "./api";
 import { isActive } from "./draft";
-import type { Action, FunctionState, RunStatus } from "./types";
+import type { Action, RunStatus } from "./types";
 
 /** How often running Actions refresh their status and history. */
 const LIVE_INTERVAL = 1000;
+/** How often a stopped Action re-checks its endpoint, so starting the Test Tool shows up without a refresh. */
+const ENDPOINT_INTERVAL = 5000;
 
 export const actionKeys = {
   all: (clusterId: string) => [...clusterKeys.scope(clusterId), "actions"] as const,
@@ -17,11 +18,10 @@ export const actionKeys = {
   history: (actionId: string) => ["actions", actionId, "history"] as const,
   execution: (actionId: string, executionId: number) => ["actions", actionId, "execution", executionId] as const,
   endpoints: ["actions", "endpoint"] as const,
+  endpoint: (endpoint: string) => [...actionKeys.endpoints, endpoint] as const,
   send: ["actions", "send"] as const,
   // Machine-local, like run logs: not part of the cluster scope.
   project: (actionId: string) => ["actions", actionId, "project"] as const,
-  functionOutput: (actionId: string) => ["actions", actionId, "function"] as const,
-  strays: ["actions", "strays"] as const,
 };
 
 /** One message, picked in the message table, on its way to an Action's target. */
@@ -58,12 +58,6 @@ export function useSendToAction(clusterId: string) {
   });
 }
 
-/** Whether the Action's function is running, for the controls that send it a message. */
-export function useFunctionRunning(actionId: string): boolean {
-  const output = useFunctionOutput(actionId);
-  return output.data?.state.kind === "running";
-}
-
 /** Polls while any Action is between Start and stopped, then goes quiet. */
 export function useActionStatuses(clusterId: string | null) {
   return useQuery({
@@ -74,21 +68,10 @@ export function useActionStatuses(clusterId: string | null) {
   });
 }
 
-/** For the sidebar's "running" dot: an Action runs while its consumer or its function does. */
+/** For the sidebar's "running" dot. */
 export function useRunningActionCount(clusterId: string | null): number {
   const statuses = useActionStatuses(clusterId);
-  const actions = useQuery({
-    queryKey: actionKeys.all(clusterId ?? ""),
-    queryFn: () => actionsApi.list(clusterId ?? ""),
-    enabled: clusterId != null,
-  });
-  const functionStates = useQueries({
-    queries: (actions.data ?? []).map((a) => functionOutputOptions(a.id)),
-    combine: (results) => results.map((r) => r.data?.state),
-  });
-  const consumerRunning = (statuses.data ?? []).filter((s) => isActive(s.state)).map((s) => s.actionId);
-  const functionRunning = (actions.data ?? []).filter((_, i) => isFunctionActive(functionStates[i]));
-  return new Set([...consumerRunning, ...functionRunning.map((a) => a.id)]).size;
+  return (statuses.data ?? []).filter((s) => isActive(s.state)).length;
 }
 
 function anyActive(statuses: RunStatus[] | undefined): boolean {
@@ -117,7 +100,21 @@ export function useExecution(actionId: string, executionId: number | null) {
 }
 
 /**
- * Refetches the Actions, their statuses, run history and endpoint checks, for a Lambda runtime that came up
+ * Whether the Test Tool the user starts themselves answers at `endpoint`. Actions sharing an endpoint share one
+ * probe. Off while the Action runs: its run state already says whether invoking works.
+ */
+export function useEndpointCheck(endpoint: string, enabled: boolean) {
+  return useQuery({
+    queryKey: actionKeys.endpoint(endpoint),
+    queryFn: () => actionsApi.checkEndpoint(endpoint),
+    enabled,
+    retry: false,
+    refetchInterval: enabled ? ENDPOINT_INTERVAL : false,
+  });
+}
+
+/**
+ * Refetches the Actions, their statuses, run history and endpoint checks, for a Test Tool that came up
  * after they loaded. A mutation only for its `isPending`: statuses poll while running, so `isFetching` would
  * spin the button all the time.
  */
@@ -211,103 +208,6 @@ export function useSetHandler() {
 /** Writes the Action's runtime address into the folder's IDE launch settings. */
 export function useSetUpFunction() {
   return useMutation({ mutationFn: actionsApi.setUpFunction });
-}
-
-/** Polls while the function runs, then goes quiet. */
-function functionOutputOptions(actionId: string) {
-  return queryOptions({
-    queryKey: actionKeys.functionOutput(actionId),
-    queryFn: () => actionsApi.functionOutput(actionId),
-    refetchInterval: (query) => (isFunctionActive(query.state.data?.state) ? LIVE_INTERVAL : false),
-  });
-}
-
-const STRAY_INTERVAL = 10_000;
-
-/** Function processes left running outside KUI; they keep taking events and memory until stopped. */
-export function useStrayFunctions() {
-  return useQuery({
-    queryKey: actionKeys.strays,
-    queryFn: actionsApi.strayFunctions,
-    refetchInterval: STRAY_INTERVAL,
-  });
-}
-
-export function useStopStrayFunction() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: actionsApi.stopStrayFunction,
-    onSettled: () => queryClient.invalidateQueries({ queryKey: actionKeys.strays }),
-  });
-}
-
-export function useFunctionOutput(actionId: string) {
-  return useQuery(functionOutputOptions(actionId));
-}
-
-export function isFunctionActive(state: FunctionState | undefined): boolean {
-  return state?.kind === "running" || state?.kind === "stopping";
-}
-
-export function useStartFunction(actionId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () => actionsApi.startFunction(actionId),
-    onSuccess: (output) => queryClient.setQueryData(actionKeys.functionOutput(actionId), output),
-  });
-}
-
-export function useStopFunction(actionId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () => actionsApi.stopFunction(actionId),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: actionKeys.functionOutput(actionId) }),
-  });
-}
-
-/** Gaps between tries at the target: a function that just launched needs a moment before its runtime API answers. */
-const TARGET_RETRY_DELAYS_MS = [500, 1000, 1500, 2000, 3000, 3000];
-
-const joinGroupWhenReady = (actionId: string) =>
-  retryWithDelays(() => actionsApi.start(actionId), TARGET_RETRY_DELAYS_MS);
-
-/**
- * Brings the Action fully up: launches the function, then joins the consumer group so messages reach it.
- * Starting the function alone leaves nothing consuming the topic.
- */
-export function useStartLambda(clusterId: string, actionId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async () => {
-      const output = await actionsApi.startFunction(actionId);
-      queryClient.setQueryData(actionKeys.functionOutput(actionId), output);
-      try {
-        await joinGroupWhenReady(actionId);
-      } catch (error) {
-        await actionsApi.stopFunction(actionId);
-        throw error;
-      }
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: actionKeys.statuses(clusterId) });
-      queryClient.invalidateQueries({ queryKey: actionKeys.functionOutput(actionId) });
-    },
-  });
-}
-
-/** Leaves the consumer group first so no new message starts, then stops the function. */
-export function useStopLambda(clusterId: string, actionId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async () => {
-      await actionsApi.stop(actionId);
-      await actionsApi.stopFunction(actionId);
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: actionKeys.statuses(clusterId) });
-      queryClient.invalidateQueries({ queryKey: actionKeys.functionOutput(actionId) });
-    },
-  });
 }
 
 export function useClearHistory() {

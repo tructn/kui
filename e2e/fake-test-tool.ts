@@ -1,10 +1,11 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 
-/** The Lambda Invoke API path that `sam local start-lambda` serves. */
+/** The Lambda Invoke API path that the Test Tool serves. */
 const INVOKE_PATH = /^\/2015-03-31\/functions\/([^/]+)\/invocations$/;
+const HEALTH_PATH = "/lambda-runtime-api/healthcheck";
 
-export interface FakeSam {
+export interface FakeTestTool {
   endpoint: string;
   /** Event bodies the function received, in arrival order. */
   events: unknown[];
@@ -12,20 +13,25 @@ export interface FakeSam {
 }
 
 /**
- * A stand-in for `sam local start-lambda` hosting one function. Unknown functions get SAM's
- * ResourceNotFound answer, which is also how KUI recognises SAM. Records whose key starts with
- * `fail` get an unhandled function error back, the way SAM reports an exception in the handler.
+ * A stand-in for the .NET Lambda Test Tool with the user's function already running under `functionName`: it
+ * answers KUI's health check, and answers each invocation the way the Test Tool relays the function's result.
+ * Records whose key starts with `fail` get an unhandled function error back, as a handler that throws would.
  */
-export async function startFakeSam(functionName: string): Promise<FakeSam> {
+export async function startFakeTestTool(functionName: string, port: number): Promise<FakeTestTool> {
   const events: unknown[] = [];
   const server: Server = createServer((req, res) => {
     const chunks: Buffer[] = [];
     req.on("data", (chunk: Buffer) => chunks.push(chunk));
     req.on("end", () => {
+      if (req.method === "GET" && req.url === HEALTH_PATH) {
+        res.writeHead(200, { "Content-Type": "text/plain" });
+        res.end("health");
+        return;
+      }
       const name = INVOKE_PATH.exec(req.url ?? "")?.[1];
       if (req.method !== "POST" || name !== functionName) {
-        res.writeHead(404, { "Content-Type": "application/json", "x-amzn-errortype": "ResourceNotFound" });
-        res.end(JSON.stringify({ Type: "User", Message: "Function not found" }));
+        res.writeHead(404);
+        res.end();
         return;
       }
       const event: unknown = JSON.parse(Buffer.concat(chunks).toString("utf8"));
@@ -40,13 +46,21 @@ export async function startFakeSam(functionName: string): Promise<FakeSam> {
       res.end(JSON.stringify({ handled: keys }));
     });
   });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const { port } = server.address() as AddressInfo;
+  await new Promise<void>((resolve) => server.listen(port, "127.0.0.1", resolve));
   return {
     endpoint: `http://127.0.0.1:${port}`,
     events,
     close: () => new Promise((resolve) => server.close(() => resolve())),
   };
+}
+
+/** A port nothing listens on yet, for an endpoint the fake starts serving later. */
+export async function freePort(): Promise<number> {
+  const probe = createServer();
+  await new Promise<void>((resolve) => probe.listen(0, "127.0.0.1", resolve));
+  const { port } = probe.address() as AddressInfo;
+  await new Promise((resolve) => probe.close(resolve));
+  return port;
 }
 
 /** The decoded record keys of an MSK event: `{ records: { "<topic>-<partition>": [{ key }] } }`. */

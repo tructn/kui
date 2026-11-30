@@ -1,0 +1,34 @@
+import { TEST_TOOL } from "./runtimes";
+import type { EndpointCheck, LambdaTarget } from "./types";
+
+export type EndpointTone = "ready" | "down" | "checking";
+
+export interface EndpointHint {
+  tone: EndpointTone;
+  text: string;
+}
+
+/** What to tell the user about the runtime they run themselves, before they start the Action. */
+export function endpointHint(
+  target: LambdaTarget,
+  check: EndpointCheck | undefined,
+  error: Error | null,
+): EndpointHint {
+  if (error) return { tone: "down", text: error.message };
+  switch (check?.kind) {
+    case undefined:
+      return { tone: "checking", text: `Checking ${target.endpoint}…` };
+    case "ready":
+      return {
+        tone: "ready",
+        text: `${TEST_TOOL.readyText} at ${target.endpoint}. Start invokes it with this topic's messages.`,
+      };
+    case "notRunning":
+      return {
+        tone: "down",
+        text: `${check.message} KUI doesn't run your function; the action only invokes it.`,
+      };
+    case "unexpected":
+      return { tone: "down", text: check.message };
+  }
+}

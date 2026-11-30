@@ -1,7 +1,7 @@
 [package]
 name = "kui_actions"
 version = "0.1.0"
-description = "KUI Actions: run local code (AWS SAM Lambda functions) for each Kafka message"
+description = "KUI Actions: run a local Lambda function for each Kafka message"
 license = "MIT"
 edition = "2024"
 publish = false

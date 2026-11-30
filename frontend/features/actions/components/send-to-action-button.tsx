@@ -11,7 +11,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { icons } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
-import { useActionStatuses, useFunctionRunning, useSendToAction } from "../queries";
+import { useActionStatuses, useSendToAction } from "../queries";
 import { isActive } from "../draft";
 import { ActionIcon } from "./destination-icon";
 import type { Action } from "../types";
@@ -77,11 +77,10 @@ export function SendToActionButton({ clusterId, actions, message, variant = "row
 }
 
 function DebugMenuItem({ clusterId, action, onSend }: { clusterId: string; action: Action; onSend: () => void }) {
-  const running = useFunctionRunning(action.id);
   const streaming = useActionStatuses(clusterId).data?.some((s) => s.actionId === action.id && isActive(s.state));
-  const hint = !running ? "Start it first" : streaming ? "Stops the stream" : null;
+  const hint = streaming ? "Stops the stream" : null;
   return (
-    <DropdownMenuItem disabled={!running} onSelect={onSend}>
+    <DropdownMenuItem onSelect={onSend}>
       <ActionIcon action={action} size="sm" />
       <div className="flex min-w-0 flex-col">
         <span className="truncate">{action.name}</span>

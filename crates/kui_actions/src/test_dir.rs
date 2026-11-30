@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use crate::model::{LambdaRuntime, LambdaTarget};
+use crate::model::LambdaTarget;
 
 /// A temporary folder, removed when dropped.
 pub struct TestDir(PathBuf);
@@ -40,7 +40,6 @@ impl Drop for TestDir {
 
 pub fn target() -> LambdaTarget {
     LambdaTarget {
-        runtime: LambdaRuntime::TestTool,
         endpoint: "http://localhost:5050".into(),
         function_name: "OrderProcessor".into(),
         timeout_secs: 900,

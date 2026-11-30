@@ -81,7 +81,7 @@ fn checked(mut action: Action) -> Result<Action> {
 
 #[cfg(test)]
 mod tests {
-    use kui_actions::model::{Executor, LambdaRuntime, LambdaTarget, Source, StartFrom};
+    use kui_actions::model::{Executor, LambdaTarget, Source, StartFrom};
 
     use super::*;
 
@@ -96,8 +96,7 @@ mod tests {
                 start_from: StartFrom::Latest,
             },
             executor: Executor::LocalLambda(LambdaTarget {
-                runtime: LambdaRuntime::Sam,
-                endpoint: "http://127.0.0.1:3001".into(),
+                endpoint: "http://localhost:5050".into(),
                 function_name: "OrderProcessor".into(),
                 timeout_secs: 30,
                 concurrency: 1,

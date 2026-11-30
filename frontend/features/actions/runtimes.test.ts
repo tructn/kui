@@ -1,29 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
 import { newDraft } from "./draft";
-import { hostOs, launchProfile, RUNTIMES, withRuntime } from "./runtimes";
+import { hostOs, launchProfile } from "./runtimes";
 import type { LambdaTarget } from "./types";
 
 function target(patch: Partial<LambdaTarget> = {}): LambdaTarget {
   const { kind: _kind, ...lambda } = newDraft("local").executor;
   return { ...lambda, functionName: "OrderProcessor", ...patch };
 }
-
-describe("withRuntime", () => {
-  test("moves a default endpoint and timeout to the new runtime's defaults", () => {
-    expect(withRuntime(target(), "sam")).toEqual({
-      runtime: "sam",
-      endpoint: RUNTIMES.sam.endpoint,
-      timeoutSecs: RUNTIMES.sam.timeoutSecs,
-    });
-  });
-
-  test("keeps an endpoint and timeout the user changed", () => {
-    expect(withRuntime(target({ runtime: "sam", endpoint: "http://10.0.0.5:3001", timeoutSecs: 60 }), "testTool")).toEqual({
-      runtime: "testTool",
-    });
-  });
-});
 
 test("hostOs reads the webview's user agent", () => {
   expect(hostOs("Mozilla/5.0 (Windows NT 10.0; Win64; x64)")).toBe("windows");

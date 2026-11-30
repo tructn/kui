@@ -28,12 +28,18 @@ Kafka topic ──▶ KUI consumer ──▶ MSK event JSON ──▶ POST to lo
 6. **Read the answer** (`lambda/response.rs`) and write it to execution history.
 7. **Commit.** The offset is committed only after the call finishes.
 
-## The runtimes
+## The runtime
 
-| Runtime | Start it with | Notes |
-|---|---|---|
-| SAM | `sam local start-lambda` | Runs the function in a container for each call. |
-| Lambda Test Tool | `dotnet lambda-test-tool start --lambda-emulator-port 5050` | Queues the event until your running process asks for it. Your function's `AWS_LAMBDA_RUNTIME_API` must end in `/{functionName}`. Use this to hit breakpoints in Visual Studio. |
+KUI sends every invocation to the .NET Lambda Test Tool, which you start yourself:
+
+```bash
+dotnet lambda-test-tool start --lambda-emulator-port 5050
+```
+
+The Test Tool queues each event until your running process asks for it, so you can hit breakpoints in Visual
+Studio or Rider. Your function's `AWS_LAMBDA_RUNTIME_API` must end in `/{functionName}`. KUI checks
+`GET /lambda-runtime-api/healthcheck` before Start, and shows the result next to the Start button.
+KUI never starts or stops the Test Tool or your function.
 
 ## The payload
 

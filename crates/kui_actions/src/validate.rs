@@ -26,7 +26,7 @@ pub fn action(action: &Action) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{Executor, LambdaRuntime, LambdaTarget, Source, StartFrom};
+    use crate::model::{Executor, LambdaTarget, Source, StartFrom};
 
     fn sample() -> Action {
         Action {
@@ -39,8 +39,7 @@ mod tests {
                 start_from: StartFrom::Latest,
             },
             executor: Executor::LocalLambda(LambdaTarget {
-                runtime: LambdaRuntime::Sam,
-                endpoint: "http://127.0.0.1:3001".into(),
+                endpoint: "http://localhost:5050".into(),
                 function_name: "OrderProcessor".into(),
                 timeout_secs: 30,
                 concurrency: 1,

@@ -1,7 +1,6 @@
 // Mirrors `crates/kui_actions/src/model.rs`.
 
 export type StartFrom = "latest" | "earliest";
-export type LambdaRuntime = "sam" | "testTool";
 
 export interface Source {
   topic: string;
@@ -10,7 +9,6 @@ export interface Source {
 }
 
 export interface LambdaTarget {
-  runtime: LambdaRuntime;
   endpoint: string;
   functionName: string;
   timeoutSecs: number;
@@ -73,8 +71,6 @@ export interface ExecutionDetail extends ExecutionSummary {
 
 export type Language = "dotnet" | "node" | "python" | "go" | "rust";
 
-export type Launch = { kind: "ready"; command: string } | { kind: "blocked"; message: string };
-
 /** What a folder holds, read before the Action it belongs to is saved. */
 export interface PickedFolder {
   dir: string;
@@ -94,41 +90,15 @@ export interface ProjectView {
   /** Relative to `dir`. */
   configFile: string;
   runtimeApi: string;
-  launch: Launch;
 }
 
-export interface SetupResult {
-  path: string;
-  profiles: string[];
-}
+/** `profiles` names the launch profiles or configurations that carry the variable. */
+export type SetupResult =
+  | { kind: "written"; path: string; profiles: string[] }
+  /** The file couldn't be written; `text` is its whole new content for the user to paste. */
+  | { kind: "manual"; path: string; profiles: string[]; text: string; reason: string };
 
-export type FunctionState =
-  | { kind: "idle" }
-  | { kind: "running" }
-  | { kind: "stopping" }
-  | { kind: "stopped" }
-  | { kind: "exited"; code: number | null }
-  | { kind: "failed"; message: string };
-
-export type OutputStream = "stdout" | "stderr" | "kui";
-
-export interface OutputLine {
-  seq: number;
-  stream: OutputStream;
-  text: string;
-}
-
-export interface FunctionOutput {
-  state: FunctionState;
-  lines: OutputLine[];
-}
-
-export interface StrayFunction {
-  pid: number;
-  runtime: string;
-  name: string;
-  runningFor: string;
-}
+export type ManualSetup = Extract<SetupResult, { kind: "manual" }>;
 
 export type EndpointCheck =
   | { kind: "ready" }

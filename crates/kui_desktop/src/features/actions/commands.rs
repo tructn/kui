@@ -1,10 +1,10 @@
 use tauri::{State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
-use kui_actions::function::{self, stray::StrayFunction};
+use kui_actions::function;
 use kui_actions::model::{
-    Action, EndpointCheck, ExecutionDetail, ExecutionSummary, FunctionOutput, FunctionProject, LambdaRuntime,
-    PickedFolder, ProjectView, RunStatus, SetupResult,
+    Action, EndpointCheck, ExecutionDetail, ExecutionSummary, FunctionProject, PickedFolder, ProjectView, RunStatus,
+    SetupResult,
 };
 use kui_actions::{lambda, share};
 use kui_kafka::lock;
@@ -133,8 +133,8 @@ pub fn clear_action_history(actions: State<'_, ActionsState>, action_id: String)
 }
 
 #[tauri::command]
-pub async fn check_lambda_endpoint(endpoint: String, runtime: LambdaRuntime) -> Result<EndpointCheck> {
-    Ok(lambda::probe(&endpoint, runtime).await?)
+pub async fn check_lambda_endpoint(endpoint: String) -> Result<EndpointCheck> {
+    Ok(lambda::probe(&endpoint).await?)
 }
 
 #[tauri::command]
@@ -142,8 +142,8 @@ pub async fn function_project(actions: State<'_, ActionsState>, action_id: Strin
     service::function::view(&actions, &action_id).await
 }
 
-/// The path never comes from the webview, since Start runs code from it:
-/// only a folder the user picked in this native window can be linked.
+/// The path never comes from the webview, since Set up writes into it: only a
+/// folder the user picked in this native window can be linked.
 fn pick_project(window: &WebviewWindow) -> Result<Option<FunctionProject>> {
     let chosen =
         window.dialog().file().set_parent(window).set_title("Choose the function's folder").blocking_pick_folder();
@@ -194,31 +194,4 @@ pub fn forget_function_project(actions: State<'_, ActionsState>, action_id: Stri
 #[tauri::command]
 pub async fn set_up_function(actions: State<'_, ActionsState>, action_id: String) -> Result<SetupResult> {
     service::function::set_up(&actions, &action_id).await
-}
-
-#[tauri::command]
-pub async fn start_function(actions: State<'_, ActionsState>, action_id: String) -> Result<FunctionOutput> {
-    service::function::start(&actions, &action_id).await
-}
-
-#[tauri::command]
-pub fn stop_function(actions: State<'_, ActionsState>, action_id: String) -> bool {
-    actions.function(&action_id).is_some_and(|f| f.stop())
-}
-
-#[tauri::command]
-pub fn function_output(actions: State<'_, ActionsState>, action_id: String) -> FunctionOutput {
-    service::function::output(&actions, &action_id)
-}
-
-/// Function processes still running that this KUI didn't start.
-#[tauri::command]
-pub async fn list_stray_functions() -> Result<Vec<StrayFunction>> {
-    run_blocking(|| Ok(function::stray::list())).await
-}
-
-/// Ends one of `list_stray_functions`, named by the user.
-#[tauri::command]
-pub async fn stop_stray_function(pid: u32) -> Result<()> {
-    run_blocking(move || Ok(function::stray::stop(pid)?)).await
 }

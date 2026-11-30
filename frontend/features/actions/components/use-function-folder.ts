@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { useManualSetup } from "../manual-setup-store";
 import { useFunctionProject, useLinkPickedFolder, usePickFolder, useSetHandler, useSetUpFunction } from "../queries";
 import type { Action, Language, PickedFolder } from "../types";
 
@@ -34,7 +35,8 @@ export function useFunctionFolder(action: Action | null, onNewFolder: (found: Pi
   /** The launch settings are only for debugging from an IDE, so a failure doesn't undo the save. */
   async function writeLaunchSettings(actionId: string) {
     try {
-      await setUp.mutateAsync(actionId);
+      const result = await setUp.mutateAsync(actionId);
+      if (result.kind === "manual") useManualSetup.setState({ manual: result });
     } catch (error) {
       toast.warning("Couldn't write the launch settings", {
         description: error instanceof Error ? error.message : String(error),

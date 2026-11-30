@@ -218,8 +218,6 @@ const READ_ONLY_COMMANDS: &[&str] = &[
     "action_execution",
     "check_lambda_endpoint",
     "function_project",
-    "function_output",
-    "list_stray_functions",
 ];
 
 #[test]

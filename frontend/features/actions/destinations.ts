@@ -21,7 +21,7 @@ const LOCAL_LAMBDA: AvailableDestination = {
   status: "available",
   kind: "localLambda",
   title: "AWS Lambda",
-  runtime: "Lambda Test Tool · SAM CLI",
+  runtime: "Lambda Test Tool",
 };
 
 /** A `Record` so adding an `Executor` variant fails to compile until it has a catalog entry. */

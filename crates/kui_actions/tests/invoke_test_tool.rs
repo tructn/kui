@@ -12,7 +12,7 @@ use std::time::Duration;
 use reqwest::Url;
 
 use kui_actions::lambda::{self, Call};
-use kui_actions::model::{EndpointCheck, ExecutionStatus, LambdaRuntime};
+use kui_actions::model::{EndpointCheck, ExecutionStatus};
 
 fn endpoint() -> Url {
     Url::parse(&std::env::var("KUI_TEST_TOOL_URL").unwrap_or("http://localhost:5050".into())).unwrap()
@@ -20,7 +20,6 @@ fn endpoint() -> Url {
 
 fn call(function: &str) -> Call {
     Call {
-        runtime: LambdaRuntime::TestTool,
         url: lambda::invocation_url(&endpoint(), function).unwrap(),
         function: function.into(),
         timeout: Duration::from_secs(20),
@@ -31,7 +30,7 @@ fn call(function: &str) -> Call {
 #[ignore = "needs the Lambda Test Tool and the example function running"]
 async fn invokes_the_example_function_through_the_test_tool() {
     let client = lambda::client().unwrap();
-    assert_eq!(lambda::check_endpoint(&client, &endpoint(), LambdaRuntime::TestTool).await, EndpointCheck::Ready);
+    assert_eq!(lambda::check_endpoint(&client, &endpoint()).await, EndpointCheck::Ready);
 
     let event = include_bytes!("fixtures/msk-event.json");
     let out = lambda::invoke(&client, &call("OrderProcessor"), event.to_vec()).await;

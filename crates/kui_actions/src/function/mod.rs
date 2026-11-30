@@ -1,45 +1,35 @@
-//! An Action's own function, on this machine: KUI links the project folder,
-//! points it at the Action through `AWS_LAMBDA_RUNTIME_API` (Set up) and runs
-//! it with its output in a console (Start). Only for the Lambda Test Tool,
-//! where the function is an ordinary process that asks for events; SAM runs
-//! the function itself in Docker.
+//! An Action's own function, on this machine: KUI links the project folder and
+//! points it at the Action through `AWS_LAMBDA_RUNTIME_API` (Set up). The user
+//! runs the function themselves, from their IDE or a terminal; KUI never starts
+//! or ends a process, so closing or losing KUI leaves nothing behind. Only for
+//! the Lambda Test Tool, where the function is an ordinary process that asks
+//! for events.
 
-mod console;
 mod detect;
 mod dotnet;
 mod host;
-mod journal;
 mod jsonc;
 mod launch;
-mod lines;
-mod process;
 mod setup;
-pub mod stray;
 
 use std::path::Path;
 
-pub use console::MAX_LINES;
 pub use detect::{detect, suggest_name};
 pub use host::Host;
-pub use journal::install as install_journal;
-pub use launch::{LaunchPlan, Step, needs_handler, plan, runtime_api};
-pub use process::FunctionRun;
+pub use launch::{needs_handler, runtime_api};
 pub use setup::set_up;
 
-use crate::model::{Action, Executor, FunctionProject, LambdaRuntime, LambdaTarget, Language, Launch, ProjectView};
+use crate::model::{Action, Executor, FunctionProject, LambdaTarget, ProjectView};
 use crate::{Error, Result};
 
 pub const MAX_HANDLER: usize = 256;
 /// Project and config files KUI reads are small; anything bigger was picked by mistake.
 const MAX_FILE_BYTES: u64 = 1024 * 1024;
 
-/// The Action's target, when it runs under the Test Tool.
-pub fn test_tool_target(action: &Action) -> Result<&LambdaTarget> {
+/// The Test Tool target whose events the Action's function takes.
+pub fn lambda_target(action: &Action) -> &LambdaTarget {
     match &action.executor {
-        Executor::LocalLambda(target) if target.runtime == LambdaRuntime::TestTool => Ok(target),
-        Executor::LocalLambda(_) => {
-            Err(Error::msg("Only an action that runs in the Lambda Test Tool runs its own function"))
-        }
+        Executor::LocalLambda(target) => target,
     }
 }
 
@@ -59,11 +49,7 @@ pub fn handler(text: &str) -> Result<String> {
     Ok(handler.to_string())
 }
 
-pub fn view(project: &FunctionProject, target: &LambdaTarget, host: &Host) -> ProjectView {
-    let launch = match plan(project, target, host) {
-        Ok(plan) => Launch::Ready { command: plan.display() },
-        Err(e) => Launch::Blocked { message: e.to_string() },
-    };
+pub fn view(project: &FunctionProject, target: &LambdaTarget) -> ProjectView {
     ProjectView {
         dir: project.dir.display().to_string(),
         language: project.language,
@@ -71,31 +57,7 @@ pub fn view(project: &FunctionProject, target: &LambdaTarget, host: &Host) -> Pr
         needs_handler: launch::needs_handler(project),
         config_file: setup::config_file(project.language).to_string(),
         runtime_api: runtime_api(target).unwrap_or_default(),
-        launch,
     }
-}
-
-pub fn start(project: &FunctionProject, target: &LambdaTarget, host: &Host) -> Result<FunctionRun> {
-    if !project.dir.is_dir() {
-        return Err(Error::msg("The function's folder is gone. Choose it again"));
-    }
-    if let Some(pid) = stray_dotnet_function(project) {
-        return Err(Error::msg(format!(
-            "A .NET function from this project is already running outside KUI (process {pid}), probably left by an earlier session. \
-             It would take the events meant for this one. End it with `kill {pid}`, then start again"
-        )));
-    }
-    FunctionRun::start(plan(project, target, host)?, host.search_path(std::env::var_os("PATH")))
-}
-
-/// A Test Tool function of this project that KUI didn't start and still polls for events.
-fn stray_dotnet_function(project: &FunctionProject) -> Option<u32> {
-    if project.language != Language::Dotnet {
-        return None;
-    }
-    let dotnet = dotnet::read(&project.dir).ok().filter(|d| !d.executable)?;
-    let marker = process::regex_literal(&format!("exec --depsfile ./{}.deps.json", dotnet.assembly));
-    process::unmanaged_matching(&marker).into_iter().next()
 }
 
 fn read_small(path: &Path) -> Result<String> {
@@ -105,7 +67,7 @@ fn read_small(path: &Path) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{Language, Source, StartFrom};
+    use crate::model::Language;
     use crate::test_dir::{TestDir, target};
 
     #[test]
@@ -125,29 +87,13 @@ mod tests {
     }
 
     #[test]
-    fn only_test_tool_actions_have_a_function() {
-        let mut action = Action {
-            id: "a".into(),
-            name: "Orders".into(),
-            cluster_id: "local".into(),
-            source: Source { topic: "t".into(), group_id: "g".into(), start_from: StartFrom::Latest },
-            executor: Executor::LocalLambda(target()),
-        };
-        assert!(test_tool_target(&action).is_ok());
-        let Executor::LocalLambda(t) = &mut action.executor;
-        t.runtime = LambdaRuntime::Sam;
-        assert!(test_tool_target(&action).is_err());
-    }
-
-    #[test]
-    fn shows_why_a_project_cant_start_yet() {
+    fn shows_what_a_project_needs_to_take_the_actions_events() {
         let dir = TestDir::new();
         dir.write("package.json", "{}");
         let project = FunctionProject { dir: dir.path().into(), language: Language::Node, handler: String::new() };
-        let view = view(&project, &target(), &Host { windows: false, home: None });
+        let view = view(&project, &target());
         assert!(view.needs_handler);
         assert_eq!(view.config_file, ".vscode/launch.json");
         assert_eq!(view.runtime_api, "localhost:5050/OrderProcessor");
-        assert!(matches!(view.launch, Launch::Blocked { .. }));
     }
 }

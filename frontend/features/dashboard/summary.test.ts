@@ -50,7 +50,7 @@ const action: Action = {
   name: "orders",
   clusterId: "c1",
   source: { topic: "orders", groupId: "kui-orders", startFrom: "latest" },
-  executor: { kind: "localLambda", runtime: "sam", endpoint: "", functionName: "fn", timeoutSecs: 30, concurrency: 1 },
+  executor: { kind: "localLambda", endpoint: "", functionName: "fn", timeoutSecs: 30, concurrency: 1 },
 };
 
 const status = (extra: Partial<RunStatus>): RunStatus => ({

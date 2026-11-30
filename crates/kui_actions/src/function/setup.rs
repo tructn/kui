@@ -5,6 +5,10 @@
 //!
 //! Profiles that already set the variable are updated in place, keeping the
 //! rest of each profile; only when none does is a `KUI <function>` one added.
+//!
+//! When the file can't be written (Windows' Controlled folder access, an IDE
+//! holding it without write sharing, a read-only checkout), the merged file is
+//! handed back for the user to paste in themselves.
 
 use std::path::Path;
 
@@ -54,8 +58,12 @@ pub fn set_up(project: &FunctionProject, target: &LambdaTarget, host: &Host) -> 
             Ok(json!({ "type": "lldb", "cargo": { "args": ["build"] } }))
         })?,
     };
-    write(&path, &doc)?;
-    Ok(SetupResult { path: path.display().to_string(), profiles })
+    let text = serde_json::to_string_pretty(&doc).map_err(|_| Error::msg("Couldn't write the launch settings"))? + "\n";
+    let path_text = path.display().to_string();
+    Ok(match crate::fs::write_atomic(&path, &text) {
+        Ok(()) => SetupResult::Written { path: path_text, profiles },
+        Err(reason) => SetupResult::Manual { path: path_text, profiles, text, reason: reason.to_string() },
+    })
 }
 
 fn read_config(path: &Path, file: &str) -> Result<Option<Value>> {
@@ -89,11 +97,6 @@ fn inside_project(dir: &Path, path: &Path, file: &str) -> Result<()> {
         ancestor = folder.parent();
     }
     Err(outside())
-}
-
-fn write(path: &Path, doc: &Value) -> Result<()> {
-    let text = serde_json::to_string_pretty(doc).map_err(|_| Error::msg("Couldn't write the launch settings"))?;
-    crate::fs::write_atomic(path, &format!("{text}\n"))
 }
 
 fn env_object(env: &[(String, String)]) -> Map<String, Value> {
@@ -211,6 +214,13 @@ mod tests {
         LambdaTarget { function_name: "Billing".into(), ..target() }
     }
 
+    fn written(result: SetupResult) -> Vec<String> {
+        match result {
+            SetupResult::Written { profiles, .. } => profiles,
+            SetupResult::Manual { .. } => panic!("the launch settings weren't written"),
+        }
+    }
+
     fn read(dir: &TestDir, file: &str) -> Value {
         serde_json::from_str(&std::fs::read_to_string(dir.path().join(file)).unwrap()).unwrap()
     }
@@ -243,7 +253,7 @@ mod tests {
             } }"#,
         );
         let result = set_up(&project, &renamed(), &Host { windows: false, home: None }).unwrap();
-        assert_eq!(result.profiles, ["Windows", "macOS"]);
+        assert_eq!(written(result), ["Windows", "macOS"]);
 
         let doc = read(&dir, "Properties/launchSettings.json");
         let profiles = doc["profiles"].as_object().unwrap();
@@ -290,7 +300,7 @@ mod tests {
         let project = class_library(&dir);
         let home = home_with_test_tool();
         let result = set_up(&project, &target(), &Host { windows: false, home: Some(home.path().into()) }).unwrap();
-        assert_eq!(result.profiles, ["KUI OrderProcessor"]);
+        assert_eq!(written(result), ["KUI OrderProcessor"]);
 
         let profile = &read(&dir, "Properties/launchSettings.json")["profiles"]["KUI OrderProcessor"];
         assert_eq!(profile["workingDirectory"], "bin/$(Configuration)/net8.0");
@@ -326,7 +336,7 @@ mod tests {
 
         // Setting up again updates that configuration rather than adding another.
         let result = set_up(&project, &renamed(), &Host { windows: false, home: None }).unwrap();
-        assert_eq!(result.profiles, ["KUI OrderProcessor"]);
+        assert_eq!(written(result), ["KUI OrderProcessor"]);
         let doc = read(&dir, ".vscode/launch.json");
         assert_eq!(doc["configurations"].as_array().unwrap().len(), 2);
         assert_eq!(doc["configurations"][1]["env"]["AWS_LAMBDA_RUNTIME_API"], "localhost:5050/Billing");
@@ -354,6 +364,26 @@ mod tests {
         assert_eq!(
             (config["code"].as_str(), &config["args"]),
             (Some(launch::PYTHON_RUNTIME), &json!(["lambda_function.lambda_handler"]))
+        );
+    }
+
+    #[test]
+    fn hands_back_the_file_to_paste_when_it_cannot_be_written() {
+        let dir = TestDir::new();
+        dir.write(".vscode/launch.json", "{ \"configurations\": [] }");
+        // A folder where the temporary file goes makes every write fail, on any OS.
+        dir.mkdir(".vscode/launch.json.kui-tmp");
+        let project = FunctionProject { dir: dir.path().into(), language: Language::Go, handler: String::new() };
+        let result = set_up(&project, &target(), &Host { windows: false, home: None }).unwrap();
+        let SetupResult::Manual { path, profiles, text, reason } = result else { panic!("expected a manual setup") };
+        assert!(path.ends_with("launch.json"));
+        assert_eq!(profiles, ["KUI OrderProcessor"]);
+        assert!(reason.starts_with("Couldn't write launch.json"), "{reason}");
+        let doc: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(doc["configurations"][0]["env"]["AWS_LAMBDA_RUNTIME_API"], "localhost:5050/OrderProcessor");
+        assert_eq!(
+            std::fs::read_to_string(dir.path().join(".vscode/launch.json")).unwrap(),
+            "{ \"configurations\": [] }"
         );
     }
 

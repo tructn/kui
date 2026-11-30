@@ -4,11 +4,10 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-import { useFunctionOutput } from "../queries";
 import type { Action, RunStatus } from "../types";
 import { ActionRowControls } from "./action-row-controls";
 import { ActionIcon } from "./destination-icon";
-import { FunctionStateBadge } from "./status-badges";
+import { RunStateBadge } from "./status-badges";
 
 interface ActionRowProps {
   action: Action;
@@ -17,7 +16,6 @@ interface ActionRowProps {
 }
 
 export function ActionRow({ action, status, rowProps }: ActionRowProps) {
-  const output = useFunctionOutput(action.id);
   const failed = status?.failed ?? 0;
   return (
     <TableRow {...rowProps}>
@@ -31,7 +29,7 @@ export function ActionRow({ action, status, rowProps }: ActionRowProps) {
         </div>
       </TableCell>
       <TableCell>
-        <FunctionStateBadge state={output.data?.state} />
+        <RunStateBadge state={status?.state} />
       </TableCell>
       <TableCell className="truncate font-mono text-muted-foreground">{action.source.topic}</TableCell>
       <TableCell className="truncate font-mono text-muted-foreground">{action.executor.functionName}</TableCell>

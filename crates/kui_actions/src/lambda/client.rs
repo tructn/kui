@@ -1,6 +1,6 @@
 use reqwest::{Client, Url};
 
-use crate::model::LambdaRuntime;
+use super::runtime::START_COMMAND;
 use crate::{Error, Result};
 
 pub fn client() -> Result<Client> {
@@ -25,9 +25,9 @@ pub(super) fn endpoint_url(endpoint: &Url, segments: &[&str]) -> Result<Url> {
     Ok(url)
 }
 
-pub(super) fn not_running(url: &Url, runtime: LambdaRuntime) -> String {
+pub(super) fn not_running(url: &Url) -> String {
     let at = url.host_str().map(|h| format!("{h}:{}", url.port_or_known_default().unwrap_or(80))).unwrap_or_default();
-    format!("Nothing is listening at {at}. Start it with `{}`.", runtime.start_command())
+    format!("Nothing is listening at {at}. Start it with `{START_COMMAND}`.")
 }
 
 #[cfg(test)]
@@ -36,8 +36,8 @@ mod tests {
 
     #[test]
     fn urls_escape_the_function_name() {
-        let endpoint = Url::parse("http://127.0.0.1:3001/").unwrap();
+        let endpoint = Url::parse("http://localhost:5050/").unwrap();
         let url = invocation_url(&endpoint, "Order:Fn").unwrap();
-        assert_eq!(url.as_str(), "http://127.0.0.1:3001/2015-03-31/functions/Order:Fn/invocations");
+        assert_eq!(url.as_str(), "http://localhost:5050/2015-03-31/functions/Order:Fn/invocations");
     }
 }

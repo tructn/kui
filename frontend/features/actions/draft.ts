@@ -1,7 +1,7 @@
 // Pure helpers for the Action editor and run views. The Rust side validates
 // again on save (`crates/kui_actions/src/validate.rs`); these only give early,
 // field-level feedback.
-import { RUNTIMES } from "./runtimes";
+import { TEST_TOOL } from "./runtimes";
 import type { Action, Executor, RunState } from "./types";
 
 export const GROUP_PREFIX = "kui-action-";
@@ -24,10 +24,9 @@ function defaultExecutor(kind: Executor["kind"]): Executor {
     case "localLambda":
       return {
         kind,
-        runtime: "testTool",
-        endpoint: RUNTIMES.testTool.endpoint,
+        endpoint: TEST_TOOL.endpoint,
         functionName: "",
-        timeoutSecs: RUNTIMES.testTool.timeoutSecs,
+        timeoutSecs: TEST_TOOL.timeoutSecs,
         concurrency: 1,
       };
   }

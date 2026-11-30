@@ -6,13 +6,10 @@ import type {
   EndpointCheck,
   ExecutionDetail,
   ExecutionSummary,
-  FunctionOutput,
-  LambdaRuntime,
   PickedFolder,
   ProjectView,
   RunStatus,
   SetupResult,
-  StrayFunction,
 } from "./types";
 
 export const actionsApi = {
@@ -35,8 +32,7 @@ export const actionsApi = {
   execution: (actionId: string, executionId: number) =>
     callCommand<ExecutionDetail | null>("action_execution", { actionId, executionId }),
   clearHistory: (actionId: string) => callCommand<void>("clear_action_history", { actionId }),
-  checkEndpoint: (endpoint: string, runtime: LambdaRuntime) =>
-    callCommand<EndpointCheck>("check_lambda_endpoint", { endpoint, runtime }),
+  checkEndpoint: (endpoint: string) => callCommand<EndpointCheck>("check_lambda_endpoint", { endpoint }),
   project: (actionId: string) => callCommand<ProjectView | null>("function_project", { actionId }),
   /** Opens a folder window in Rust, which keeps the folder until it is linked. `null` when the user cancels. */
   pickFolder: () => callCommand<PickedFolder | null>("pick_function_folder"),
@@ -47,10 +43,4 @@ export const actionsApi = {
   forgetProject: (actionId: string) => callCommand<void>("forget_function_project", { actionId }),
   /** Writes AWS_LAMBDA_RUNTIME_API for this Action into the project's IDE launch settings. */
   setUpFunction: (actionId: string) => callCommand<SetupResult>("set_up_function", { actionId }),
-  startFunction: (actionId: string) => callCommand<FunctionOutput>("start_function", { actionId }),
-  stopFunction: (actionId: string) => callCommand<boolean>("stop_function", { actionId }),
-  functionOutput: (actionId: string) => callCommand<FunctionOutput>("function_output", { actionId }),
-  /** Function processes still running that KUI didn't start, such as ones an earlier KUI left behind. */
-  strayFunctions: () => callCommand<StrayFunction[]>("list_stray_functions"),
-  stopStrayFunction: (pid: number) => callCommand<void>("stop_stray_function", { pid }),
 };

@@ -11,7 +11,6 @@ import {
 import { icons } from "@/lib/icons";
 
 import { isActive } from "../draft";
-import { isFunctionActive, useFunctionOutput } from "../queries";
 import type { Action, RunStatus } from "../types";
 import { DeleteActionDialog } from "./delete-action-dialog";
 import { LambdaControls } from "./lambda-controls";
@@ -23,11 +22,9 @@ interface ActionRowControlsProps {
 
 /** Start or Stop, with the rarer, destructive Delete behind a menu. */
 export function ActionRowControls({ action, status }: ActionRowControlsProps) {
-  const output = useFunctionOutput(action.id);
   const [confirming, setConfirming] = useState(false);
-  const functionRunning = isFunctionActive(output.data?.state);
   // The same test LambdaControls uses to pick Stop, so both halves share a look.
-  const running = functionRunning || (status != null && isActive(status.state));
+  const running = status != null && isActive(status.state);
 
   return (
     <>
@@ -47,9 +44,9 @@ export function ActionRowControls({ action, status }: ActionRowControlsProps) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            {/* A running function still reads the Action, so it can't be deleted until stopped. */}
-            <DropdownMenuItem variant="destructive" disabled={functionRunning} onSelect={() => setConfirming(true)}>
-              <icons.delete /> {functionRunning ? "Stop the function to delete" : "Delete"}
+            {/* A running Action is still reading the topic, so it can't be deleted until stopped. */}
+            <DropdownMenuItem variant="destructive" disabled={running} onSelect={() => setConfirming(true)}>
+              <icons.delete /> {running ? "Stop to delete" : "Delete"}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

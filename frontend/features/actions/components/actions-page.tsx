@@ -9,11 +9,11 @@ import { useActions, useActionStatuses } from "../queries";
 import type { Action } from "../types";
 import { ActionsTable } from "./actions-table";
 import { GettingStarted } from "./getting-started";
+import { ManualSetupDialog } from "./manual-setup-dialog";
 import { NewActionMenu } from "./new-action-menu";
 import { NewActionSheet } from "./new-action-sheet";
 import { RefreshActionsButton } from "./refresh-actions-button";
 import { ExportActionsButton, ImportActionsButton } from "./share-buttons";
-import { StrayFunctions } from "./stray-functions";
 
 export function ActionsPage() {
   const clusterId = useClusterId();
@@ -45,7 +45,6 @@ export function ActionsPage() {
         }
       />
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto p-4">
-        <StrayFunctions />
         {actions.error && <ErrorState error={actions.error} onRetry={() => actions.refetch()} />}
         {actions.isPending && <LoadingText />}
         {actions.data && list.length === 0 && <GettingStarted clusterId={clusterId} onSelect={create} />}
@@ -53,6 +52,7 @@ export function ActionsPage() {
       </div>
 
       <NewActionSheet clusterId={clusterId} kind={creating} onClose={() => setCreating(null)} />
+      <ManualSetupDialog />
     </>
   );
 }

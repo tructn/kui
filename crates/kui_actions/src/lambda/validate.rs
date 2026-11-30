@@ -24,7 +24,7 @@ pub fn target(target: &LambdaTarget) -> Result<()> {
 
 /// An `http(s)` URL with a host and nothing after it but an optional `/`.
 pub fn endpoint(endpoint: &str) -> Result<Url> {
-    let invalid = || Error::msg("The endpoint must look like http://127.0.0.1:3001");
+    let invalid = || Error::msg("The endpoint must look like http://localhost:5050");
     let url = Url::parse(endpoint.trim()).map_err(|_| invalid())?;
     let bare = url.path() == "/" && url.query().is_none() && url.fragment().is_none();
     let credentials = !url.username().is_empty() || url.password().is_some();
@@ -34,8 +34,8 @@ pub fn endpoint(endpoint: &str) -> Result<Url> {
     Ok(url)
 }
 
-/// What SAM accepts in a function identifier (a logical ID or a Lambda name),
-/// which is also safe in the Test Tool's URL path.
+/// What a Lambda function name may hold, which is also safe in the Test Tool's
+/// URL path.
 pub fn is_function_name_char(c: char) -> bool {
     c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | ':')
 }
@@ -50,12 +50,10 @@ pub fn function_name(name: &str) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::LambdaRuntime;
 
     fn sample() -> LambdaTarget {
         LambdaTarget {
-            runtime: LambdaRuntime::Sam,
-            endpoint: "http://127.0.0.1:3001".into(),
+            endpoint: "http://localhost:5050".into(),
             function_name: "OrderProcessor".into(),
             timeout_secs: 30,
             concurrency: 1,
@@ -64,7 +62,7 @@ mod tests {
 
     #[test]
     fn endpoints_are_bare_http_urls() {
-        for ok in ["http://127.0.0.1:3001", "http://localhost:3001/", "https://sam.local"] {
+        for ok in ["http://127.0.0.1:5050", "http://localhost:5050/", "https://test-tool.local"] {
             assert!(endpoint(ok).is_ok(), "{ok}");
         }
         for bad in ["127.0.0.1:3001", "file:///etc/passwd", "http://127.0.0.1:3001/x", "http://u:p@host", "ftp://h"] {
@@ -98,9 +96,9 @@ mod tests {
 
     #[test]
     fn older_saved_targets_still_load() {
-        // Saved before runtimes existed, with the payload, project and debug settings since removed.
-        let saved = r#"{"endpoint":"http://127.0.0.1:3001","functionName":"Fn","projectDir":"/p","payload":"raw","timeoutSecs":30,"concurrency":1,"debug":true}"#;
+        // With the runtime, payload, project and debug settings since removed: a SAM target loads as a Test Tool one.
+        let saved = r#"{"runtime":"sam","endpoint":"http://127.0.0.1:3001","functionName":"Fn","projectDir":"/p","payload":"raw","timeoutSecs":30,"concurrency":1,"debug":true}"#;
         let target: LambdaTarget = serde_json::from_str(saved).unwrap();
-        assert_eq!((target.runtime, target.timeout_secs), (LambdaRuntime::Sam, 30));
+        assert_eq!((target.endpoint.as_str(), target.timeout_secs), ("http://127.0.0.1:3001", 30));
     }
 }

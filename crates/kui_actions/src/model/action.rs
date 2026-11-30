@@ -40,27 +40,11 @@ pub enum Executor {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LambdaTarget {
-    /// Actions saved before the Test Tool existed are SAM ones.
-    #[serde(default)]
-    pub runtime: LambdaRuntime,
-    /// e.g. `http://127.0.0.1:3001` for SAM, `http://localhost:5050` for the Test Tool.
+    /// Where the .NET Lambda Test Tool listens, e.g. `http://localhost:5050`.
     pub endpoint: String,
-    /// The SAM logical ID, or for the Test Tool the name after the port in the
-    /// function's `AWS_LAMBDA_RUNTIME_API`.
+    /// The name after the port in the function's `AWS_LAMBDA_RUNTIME_API`.
     pub function_name: String,
     pub timeout_secs: u32,
     /// Invocations running at once; never more than one per partition.
     pub concurrency: u8,
-}
-
-/// What serves the Lambda Invoke API locally. Both take the same request.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum LambdaRuntime {
-    /// `sam local start-lambda`: runs the function in Docker.
-    #[default]
-    Sam,
-    /// AWS's .NET Lambda Test Tool: the function runs as a normal process (e.g.
-    /// under the Visual Studio debugger) and pulls events from it.
-    TestTool,
 }
