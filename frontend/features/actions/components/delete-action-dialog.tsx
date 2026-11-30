@@ -28,8 +28,8 @@ export function DeleteActionDialog({ clusterId, action, open, onOpenChange, onDe
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete {action.name}?</AlertDialogTitle>
-          <AlertDialogDescription>
+          <AlertDialogTitle className="wrap-anywhere">Delete {action.name}?</AlertDialogTitle>
+          <AlertDialogDescription className="wrap-anywhere">
             The action and its history go away. Its consumer group <span className="font-mono">{action.source.groupId}</span>{" "}
             stays on the cluster with its committed offsets.
           </AlertDialogDescription>

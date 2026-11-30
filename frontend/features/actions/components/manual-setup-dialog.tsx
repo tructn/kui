@@ -29,7 +29,7 @@ export function ManualSetupDialog() {
               protection) can block KUI; allow KUI there to have it write the file next time.
             </DialogDescription>
           </DialogHeader>
-          <p className="text-xs text-muted-foreground">{manual.reason}</p>
+          <p className="text-xs text-muted-foreground wrap-anywhere">{manual.reason}</p>
           <div className="flex items-center gap-1 rounded-md bg-muted px-2 py-1">
             <span className="min-w-0 flex-1 font-mono text-xs break-all">{manual.path}</span>
             <CopyButton value={manual.path} label="Copy path" />

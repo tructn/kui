@@ -23,7 +23,7 @@ export function DiscardChangesDialog({ open, chartName, onCancel, onDiscard }: D
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Discard changes?</AlertDialogTitle>
-          <AlertDialogDescription>
+          <AlertDialogDescription className="wrap-anywhere">
             {chartName ? `Your changes to “${chartName}” aren't saved.` : "This chart isn't saved."} They will be lost.
           </AlertDialogDescription>
         </AlertDialogHeader>

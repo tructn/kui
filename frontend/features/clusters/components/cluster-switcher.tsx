@@ -142,7 +142,7 @@ export function ClusterSwitcher() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>
+            <AlertDialogTitle className="wrap-anywhere">
               Remove {dialog.kind === "delete" && label(dialog.cluster)}?
             </AlertDialogTitle>
             <AlertDialogDescription>

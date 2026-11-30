@@ -54,7 +54,7 @@ export function DeleteTopicButton({ clusterId, topic, onDeleted, trigger }: Dele
         <AlertDialogHeader>
           <AlertDialogTitle>Delete topic?</AlertDialogTitle>
           <AlertDialogDescription>
-            All messages in <span className="font-mono text-foreground">{topic}</span> are deleted permanently. Type
+            All messages in <span className="font-mono text-foreground wrap-anywhere">{topic}</span> are deleted permanently. Type
             the topic name to confirm.
           </AlertDialogDescription>
         </AlertDialogHeader>

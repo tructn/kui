@@ -90,7 +90,7 @@ export function CopyMessageDialog({ clusterId, topic, messages, targets, onCopie
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{single ? "Copy message to topic" : `Copy ${messages.length} messages to topic`}</DialogTitle>
-          <DialogDescription className="font-mono [overflow-wrap:anywhere]">
+          <DialogDescription className="font-mono wrap-anywhere">
             {single ? `${topic} · partition ${single.partition} · offset ${single.offset}` : `from ${topic}`}
           </DialogDescription>
         </DialogHeader>

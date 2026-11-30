@@ -29,7 +29,7 @@ export function DeleteGroupButton({ name, disabled, onConfirm }: DeleteGroupButt
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete {name}?</AlertDialogTitle>
+          <AlertDialogTitle className="wrap-anywhere">Delete {name}?</AlertDialogTitle>
           <AlertDialogDescription>
             Its committed offsets are removed permanently. Consumers rejoining will start from their auto.offset.reset
             position.

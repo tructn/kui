@@ -96,7 +96,7 @@ export function ExportMessagesDialog({ clusterId, request, pageCount, selected, 
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Export messages</DialogTitle>
-          <DialogDescription className="font-mono [overflow-wrap:anywhere]">from {request.topic}</DialogDescription>
+          <DialogDescription className="font-mono wrap-anywhere">from {request.topic}</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-6">
           <FieldGroup>

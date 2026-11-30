@@ -66,7 +66,7 @@ export function ProduceDialog({ clusterId, topic, partitions }: ProduceDialogPro
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Produce message</DialogTitle>
-          <DialogDescription className="font-mono">{topic}</DialogDescription>
+          <DialogDescription className="font-mono wrap-anywhere">{topic}</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-6">
           <FieldGroup>
