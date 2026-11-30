@@ -70,6 +70,23 @@ describe("JSON written in strings", () => {
     expect(describeField(analytics.fields.get("value.properties.note")!)).toBe("string");
   });
 
+  test("unwraps JSON that was stringified more than once", () => {
+    const order = { order: { total: 12.5, items: [{ sku: "A-1" }] } };
+    const doubled = buildCatalog([
+      msg({ payload: JSON.stringify(JSON.stringify(order)), quoted: '"just text"' }),
+    ]);
+    expect(describeField(doubled.fields.get("value.payload")!)).toBe("object (JSON text)");
+    expect(doubled.fields.get("value.payload.order.total")?.values[0].value).toBe(12.5);
+    expect(doubled.fields.get("value.payload.order.items[*].sku")?.values[0].value).toBe("A-1");
+    expect(describeField(doubled.fields.get("value.quoted")!)).toBe("string");
+  });
+
+  test("reaches fields nested deeper than plain objects usually go", () => {
+    const deep = { a: { b: { c: { d: { e: { f: { g: { h: { i: 1 } } } } } } } } };
+    const nested = buildCatalog([msg({ payload: JSON.stringify(deep) })]);
+    expect(nested.fields.get("value.payload.a.b.c.d.e.f.g.h.i")?.values[0].value).toBe(1);
+  });
+
   test("completes into it like an object", () => {
     const field = analyticsLabels("propert").find((i) => i.label === "value.properties");
     expect(field?.insert).toBe("value.properties.");

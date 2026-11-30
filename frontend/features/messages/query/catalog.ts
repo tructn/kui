@@ -42,7 +42,7 @@ export interface FieldCatalog {
   children: Map<string, FieldStats[]>;
 }
 
-const MAX_DEPTH = 8;
+const MAX_DEPTH = 16;
 const MAX_FIELDS = 2000;
 const MAX_KEYS_PER_OBJECT = 200;
 const MAX_TRACKED_VALUES = 200;
@@ -71,17 +71,25 @@ export function jsonType(value: unknown): JsonType {
   return type === "string" || type === "number" || type === "boolean" ? type : "object";
 }
 
-const LOOKS_LIKE_JSON = /^\s*[{[]/;
+const LOOKS_LIKE_JSON = /^\s*[{["]/;
+/** Producers that stringify an already stringified body wrap JSON in more than one string literal. */
+const MAX_UNWRAPS = 4;
 
-/** An object or array written inside a string; the Rust filter walks into these too. */
-function embeddedJson(text: string): unknown {
-  // The regex stops at the first non-space, so plain text costs almost nothing.
-  if (text.length > MAX_PAYLOAD_LENGTH || !LOOKS_LIKE_JSON.test(text)) return undefined;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
+/** An object or array written inside a string, possibly double-encoded; the Rust filter walks into these too. */
+function embeddedJson(text: string): object | undefined {
+  let current: unknown = text;
+  for (let unwraps = 0; unwraps <= MAX_UNWRAPS; unwraps++) {
+    // The regex stops at the first non-space, so plain text costs almost nothing.
+    if (typeof current !== "string" || current.length > MAX_PAYLOAD_LENGTH || !LOOKS_LIKE_JSON.test(current)) {
+      break;
+    }
+    try {
+      current = JSON.parse(current);
+    } catch {
+      return undefined;
+    }
   }
+  return current !== null && typeof current === "object" ? current : undefined;
 }
 
 interface Builder {

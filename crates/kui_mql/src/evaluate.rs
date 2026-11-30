@@ -275,13 +275,23 @@ fn parse_payload(payload: Payload) -> Value {
 
 /// Cheap pre-check, so ordinary text is never handed to the JSON parser.
 fn looks_like_json(text: &str) -> bool {
-    matches!(text.trim_start().as_bytes().first(), Some(b'{' | b'['))
+    matches!(text.trim_start().as_bytes().first(), Some(b'{' | b'[' | b'"'))
 }
 
-/// An object or array written inside a string, as some producers double-encode.
-/// Plain text, numbers and malformed JSON (`"{oops"`) stay strings.
+/// Producers that stringify an already stringified body wrap JSON in more than one string literal.
+const MAX_UNWRAPS: usize = 4;
+
+/// An object or array written inside a string, as some producers double-encode
+/// (possibly more than once). Plain text, numbers and malformed JSON (`"{oops"`) stay strings.
 fn embedded_json(text: &str) -> Option<Value> {
-    serde_json::from_str(text).ok().filter(|v: &Value| v.is_object() || v.is_array())
+    let mut current: Value = serde_json::from_str(text).ok()?;
+    for _ in 0..MAX_UNWRAPS {
+        match &current {
+            Value::String(inner) if looks_like_json(inner) => current = serde_json::from_str(inner).ok()?,
+            _ => break,
+        }
+    }
+    Some(current).filter(|v| v.is_object() || v.is_array())
 }
 
 /// The elements of an array, or of a JSON array written in a string. Only a
@@ -693,6 +703,18 @@ mod tests {
         let m = message(None, &doubled, &[]);
         assert!(matches("value.event = 'checkout'", &m));
         assert!(matches("value.properties.context.geo.cc = 'VN'", &m));
+    }
+
+    #[test]
+    fn field_holding_json_stringified_twice() {
+        let doubled = serde_json::to_string(&serde_json::to_string(&analytics_event()).unwrap()).unwrap();
+        let m = message(None, &format!(r#"{{"payload": {doubled}, "quoted": "\"just text\""}}"#), &[]);
+        assert!(matches("value.payload.event = 'checkout'", &m));
+        assert!(matches("value.payload.properties.context.geo.cc = 'VN'", &m));
+        assert!(matches("value.quoted = '\"just text\"'", &m));
+        assert!(matches("value.quoted.x IS NULL", &m));
+        let totals = crate::Field::parse("value.payload.properties.cart[*].qty").map(|f| f.values(&m));
+        assert_eq!(totals.ok().map(|v| v.len()), Some(2));
     }
 
     #[test]

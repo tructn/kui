@@ -13,6 +13,7 @@
 #   demo.requests   2,500 API requests over two days, with a checkout outage on Nov 29 14:00-14:45
 #   demo.telemetry  2,088 sensor readings, Nov 1-29: daily temperature cycle, draining batteries
 #   demo.signups    a 700-user signup funnel whose conversion depends on the traffic source
+#   demo.relay      1,200 relayed payments whose `body` is JSON encoded 1-3 times, with an Adyen outage on Nov 26
 # Each topic is created only if missing, so re-running adds new demo topics to an old broker.
 set -euo pipefail
 BIN=/opt/kafka/bin
@@ -472,3 +473,52 @@ seed_json demo.pageviews 3 pageviews
 seed_json demo.requests 3 requests --reader-property parse.headers=true
 seed_json demo.telemetry 3 telemetry
 seed_json demo.signups 3 signups
+
+# Writes $2 as a JSON string literal into the variable named $1. Builtins only, unlike `json_string`:
+# relay() calls it thousands of times, and its strings are small enough for ${…//…}.
+quote_into() {
+  local s=${2//\\/\\\\}
+  s=${s//\"/\\\"}
+  printf -v "$1" '"%s"' "$s"
+}
+
+# `key|json`. Payment events relayed from a queue, Nov 23-29. `body` holds the event as JSON text
+# encoded once (direct), twice (sns: stringified again by the relay) or three times (lambda: SNS
+# inside a Lambda envelope), so one field has all three depths. Inside it, `meta` is another JSON
+# string and `note` is a quoted plain string ("\"retry\"") that must stay text. On Nov 26 10:00-12:00
+# Adyen payments mostly fail and retries flood in: chart `body.status` by `body.gateway` to find it.
+relay() {
+  RANDOM=303
+  local relays=(direct sns sns lambda) gateways=(stripe stripe adyen paypal) countries=(US US DE GB VN BR JP)
+  local tiers=(free pro pro team) skus=(SKU-1 SKU-2 SKU-3 SKU-4 SKU-5) channels=(email ads)
+  local i day hour ts at relay gateway country status fails attempt amount amount_s qty meta event note body depth
+  for ((i = 1; i <= 1200; i++)); do
+    day=$((RANDOM % 7)) hour=${HOURS[RANDOM % ${#HOURS[@]}]}
+    relay=${relays[RANDOM % 4]} gateway=${gateways[RANDOM % 4]} country=${countries[RANDOM % 7]}
+    # Clients retrying through the outage add a burst of Adyen traffic.
+    if ((RANDOM % 100 < 8)); then day=3 hour=$((10 + RANDOM % 2)) gateway=adyen; fi
+    ts=$((NOV_23 + day * 86400 + hour * 3600 + RANDOM % 3600))
+    iso at "$ts"
+    fails=4
+    if [[ $gateway == adyen ]] && ((day == 3 && hour >= 10 && hour < 12)); then fails=70; fi
+    if ((RANDOM % 100 < fails)); then status=failed; elif ((RANDOM % 100 < 5)); then status=refunded; else status=paid; fi
+    qty=$((1 + RANDOM % 3)) amount=$(((900 + RANDOM % 15000) * qty))
+    money amount_s "$amount"
+    note="" attempt=1
+    if [[ $status == failed ]]; then
+      quote_into note '"retry"'
+      note=",\"note\":$note" attempt=$((1 + RANDOM % 3))
+    fi
+    quote_into meta "{\"attempt\":$attempt,\"campaign\":{\"id\":\"cmp-$((RANDOM % 5))\",\"channel\":\"${channels[RANDOM % 2]}\"}}"
+    event="{\"event\":\"payment.$status\",\"at\":\"$at\",\"status\":\"$status\",\"gateway\":\"$gateway\",\
+\"order\":{\"id\":\"ord-$i\",\"amount\":$amount_s,\"currency\":\"USD\",\"country\":\"$country\",\
+\"items\":[{\"sku\":\"${skus[RANDOM % 5]}\",\"qty\":$qty}]},\"customer\":{\"id\":\"c-$((RANDOM % 300))\",\"tier\":\"${tiers[RANDOM % 4]}\"},\
+\"meta\":$meta$note}"
+    case $relay in direct) depth=1 ;; sns) depth=2 ;; lambda) depth=3 ;; esac
+    body=$event
+    while ((depth-- > 0)); do quote_into body "$body"; done
+    printf 'msg-%d|{"messageId":"msg-%d","relay":"%s","receivedAt":"%s","body":%s}\n' "$i" "$i" "$relay" "$at" "$body"
+  done
+}
+
+seed_json demo.relay 3 relay
