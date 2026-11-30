@@ -99,7 +99,7 @@ function TopicResults({ onSelect }: { onSelect: (topic: string) => void }) {
           variant={favouritesOnly ? "secondary" : "ghost"}
           size="xs"
           aria-pressed={favouritesOnly}
-          className={favouritesOnly ? "text-amber-500" : "text-muted-foreground"}
+          className={favouritesOnly ? "text-rose-500" : "text-muted-foreground"}
           onClick={() => setFavouritesOnly(!favouritesOnly)}
         >
           <icons.favourite className={favouritesOnly ? "fill-current" : undefined} />
@@ -148,7 +148,7 @@ function FavouriteToggle({ topic, on, onToggle }: { topic: string; on: boolean; 
       tabIndex={-1}
       aria-label={on ? `Remove ${topic} from favourites` : `Add ${topic} to favourites`}
       aria-pressed={on}
-      className={on ? "text-amber-500" : "text-muted-foreground hover:text-foreground"}
+      className={on ? "text-rose-500" : "text-muted-foreground hover:text-foreground"}
       // Selecting the row would navigate away.
       onClick={(e) => {
         e.stopPropagation();

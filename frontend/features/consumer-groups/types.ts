@@ -91,7 +91,3 @@ export interface GroupActivity {
   /** Epoch ms of the oldest retained record; null when the partition was too large to read from its start. */
   firstSeenMs: number | null;
 }
-
-export interface GroupActivityRow extends GroupActivity {
-  name: string;
-}

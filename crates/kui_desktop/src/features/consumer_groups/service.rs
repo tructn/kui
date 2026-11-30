@@ -2,7 +2,7 @@ use std::collections::{BTreeSet, HashMap};
 
 use rdkafka::admin::AdminOptions;
 
-use super::model::{GroupActivity, GroupActivityRow, GroupDetail, GroupLag, GroupMember, GroupSummary, TopicConsumer};
+use super::model::{GroupActivity, GroupDetail, GroupLag, GroupMember, GroupSummary, TopicConsumer};
 use super::progress;
 use crate::error::{Error, Result};
 use kui_kafka::connection::rejection;
@@ -126,22 +126,6 @@ pub fn activity(clients: &KafkaClients, group: &str) -> Result<GroupActivity> {
     })?;
     let found = group_activity::scan(&consumer, group)?;
     Ok(GroupActivity { last_commit_ms: found.last_commit_ms, first_seen_ms: found.first_seen_ms })
-}
-
-/// Activity of every group, from one pass over `__consumer_offsets`. Groups with no retained records are omitted.
-pub fn activities(clients: &KafkaClients) -> Result<Vec<GroupActivityRow>> {
-    let consumer = new_consumer_with(&clients.cluster, "kui-group-activity", |cfg| {
-        cfg.set("enable.partition.eof", "true");
-    })?;
-    let mut rows: Vec<GroupActivityRow> = group_activity::scan_all(&consumer)?
-        .into_iter()
-        .map(|(name, found)| GroupActivityRow {
-            name,
-            activity: GroupActivity { last_commit_ms: found.last_commit_ms, first_seen_ms: found.first_seen_ms },
-        })
-        .collect();
-    rows.sort_by(|a, b| a.name.cmp(&b.name));
-    Ok(rows)
 }
 
 pub async fn delete(clients: &KafkaClients, group: &str) -> Result<()> {

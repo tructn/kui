@@ -121,12 +121,3 @@ pub struct GroupActivity {
     /// `None` when the partition was too large to read from its start.
     pub first_seen_ms: Option<i64>,
 }
-
-/// A group's [`GroupActivity`], for the groups table.
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct GroupActivityRow {
-    pub name: String,
-    #[serde(flatten)]
-    pub activity: GroupActivity,
-}

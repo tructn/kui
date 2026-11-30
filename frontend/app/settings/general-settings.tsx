@@ -6,6 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { DATE_FORMAT_PRESETS, formatEpoch, isTimeZone, isValidDateFormat, TIME_ZONES } from "@/lib/date-format";
 
 import { useDateFormat } from "../stores/date-format-store";
+import { MAX_REFRESH_SECONDS, useRefresh } from "../stores/refresh-store";
 import { usePrivacy } from "../stores/privacy-store";
 import { useViewStateStore } from "../stores/view-state-store";
 import { SettingRow, SettingsGroup } from "./settings-layout";
@@ -26,6 +27,13 @@ export function GeneralSettings() {
           <Switch id="remember-view-state" checked={remember} onCheckedChange={setRemember} />
         </SettingRow>
       </SettingsGroup>
+
+      <section className="flex flex-col gap-2">
+        <h3 className="px-1 text-xs font-medium text-muted-foreground">Auto refresh</h3>
+        <SettingsGroup>
+          <RefreshIntervalSetting />
+        </SettingsGroup>
+      </section>
 
       <section className="flex flex-col gap-2">
         <h3 className="px-1 text-xs font-medium text-muted-foreground">Date and time</h3>
@@ -62,6 +70,39 @@ export function GeneralSettings() {
         </SettingsGroup>
       </section>
     </div>
+  );
+}
+
+function RefreshIntervalSetting() {
+  const seconds = useRefresh((s) => s.intervalSeconds);
+  const setSeconds = useRefresh((s) => s.setIntervalSeconds);
+  // The field keeps what is typed, including an empty box; only a number is saved.
+  const [draft, setDraft] = useState(String(seconds));
+
+  function type(value: string) {
+    setDraft(value);
+    if (value.trim() !== "" && Number.isFinite(Number(value))) setSeconds(Number(value));
+  }
+
+  return (
+    <SettingRow
+      label="Refresh interval"
+      description="Seconds between refreshes when Live is on, as on the Dashboard. 0 turns auto refresh off completely."
+      htmlFor="refresh-interval"
+    >
+      <Input
+        id="refresh-interval"
+        type="number"
+        inputMode="numeric"
+        min={0}
+        max={MAX_REFRESH_SECONDS}
+        step={1}
+        value={draft}
+        onChange={(event) => type(event.target.value)}
+        onBlur={() => setDraft(String(seconds))}
+        className="h-8 w-24 font-mono"
+      />
+    </SettingRow>
   );
 }
 

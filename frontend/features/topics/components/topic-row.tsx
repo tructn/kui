@@ -59,7 +59,7 @@ export function TopicRow({
           <RowIconButton
             aria-label={favourite ? `Remove ${t.name} from favourites` : `Add ${t.name} to favourites`}
             aria-pressed={favourite}
-            className={favourite ? "text-amber-500" : "text-muted-foreground"}
+            className={favourite ? "text-rose-500" : "text-muted-foreground"}
             onClick={onToggleFavourite}
           >
             <icons.favourite className={favourite ? "fill-current" : undefined} />

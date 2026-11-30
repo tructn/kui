@@ -52,7 +52,7 @@ export function TopicFilterBar({
             label="Favourites only"
             pressed={favouritesOnly}
             onToggle={() => onFavouritesOnlyChange(!favouritesOnly)}
-            icon={<icons.favourite className={favouritesOnly ? "fill-current text-amber-500" : undefined} />}
+            icon={<icons.favourite className={favouritesOnly ? "fill-current text-rose-500" : undefined} />}
           />
           <ToggleButton
             label="Show internal"

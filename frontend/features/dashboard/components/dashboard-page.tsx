@@ -1,10 +1,14 @@
+import { useState } from "react";
+
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 
 import { useClusterId } from "@/app/stores/navigation-store";
+import { useRefresh } from "@/app/stores/refresh-store";
 import { PageHeader } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import { useRunningActionCount } from "@/features/actions";
 import { clusterKeys } from "@/features/clusters";
 import { formatNumber } from "@/lib/format";
@@ -12,7 +16,7 @@ import { icons } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
 import { findIssues, topicTotals, totalLag } from "../summary";
-import { useDashboardData, useRefreshing } from "../use-dashboard-data";
+import { useDashboardData, useLiveRefresh, useRefreshing } from "../use-dashboard-data";
 import { ActionsPanel, GenerationPanel } from "./activity-panels";
 import { BrokersPanel, GroupsPanel, LagPanel, TopicsPanel } from "./cluster-panels";
 import { IssuesPanel } from "./issues-panel";
@@ -23,6 +27,10 @@ export function DashboardPage() {
   const clusterId = useClusterId();
   const queryClient = useQueryClient();
   const queries = useDashboardData(clusterId);
+  const [live, setLive] = useState(false);
+  const intervalSeconds = useRefresh((s) => s.intervalSeconds);
+  const autoRefreshOff = intervalSeconds <= 0;
+  useLiveRefresh(clusterId, live);
   const runningActions = useRunningActionCount(clusterId);
   const fetching = useIsFetching({ queryKey: clusterKeys.scope(clusterId) }) > 0;
   const { overview, topics, groups, lags, actions, statuses } = queries;
@@ -55,14 +63,34 @@ export function DashboardPage() {
         title="Dashboard"
         description="Everything happening on this cluster at a glance"
         actions={
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Refresh"
-            onClick={() => queryClient.invalidateQueries({ queryKey: clusterKeys.scope(clusterId) })}
-          >
-            <icons.refresh className={fetching ? "animate-spin" : undefined} />
-          </Button>
+          <div className="flex items-center gap-3">
+            <label
+              htmlFor="dashboard-live"
+              className="flex items-center gap-2 text-xs font-medium text-muted-foreground"
+              title={
+                autoRefreshOff
+                  ? "Auto refresh is off in Settings → General"
+                  : `Refresh every ${intervalSeconds} seconds`
+              }
+            >
+              Live
+              <Switch
+                id="dashboard-live"
+                size="sm"
+                checked={live && !autoRefreshOff}
+                disabled={autoRefreshOff}
+                onCheckedChange={setLive}
+              />
+            </label>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Refresh"
+              onClick={() => queryClient.invalidateQueries({ queryKey: clusterKeys.scope(clusterId) })}
+            >
+              <icons.refresh className={fetching ? "animate-spin" : undefined} />
+            </Button>
+          </div>
         }
       />
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
@@ -113,7 +141,7 @@ export function DashboardPage() {
         <div className="grid gap-4 lg:grid-cols-2">
           <GenerationPanel clusterId={clusterId} />
           <TopicsPanel queries={queries} />
-          <LagPanel queries={queries} />
+          <LagPanel queries={queries} liveSeconds={live && !autoRefreshOff ? intervalSeconds : null} />
           <GroupsPanel queries={queries} />
           <ActionsPanel queries={queries} />
           <BrokersPanel queries={queries} />

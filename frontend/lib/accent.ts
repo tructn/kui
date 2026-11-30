@@ -7,13 +7,13 @@ export const ACCENTS = {
   aurora: { label: "Aurora" },
   sunset: { label: "Sunset" },
   ocean: { label: "Ocean" },
-  violet: { label: "Violet" },
-  amber: { label: "Amber" },
-  rose: { label: "Rose" },
-  orange: { label: "Orange" },
-  green: { label: "Green" },
-  teal: { label: "Teal" },
-  blue: { label: "Blue" },
+  indigo: { label: "Electric Indigo" },
+  violet: { label: "Hyper Violet" },
+  blue: { label: "Digital Blue" },
+  cyan: { label: "Bright Cyan" },
+  mint: { label: "Laser Mint" },
+  orange: { label: "Sunset Orange" },
+  pink: { label: "Punch Pink" },
   neutral: { label: "Neutral" },
 } as const;
 
@@ -21,7 +21,7 @@ export type AccentPreset = keyof typeof ACCENTS;
 /** A preset name, or a custom color as `#rrggbb`. */
 export type Accent = AccentPreset | `#${string}`;
 
-export const DEFAULT_ACCENT: AccentPreset = "violet";
+export const DEFAULT_ACCENT: AccentPreset = "mint";
 
 export const isPreset = (value: string): value is AccentPreset => Object.hasOwn(ACCENTS, value);
 export const isCustomColor = (value: string): value is `#${string}` => /^#[0-9a-f]{6}$/i.test(value);

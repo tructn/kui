@@ -87,8 +87,8 @@
     --app-code-size: 13px;
     --app-code-ligatures: normal;
     /* Accent color, picked in Settings → Appearance; the blocks below swap it. */
-    --brand: oklch(0.541 0.281 293.009);
-    --brand-foreground: oklch(0.969 0.016 293.756);
+    --brand: #10D9A0;
+    --brand-foreground: oklch(0.205 0 0);
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);
     --card: oklch(1 0 0);
@@ -184,32 +184,22 @@
 
 /*
  * Accent color schemes, set as data-accent on <html> by the appearance store.
- * Violet is the default (:root above), matching the app icon. The accent is both a fill under
- * --brand-foreground and a text color on the background, and both must reach WCAG AA (4.5:1).
- * Light mode uses a deep shade with near-white text. Dark mode can't keep white text: no shade is
- * dark enough for white text yet light enough to read on the near-black background. So dark uses
- * a bright shade (400 or 500) with the color's 950 as text.
+ * Mint is the default (:root above). Each preset is the same brand color in light and dark mode;
+ * the text on it is whichever of near-white and near-black contrasts more, so the bright presets
+ * (mint, cyan, orange) take dark text.
  *
  * The rules also match any element carrying data-accent, so the Settings swatches preview each
  * preset with the exact values a button gets. Hence the `.dark [data-accent]` descendant forms,
  * and the --brand-fill reset so a solid swatch doesn't inherit the active gradient.
  */
 [data-accent] { --brand-fill: none; }
-.dark { --brand: oklch(0.702 0.183 293.541); --brand-foreground: oklch(0.283 0.141 291.089); }
-[data-accent="violet"] { --brand: oklch(0.541 0.281 293.009); --brand-foreground: oklch(0.969 0.016 293.756); }
-.dark[data-accent="violet"], .dark [data-accent="violet"] { --brand: oklch(0.702 0.183 293.541); --brand-foreground: oklch(0.283 0.141 291.089); }
-[data-accent="amber"] { --brand: oklch(0.555 0.163 48.998); --brand-foreground: oklch(0.987 0.022 95.277); }
-.dark[data-accent="amber"], .dark [data-accent="amber"] { --brand: oklch(0.769 0.188 70.08); --brand-foreground: oklch(0.279 0.077 45.635); }
-[data-accent="rose"] { --brand: oklch(0.514 0.222 16.935); --brand-foreground: oklch(0.969 0.015 12.422); }
-.dark[data-accent="rose"], .dark [data-accent="rose"] { --brand: oklch(0.712 0.194 13.428); --brand-foreground: oklch(0.271 0.105 12.094); }
-[data-accent="blue"] { --brand: oklch(0.546 0.245 262.881); --brand-foreground: oklch(0.97 0.014 254.604); }
-.dark[data-accent="blue"], .dark [data-accent="blue"] { --brand: oklch(0.707 0.165 254.624); --brand-foreground: oklch(0.282 0.091 267.935); }
-[data-accent="green"] { --brand: oklch(0.527 0.154 150.069); --brand-foreground: oklch(0.982 0.018 155.826); }
-.dark[data-accent="green"], .dark [data-accent="green"] { --brand: oklch(0.723 0.219 149.579); --brand-foreground: oklch(0.266 0.065 152.934); }
-[data-accent="teal"] { --brand: oklch(0.511 0.096 186.391); --brand-foreground: oklch(0.984 0.014 180.72); }
-.dark[data-accent="teal"], .dark [data-accent="teal"] { --brand: oklch(0.704 0.14 182.503); --brand-foreground: oklch(0.277 0.046 192.524); }
-[data-accent="orange"] { --brand: oklch(0.553 0.195 38.402); --brand-foreground: oklch(0.98 0.016 73.684); }
-.dark[data-accent="orange"], .dark [data-accent="orange"] { --brand: oklch(0.705 0.213 47.604); --brand-foreground: oklch(0.266 0.079 36.259); }
+[data-accent="indigo"] { --brand: #635BFF; --brand-foreground: oklch(0.985 0 0); }
+[data-accent="violet"] { --brand: #9333EA; --brand-foreground: oklch(0.985 0 0); }
+[data-accent="blue"] { --brand: #2563EB; --brand-foreground: oklch(0.985 0 0); }
+[data-accent="cyan"] { --brand: #06B6D4; --brand-foreground: oklch(0.205 0 0); }
+[data-accent="mint"] { --brand: #10D9A0; --brand-foreground: oklch(0.205 0 0); }
+[data-accent="orange"] { --brand: #FF8737; --brand-foreground: oklch(0.205 0 0); }
+[data-accent="pink"] { --brand: #F43F8C; --brand-foreground: oklch(0.205 0 0); }
 [data-accent="neutral"] { --brand: oklch(0.205 0 0); --brand-foreground: oklch(0.985 0 0); }
 .dark[data-accent="neutral"], .dark [data-accent="neutral"] { --brand: oklch(0.922 0 0); --brand-foreground: oklch(0.205 0 0); }
 
@@ -253,33 +243,21 @@
 
 /*
  * Gradient accents. --brand stays a plain color (its first stop) because it is also text, rings
- * and the splash hint; only the fills below paint --brand-fill. Both stops meet AA against
- * --brand-foreground, under the same light/dark rule as the solid presets.
+ * and the splash hint; only the fills below paint --brand-fill. The text color is picked to read
+ * on both stops.
  */
 :root { --brand-fill: none; }
 [data-accent="aurora"] {
-  --brand: oklch(0.541 0.281 293.009); --brand-foreground: oklch(0.985 0 0);
-  --brand-fill: linear-gradient(135deg in oklch, oklch(0.541 0.281 293.009), oklch(0.591 0.293 322.896));
-}
-.dark[data-accent="aurora"], .dark [data-accent="aurora"] {
-  --brand: oklch(0.702 0.183 293.541); --brand-foreground: oklch(0.283 0.141 291.089);
-  --brand-fill: linear-gradient(135deg in oklch, oklch(0.702 0.183 293.541), oklch(0.718 0.202 349.761));
+  --brand: #635BFF; --brand-foreground: oklch(0.985 0 0);
+  --brand-fill: linear-gradient(135deg in oklch, #635BFF, #9333EA);
 }
 [data-accent="sunset"] {
-  --brand: oklch(0.553 0.195 38.402); --brand-foreground: oklch(0.985 0 0);
-  --brand-fill: linear-gradient(135deg in oklch, oklch(0.553 0.195 38.402), oklch(0.586 0.253 17.585));
-}
-.dark[data-accent="sunset"], .dark [data-accent="sunset"] {
-  --brand: oklch(0.828 0.189 84.429); --brand-foreground: oklch(0.271 0.105 12.094);
-  --brand-fill: linear-gradient(135deg in oklch, oklch(0.828 0.189 84.429), oklch(0.712 0.194 13.428));
+  --brand: #FF8737; --brand-foreground: oklch(0.205 0 0);
+  --brand-fill: linear-gradient(135deg in oklch, #FF8737, #F43F8C);
 }
 [data-accent="ocean"] {
-  --brand: oklch(0.546 0.245 262.881); --brand-foreground: oklch(0.985 0 0);
-  --brand-fill: linear-gradient(135deg in oklch, oklch(0.546 0.245 262.881), oklch(0.511 0.096 186.391));
-}
-.dark[data-accent="ocean"], .dark [data-accent="ocean"] {
-  --brand: oklch(0.707 0.165 254.624); --brand-foreground: oklch(0.282 0.091 267.935);
-  --brand-fill: linear-gradient(135deg in oklch, oklch(0.707 0.165 254.624), oklch(0.777 0.152 181.912));
+  --brand: #06B6D4; --brand-foreground: oklch(0.205 0 0);
+  --brand-fill: linear-gradient(135deg in oklch, #06B6D4, #10D9A0);
 }
 
 /*

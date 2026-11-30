@@ -49,7 +49,8 @@ export function TopicsPanel({ queries: { topics } }: Props) {
   );
 }
 
-export function LagPanel({ queries: { lags } }: Props) {
+/** `liveSeconds` is the auto refresh interval while Live is on, otherwise null. */
+export function LagPanel({ queries: { lags }, liveSeconds }: Props & { liveSeconds: number | null }) {
   const navigate = useNavigation((s) => s.navigate);
   const rows = laggingGroups(lags.data ?? []);
   const max = rows[0]?.lag ?? 0;
@@ -59,7 +60,7 @@ export function LagPanel({ queries: { lags } }: Props) {
       title="Consumer lag"
       busy={useRefreshing(lags)}
       icon={icons.consumerGroup}
-      description="Groups furthest behind, refreshed every 30 s"
+      description={liveSeconds == null ? "Groups furthest behind" : `Groups furthest behind, refreshed every ${liveSeconds} s`}
       onViewAll={() => navigate({ page: "consumer-groups" })}
     >
       {rows.map((g) => (

@@ -5,7 +5,7 @@
 //! append a record to `__consumer_offsets` on every commit and membership
 //! change, and the record's own timestamp is when it was written.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
 use rdkafka::consumer::Consumer;
@@ -49,25 +49,6 @@ pub fn scan(consumer: &KafkaConsumer, group: &str) -> Result<GroupActivity> {
         }
     })?;
     Ok(acc.finish(ranges.first().is_none_or(|r| r.from_start)))
-}
-
-/// Scans every partition of `__consumer_offsets` once and reports every group
-/// found. On a very large cluster the scan may stop at its time limit, leaving
-/// some groups' times older than they are.
-pub fn scan_all(consumer: &KafkaConsumer) -> Result<HashMap<String, GroupActivity>> {
-    let count = partition_count(consumer)?;
-    let ranges = ranges(consumer, &(0..count).collect::<Vec<_>>())?;
-    let from_start: HashMap<i32, bool> = ranges.iter().map(|r| (r.partition, r.from_start)).collect();
-    let mut groups: HashMap<String, (Acc, i32)> = HashMap::new();
-    read(consumer, &ranges, |partition, key, live, ts| {
-        if let Some(RecordKey { version, group }) = parse_key(key) {
-            groups.entry(group.to_string()).or_insert_with(|| (Acc::default(), partition)).0.record(version, live, ts);
-        }
-    })?;
-    Ok(groups
-        .into_iter()
-        .map(|(group, (acc, partition))| (group, acc.finish(from_start.get(&partition).copied().unwrap_or(false))))
-        .collect())
 }
 
 fn partition_count(consumer: &KafkaConsumer) -> Result<i32> {

@@ -59,7 +59,7 @@ export function TopicPage({ topic }: { topic: string }) {
               size="icon-xs"
               aria-label={favourite ? "Remove from favourites" : "Add to favourites"}
               aria-pressed={favourite}
-              className={favourite ? "text-amber-500" : "text-muted-foreground"}
+              className={favourite ? "text-rose-500" : "text-muted-foreground"}
               onClick={() => toggleFavourite(clusterId, topic)}
             >
               <icons.favourite className={favourite ? "fill-current" : undefined} />

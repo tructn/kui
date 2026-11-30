@@ -9,7 +9,7 @@ import { rememberSplashAccent } from "@/lib/splash";
 export { ACCENTS, type Accent } from "@/lib/accent";
 export { CODE_THEMES, type CodeTheme } from "@/lib/code-theme";
 
-/** Fonts the user can pick in Settings → Appearance. All but "system" ship with the app. */
+/** Fonts the user can pick in Settings → Appearance. All but "system" and "sf-mono" ship with the app; SF Mono is Apple's and only exists on macOS. */
 export const UI_FONTS = {
   inter: { label: "Inter", stack: "'Inter Variable', ui-sans-serif, system-ui, sans-serif" },
   "mona-sans": { label: "Mona Sans", stack: "'Mona Sans Variable', ui-sans-serif, system-ui, sans-serif" },
@@ -24,6 +24,7 @@ export const CODE_FONTS = {
   "cascadia-code": { label: "Cascadia Code", stack: "'Cascadia Code Variable', ui-monospace, monospace" },
   "source-code-pro": { label: "Source Code Pro", stack: "'Source Code Pro Variable', ui-monospace, monospace" },
   "victor-mono": { label: "Victor Mono", stack: "'Victor Mono Variable', ui-monospace, monospace" },
+  "sf-mono": { label: "SF Mono", stack: "'SF Mono', SFMono-Regular, ui-monospace, Menlo, monospace" },
   system: { label: "System", stack: "ui-monospace, SFMono-Regular, Menlo, monospace" },
 } as const;
 

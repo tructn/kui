@@ -9,7 +9,6 @@ export const groupKeys = {
   lags: (clusterId: string) => [...groupKeys.all(clusterId), "$lags"] as const,
   detail: (clusterId: string, group: string) => [...groupKeys.all(clusterId), group] as const,
   activity: (clusterId: string, group: string) => [...groupKeys.all(clusterId), "$activity", group] as const,
-  activities: (clusterId: string) => [...groupKeys.all(clusterId), "$activities"] as const,
   topic: (clusterId: string, topic: string) => [...groupKeys.all(clusterId), "$topic", topic] as const,
 };
 
@@ -21,11 +20,10 @@ export function useConsumerGroups(clusterId: string) {
 }
 
 /** Lag of every group; slower than the list, so pages show it when it arrives. */
-export function useConsumerGroupLags(clusterId: string, options?: { refetchInterval?: number }) {
+export function useConsumerGroupLags(clusterId: string) {
   return useQuery({
     queryKey: groupKeys.lags(clusterId),
     queryFn: () => consumerGroupsApi.lags(clusterId),
-    refetchInterval: options?.refetchInterval,
   });
 }
 
@@ -34,15 +32,6 @@ export function useConsumerGroup(clusterId: string, group: string | null) {
     queryKey: groupKeys.detail(clusterId, group ?? ""),
     queryFn: () => consumerGroupsApi.detail(clusterId, group!),
     enabled: group != null,
-  });
-}
-
-/** Activity of every group from one `__consumer_offsets` scan; slow, so the table shows it when it arrives. */
-export function useGroupActivities(clusterId: string) {
-  return useQuery({
-    queryKey: groupKeys.activities(clusterId),
-    queryFn: () => consumerGroupsApi.activities(clusterId),
-    retry: false,
   });
 }
 
