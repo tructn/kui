@@ -38,6 +38,7 @@ export function useFunctionFolder(action: Action | null, onNewFolder: (found: Pi
     } catch (error) {
       toast.warning("Couldn't write the launch settings", {
         description: error instanceof Error ? error.message : String(error),
+        action: { label: "Retry", onClick: () => void writeLaunchSettings(actionId) },
       });
     }
   }

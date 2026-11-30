@@ -3,6 +3,7 @@
 
 use std::io::{Read, Write};
 use std::path::Path;
+use std::time::Duration;
 
 use crate::{Error, Result};
 
@@ -21,14 +22,27 @@ pub fn read_bounded(path: &Path, limit: u64) -> Result<String> {
 }
 
 /// Writes through a temporary file and a rename, so readers see the old file
-/// or the new one, never a partial write.
+/// or the new one, never a partial write. When another program keeps the file
+/// from being replaced, its contents are overwritten instead.
+/// Errors name the file and suggest why: an IDE that has the project open can
+/// hold the file locked on Windows.
 pub fn write_atomic(path: &Path, text: &str) -> Result<()> {
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir)?;
-    }
     let mut temp = path.as_os_str().to_owned();
     temp.push(".kui-tmp");
     let temp = Path::new(&temp);
+    replace_through(temp, path, text).map_err(|e| {
+        let _ = std::fs::remove_file(temp);
+        Error::msg(format!(
+            "Couldn't write {}: {e}. Check the folder isn't read-only and no other program, such as an IDE, has the file locked, then try again",
+            file_name(path)
+        ))
+    })
+}
+
+fn replace_through(temp: &Path, path: &Path, text: &str) -> std::io::Result<()> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
     // `create_new` won't open through a planted symlink; removing one deletes the link, not its target.
     let open = || std::fs::OpenOptions::new().write(true).create_new(true).open(temp);
     let mut out = match open() {
@@ -40,8 +54,49 @@ pub fn write_atomic(path: &Path, text: &str) -> Result<()> {
     };
     out.write_all(text.as_bytes())?;
     drop(out);
-    std::fs::rename(temp, path)?;
+    match rename_when_free(temp, path) {
+        Err(e) if is_locked(&e) => overwrite_in_place(temp, path, text).map_err(|_| e),
+        other => other,
+    }
+}
+
+/// Gaps between rename attempts. On Windows a virus scanner or an IDE's file
+/// watcher opening either file blocks the rename for a moment.
+const RENAME_RETRY_DELAYS: [Duration; 4] =
+    [Duration::from_millis(50), Duration::from_millis(100), Duration::from_millis(250), Duration::from_millis(500)];
+
+fn rename_when_free(temp: &Path, path: &Path) -> std::io::Result<()> {
+    let mut delays = RENAME_RETRY_DELAYS.iter();
+    loop {
+        match std::fs::rename(temp, path) {
+            Err(e) if is_locked(&e) => match delays.next() {
+                Some(delay) => std::thread::sleep(*delay),
+                None => return Err(e),
+            },
+            other => return other,
+        }
+    }
+}
+
+/// Visual Studio holds `launchSettings.json` open without delete sharing, so
+/// replacing it never succeeds while the project is open, but writing into it
+/// does. Only an existing regular file is written, never through a symlink.
+fn overwrite_in_place(temp: &Path, path: &Path, text: &str) -> std::io::Result<()> {
+    if !std::fs::symlink_metadata(path)?.is_file() {
+        return Err(std::io::ErrorKind::InvalidInput.into());
+    }
+    let mut file = std::fs::OpenOptions::new().write(true).truncate(true).open(path)?;
+    file.write_all(text.as_bytes())?;
+    file.sync_all()?;
+    let _ = std::fs::remove_file(temp);
     Ok(())
+}
+
+fn is_locked(error: &std::io::Error) -> bool {
+    const ERROR_SHARING_VIOLATION: i32 = 32;
+    const ERROR_LOCK_VIOLATION: i32 = 33;
+    error.kind() == std::io::ErrorKind::PermissionDenied
+        || (cfg!(windows) && matches!(error.raw_os_error(), Some(ERROR_SHARING_VIOLATION | ERROR_LOCK_VIOLATION)))
 }
 
 fn file_name(path: &Path) -> String {
@@ -70,5 +125,44 @@ mod tests {
         write_atomic(&path, "two").unwrap();
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "two");
         assert!(!dir.path().join("sub/launch.json.kui-tmp").exists());
+    }
+
+    #[test]
+    fn a_failed_write_names_the_file_and_leaves_no_temp_behind() {
+        let dir = TestDir::new();
+        dir.mkdir("launch.json");
+        let error = write_atomic(&dir.path().join("launch.json"), "{}").unwrap_err().to_string();
+        assert!(error.starts_with("Couldn't write launch.json: "), "{error}");
+        assert!(!dir.path().join("launch.json.kui-tmp").exists());
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_replaced_is_overwritten_in_place() {
+        let dir = TestDir::new();
+        dir.write("launchSettings.json", "old and longer");
+        dir.write("launchSettings.json.kui-tmp", "new");
+        let path = dir.path().join("launchSettings.json");
+        overwrite_in_place(&dir.path().join("launchSettings.json.kui-tmp"), &path, "new").unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "new");
+        assert!(!dir.path().join("launchSettings.json.kui-tmp").exists());
+    }
+
+    #[test]
+    fn overwriting_in_place_refuses_anything_but_a_file() {
+        let dir = TestDir::new();
+        dir.mkdir("launch.json");
+        let result = overwrite_in_place(&dir.path().join("launch.json.kui-tmp"), &dir.path().join("launch.json"), "{}");
+        assert!(result.is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn overwriting_in_place_never_follows_a_symlink() {
+        let dir = TestDir::new();
+        dir.write("target.json", "untouched");
+        std::os::unix::fs::symlink(dir.path().join("target.json"), dir.path().join("launch.json")).unwrap();
+        let result = overwrite_in_place(&dir.path().join("launch.json.kui-tmp"), &dir.path().join("launch.json"), "{}");
+        assert!(result.is_err());
+        assert_eq!(std::fs::read_to_string(dir.path().join("target.json")).unwrap(), "untouched");
     }
 }
