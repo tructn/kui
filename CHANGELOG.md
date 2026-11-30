@@ -6,6 +6,21 @@ All notable changes to KUI are documented here. Versions follow
 This file is written by [release-please](https://github.com/googleapis/release-please) from the
 Conventional Commit titles on `main`; see "Releasing" in CONTRIBUTING.md rather than editing it by hand.
 
+## [0.3.0-beta.5](https://github.com/tructn/kui/compare/v0.3.0-beta.4...v0.3.0-beta.5) (2026-11-30)
+
+
+### Added
+
+* **actions:** add a row menu with Delete and put function fields first ([379492c](https://github.com/tructn/kui/commit/379492ca54b567336b82ff367d8563e4af634dcc))
+* **mql:** unwrap JSON that was stringified more than once ([c400bb9](https://github.com/tructn/kui/commit/c400bb9b017d6bc77cb83e5be6d5c2205063e063))
+* **ui:** contain render errors to the failed part of a page ([d048f90](https://github.com/tructn/kui/commit/d048f90d9f26cad595897194e7bd233fdbcf71db))
+
+
+### Fixed
+
+* **actions:** verify the open handle before overwriting launch settings ([acf627e](https://github.com/tructn/kui/commit/acf627e70f8a8b936a2e559507e3c7cb2a49d796))
+* **actions:** write launch settings while an IDE holds them open ([4d7f17a](https://github.com/tructn/kui/commit/4d7f17a14a849cc2e8cc6f5365fde7711ecb2cd8))
+
 ## [0.3.0-beta.4](https://github.com/tructn/kui/compare/v0.3.0-beta.3...v0.3.0-beta.4) (2026-11-29)
 
 
