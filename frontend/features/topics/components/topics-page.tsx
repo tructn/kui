@@ -16,6 +16,7 @@ import { useViewSearch, useViewState } from "@/hooks/use-view-state";
 import { icons } from "@/lib/icons";
 import { nameFilter } from "@/lib/name-search";
 
+import { useClusterFavourites, useFavouriteTopics } from "../favourites-store";
 import { useTopics } from "../queries";
 import type { TopicSummary } from "../types";
 import { CreateTopicDialog } from "./create-topic-dialog";
@@ -39,17 +40,22 @@ export function TopicsPage() {
   const [searchInput, search, setSearchInput] = useViewSearch("topics.search");
   const [showInternal, setShowInternal] = useViewState("topics.showInternal", false);
   const [regex, setRegex] = useViewState("topics.searchRegex", false);
+  const [favouritesOnly, setFavouritesOnly] = useViewState("topics.favouritesOnly", false);
+  const favourites = useClusterFavourites(clusterId);
+  const toggleFavourite = useFavouriteTopics((s) => s.toggle);
 
   // Compiled once per search, not once per topic.
   const filter = useMemo(() => nameFilter(search, regex), [search, regex]);
-  const visible = useMemo(
-    () => (topics.data ?? []).filter((t) => (showInternal || !t.internal) && filter.matches(t.name)),
-    [topics.data, filter, showInternal],
-  );
+  const visible = useMemo(() => {
+    const starred = new Set(favourites);
+    return (topics.data ?? []).filter(
+      (t) => (showInternal || !t.internal) && (!favouritesOnly || starred.has(t.name)) && filter.matches(t.name),
+    );
+  }, [topics.data, filter, showInternal, favouritesOnly, favourites]);
   const openTopic = (topic: string) => navigate({ page: "topic", topic });
 
   const sorter = useSort("topics", visible, COLUMNS);
-  const pager = usePagination(sorter.rows, `${search}|${regex}|${showInternal}|${sorter.key}`);
+  const pager = usePagination(sorter.rows, `${search}|${regex}|${showInternal}|${favouritesOnly}|${sorter.key}`);
   const resize = useColumnResize("topics", 6, [clusterId]);
   const rowProps = useRowNavigation(pager.items.length);
   const selection = useTopicSelection(visible, pager.items);
@@ -78,6 +84,8 @@ export function TopicsPage() {
             onRegexChange={setRegex}
             showInternal={showInternal}
             onShowInternalChange={setShowInternal}
+            favouritesOnly={favouritesOnly}
+            onFavouritesOnlyChange={setFavouritesOnly}
             error={filter.error}
           />
         </div>
@@ -135,7 +143,7 @@ export function TopicsPage() {
                 >
                   Messages
                 </SortableTableHead>
-                <TableHead pinnable={false} className="w-12" />
+                <TableHead pinnable={false} className="w-20" />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -146,6 +154,8 @@ export function TopicsPage() {
                   topic={t}
                   checked={selection.isChecked(t.name)}
                   onCheckedChange={(on) => selection.toggle(t.name, on)}
+                  favourite={favourites.includes(t.name)}
+                  onToggleFavourite={() => toggleFavourite(clusterId, t.name)}
                   rowProps={rowProps(i, () => openTopic(t.name))}
                 />
               ))}

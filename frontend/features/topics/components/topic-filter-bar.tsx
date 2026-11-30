@@ -9,6 +9,8 @@ interface TopicFilterBarProps {
   onRegexChange: (regex: boolean) => void;
   showInternal: boolean;
   onShowInternalChange: (show: boolean) => void;
+  favouritesOnly: boolean;
+  onFavouritesOnlyChange: (only: boolean) => void;
   /** Why the pattern doesn't compile, when it doesn't. */
   error: string | null;
 }
@@ -21,6 +23,8 @@ export function TopicFilterBar({
   onRegexChange,
   showInternal,
   onShowInternalChange,
+  favouritesOnly,
+  onFavouritesOnlyChange,
   error,
 }: TopicFilterBarProps) {
   return (
@@ -43,6 +47,12 @@ export function TopicFilterBar({
             pressed={regex}
             onToggle={() => onRegexChange(!regex)}
             icon={<icons.regex />}
+          />
+          <ToggleButton
+            label="Favourites only"
+            pressed={favouritesOnly}
+            onToggle={() => onFavouritesOnlyChange(!favouritesOnly)}
+            icon={<icons.favourite className={favouritesOnly ? "fill-current text-amber-500" : undefined} />}
           />
           <ToggleButton
             label="Show internal"
