@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { endpointHint } from "./endpoint";
+import { endpointAddress, endpointHint } from "./endpoint";
 import type { LambdaTarget } from "./types";
 
 const target: LambdaTarget = {
@@ -33,4 +33,9 @@ test("a failed probe is shown as down", () => {
     tone: "down",
     text: "Not a valid URL",
   });
+});
+
+test("an endpoint that isn't a URL is shown as typed", () => {
+  expect(endpointAddress("http://127.0.0.1:9001")).toBe("127.0.0.1:9001");
+  expect(endpointAddress("not a url")).toBe("not a url");
 });

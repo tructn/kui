@@ -4,6 +4,7 @@ import { emptyText } from "@/components/query-states";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { type IconComponent, icons } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
@@ -15,15 +16,21 @@ interface PanelProps {
   onViewAll?: () => void;
   children: ReactNode;
   className?: string;
+  /** The rows shown are being refreshed. */
+  busy?: boolean;
 }
 
-export function Panel({ title, icon: Icon, description, onViewAll, children, className }: PanelProps) {
+/** `Skeleton`'s own `bg-muted` is almost the card's colour, so on a card it barely shows. */
+export const CARD_SKELETON = "bg-muted-foreground/15";
+
+export function Panel({ title, icon: Icon, description, onViewAll, children, className, busy }: PanelProps) {
   return (
-    <Card size="sm" className={cn("min-w-0", className)}>
+    <Card size="sm" aria-busy={busy} className={cn("min-w-0", className)}>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Icon className="size-4 text-muted-foreground" />
           {title}
+          {busy && <Spinner aria-label={`Refreshing ${title.toLowerCase()}`} className="size-3.5 text-muted-foreground" />}
         </CardTitle>
         {description && <CardDescription>{description}</CardDescription>}
         {onViewAll && (
@@ -34,7 +41,7 @@ export function Panel({ title, icon: Icon, description, onViewAll, children, cla
           </CardAction>
         )}
       </CardHeader>
-      <CardContent className="flex flex-col gap-1">{children}</CardContent>
+      <CardContent className={cn("flex flex-col gap-1 transition-opacity", busy && "opacity-60")}>{children}</CardContent>
     </Card>
   );
 }
@@ -107,10 +114,10 @@ export function PanelStatus({
         {PLACEHOLDER_WIDTHS.map((width) => (
           <div key={width} className="flex flex-col gap-2 px-2 py-1.5">
             <span className="flex items-center justify-between gap-3">
-              <Skeleton className={cn("h-3", width)} />
-              <Skeleton className="h-3 w-10" />
+              <Skeleton className={cn("h-3", CARD_SKELETON, width)} />
+              <Skeleton className={cn("h-3 w-10", CARD_SKELETON)} />
             </span>
-            <Skeleton className="h-1 w-full rounded-full" />
+            <Skeleton className={cn("h-1 w-full rounded-full", CARD_SKELETON)} />
           </div>
         ))}
       </div>

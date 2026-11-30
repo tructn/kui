@@ -19,6 +19,7 @@ export const actionKeys = {
   execution: (actionId: string, executionId: number) => ["actions", actionId, "execution", executionId] as const,
   endpoints: ["actions", "endpoint"] as const,
   endpoint: (endpoint: string) => [...actionKeys.endpoints, endpoint] as const,
+  // Under the endpoint's key, so starting or stopping the Test Tool there refreshes its check.
   send: ["actions", "send"] as const,
   // Machine-local, like run logs: not part of the cluster scope.
   project: (actionId: string) => ["actions", actionId, "project"] as const,
@@ -211,7 +212,19 @@ export function useSetUpFunction() {
 }
 
 export function useStartTestTool() {
-  return useMutation({ mutationFn: actionsApi.startTestTool });
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: actionsApi.startTestTool,
+    onSuccess: (_, endpoint) => queryClient.invalidateQueries({ queryKey: actionKeys.endpoint(endpoint) }),
+  });
+}
+
+export function useStopTestTool() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: actionsApi.stopTestTool,
+    onSuccess: (_, endpoint) => queryClient.invalidateQueries({ queryKey: actionKeys.endpoint(endpoint) }),
+  });
 }
 
 export function useClearHistory() {

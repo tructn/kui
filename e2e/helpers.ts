@@ -246,6 +246,7 @@ export const CHANGING_COMMANDS = [
   "forget_function_project",
   "set_up_function",
   "start_test_tool",
+  "stop_test_tool",
 ];
 
 declare global {

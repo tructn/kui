@@ -16,7 +16,7 @@ import {
   largestTopics,
   PANEL_ROWS,
 } from "../summary";
-import type { DashboardQueries } from "../use-dashboard-data";
+import { type DashboardQueries, useRefreshing } from "../use-dashboard-data";
 import { BarRow, Panel, PanelEmpty, PanelStatus } from "./panel";
 
 type Props = { queries: DashboardQueries };
@@ -29,6 +29,7 @@ export function TopicsPanel({ queries: { topics } }: Props) {
   return (
     <Panel
       title="Largest topics"
+      busy={useRefreshing(topics)}
       icon={icons.topic}
       description="By messages on the brokers"
       onViewAll={() => navigate({ page: "topics" })}
@@ -56,6 +57,7 @@ export function LagPanel({ queries: { lags } }: Props) {
   return (
     <Panel
       title="Consumer lag"
+      busy={useRefreshing(lags)}
       icon={icons.consumerGroup}
       description="Groups furthest behind, refreshed every 30 s"
       onViewAll={() => navigate({ page: "consumer-groups" })}
@@ -105,6 +107,7 @@ export function GroupsPanel({ queries: { groups } }: Props) {
   return (
     <Panel
       title="Consumer groups"
+      busy={useRefreshing(groups)}
       icon={icons.consumerGroup}
       description={all.length ? `${formatNumber(all.length)} groups` : undefined}
       onViewAll={() => navigate({ page: "consumer-groups" })}
@@ -164,6 +167,7 @@ export function BrokersPanel({ queries: { overview } }: Props) {
   return (
     <Panel
       title="Brokers"
+      busy={useRefreshing(overview)}
       icon={icons.broker}
       description="Leader partitions per broker"
       onViewAll={() => navigate({ page: "brokers" })}

@@ -1,4 +1,6 @@
-use tauri::{State, WebviewWindow};
+use std::path::PathBuf;
+
+use tauri::{AppHandle, Manager, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
 use kui_actions::function::{self, Host};
@@ -198,6 +200,16 @@ pub async fn set_up_function(actions: State<'_, ActionsState>, action_id: String
 
 /// Starts the Lambda Test Tool for `endpoint` unless one already answers there.
 #[tauri::command]
-pub async fn start_test_tool(endpoint: String) -> Result<TestToolStart> {
-    Ok(function::start_test_tool(&endpoint, &Host::current()).await?)
+pub async fn start_test_tool(app: AppHandle, endpoint: String) -> Result<TestToolStart> {
+    Ok(function::start_test_tool(&endpoint, &Host::current(), &log_dir(&app)?).await?)
+}
+
+/// Stops the Lambda Test Tool answering at `endpoint`.
+#[tauri::command]
+pub async fn stop_test_tool(app: AppHandle, endpoint: String) -> Result<()> {
+    Ok(function::stop_test_tool(&endpoint, &log_dir(&app)?).await?)
+}
+
+fn log_dir(app: &AppHandle) -> Result<PathBuf> {
+    app.path().app_log_dir().map_err(|e| Error::msg(format!("Couldn't find the app's log folder: {e}")))
 }

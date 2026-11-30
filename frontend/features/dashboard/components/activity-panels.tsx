@@ -10,7 +10,7 @@ import { icons } from "@/lib/icons";
 import { runStats } from "@/lib/run-stats";
 
 import { PANEL_ROWS } from "../summary";
-import type { DashboardQueries } from "../use-dashboard-data";
+import { type DashboardQueries, useRefreshing } from "../use-dashboard-data";
 import { BarRow, Panel, PanelEmpty, PanelStatus } from "./panel";
 
 const GOOD = "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400";
@@ -51,6 +51,7 @@ export function ActionsPanel({ queries: { actions, statuses } }: { queries: Dash
   return (
     <Panel
       title="Actions"
+      busy={useRefreshing(actions)}
       icon={icons.action}
       description={all.length ? `${all.length} configured` : undefined}
       onViewAll={() => navigate({ page: "actions" })}

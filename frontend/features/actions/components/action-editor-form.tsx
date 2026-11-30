@@ -24,6 +24,8 @@ interface ActionEditorFormProps {
   kind: ExecutorKind;
   /** Rendered above the fields; the sheet brings its own. */
   header: ReactNode;
+  /** Sections for the end of the form that only apply to a saved Action. */
+  extraSections?: ReactNode;
   /** Locks every field and button, e.g. while the function runs. */
   locked?: boolean;
   autoFocus?: boolean;
@@ -38,6 +40,7 @@ export function ActionEditorForm({
   action,
   kind,
   header,
+  extraSections,
   locked = false,
   autoFocus = false,
   onCancel,
@@ -110,6 +113,7 @@ export function ActionEditorForm({
             onTopicChange={(topic) => setDraft((d) => ({ ...d, source: { ...d.source, topic } }))}
           />
           <RuntimeFields target={target} errors={errors} onChange={setTarget} />
+          {extraSections}
           {failure && <FieldError className="pb-4">{failure}</FieldError>}
         </fieldset>
       </div>

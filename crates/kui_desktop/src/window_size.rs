@@ -1,6 +1,6 @@
 use tauri::{PhysicalPosition, PhysicalSize, WebviewWindow};
 
-const SCREEN_FRACTION: f64 = 0.9;
+const SCREEN_FRACTION: f64 = 0.8;
 
 /// Physical pixels of the monitor area not covered by the menu bar, Dock or taskbar.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -56,11 +56,11 @@ mod tests {
     const MIN: PhysicalSize<u32> = PhysicalSize { width: 960, height: 600 };
 
     #[test]
-    fn covers_ninety_percent_centred_in_the_work_area() {
+    fn covers_eighty_percent_centred_in_the_work_area() {
         let area = WorkArea { x: 0, y: 50, width: 2000, height: 1000 };
         let p = placement(area, MIN);
-        assert_eq!(p.size, PhysicalSize::new(1800, 900));
-        assert_eq!(p.position, PhysicalPosition::new(100, 100));
+        assert_eq!(p.size, PhysicalSize::new(1600, 800));
+        assert_eq!(p.position, PhysicalPosition::new(200, 150));
     }
 
     #[test]
@@ -80,6 +80,6 @@ mod tests {
     #[test]
     fn keeps_secondary_monitor_offsets() {
         let area = WorkArea { x: -1920, y: 0, width: 1920, height: 1080 };
-        assert_eq!(placement(area, MIN).position, PhysicalPosition::new(-1824, 54));
+        assert_eq!(placement(area, MIN).position, PhysicalPosition::new(-1728, 108));
     }
 }

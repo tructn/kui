@@ -19,7 +19,7 @@ pub use detect::{detect, suggest_name};
 pub use host::Host;
 pub use launch::{needs_handler, runtime_api};
 pub use setup::set_up;
-pub use test_tool::start_test_tool;
+pub use test_tool::{start_test_tool, stop_test_tool};
 
 use crate::model::{Action, Executor, FunctionProject, LambdaTarget, ProjectView};
 use crate::{Error, Result};

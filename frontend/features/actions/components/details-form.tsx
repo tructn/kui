@@ -4,6 +4,7 @@ import { destinationOf } from "../destinations";
 import type { Action } from "../types";
 import { ActionEditorForm } from "./action-editor-form";
 import { ActionIcon } from "./destination-icon";
+import { TestToolSection } from "./test-tool-section";
 
 interface DetailsFormProps {
   clusterId: string;
@@ -22,6 +23,7 @@ export function DetailsForm({ clusterId, action, locked }: DetailsFormProps) {
       action={action}
       kind={action.executor.kind}
       locked={locked}
+      extraSections={<TestToolSection action={action} locked={locked} />}
       onSaved={() => toast.success("Saved")}
       header={
         <div className="flex h-14 shrink-0 items-center gap-3 border-b px-5">

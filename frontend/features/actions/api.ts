@@ -46,4 +46,6 @@ export const actionsApi = {
   setUpFunction: (actionId: string) => callCommand<SetupResult>("set_up_function", { actionId }),
   /** Starts the Lambda Test Tool for the endpoint unless one already answers there. */
   startTestTool: (endpoint: string) => callCommand<TestToolStart>("start_test_tool", { endpoint }),
+  /** Stops the Lambda Test Tool answering at the endpoint, however it was started. */
+  stopTestTool: (endpoint: string) => callCommand<void>("stop_test_tool", { endpoint }),
 };

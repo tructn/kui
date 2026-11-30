@@ -32,3 +32,12 @@ export function endpointHint(
       return { tone: "down", text: check.message };
   }
 }
+
+/** `localhost:5050` for `http://localhost:5050`; the text as given when it isn't a URL. */
+export function endpointAddress(endpoint: string): string {
+  try {
+    return new URL(endpoint).host || endpoint;
+  } catch {
+    return endpoint;
+  }
+}

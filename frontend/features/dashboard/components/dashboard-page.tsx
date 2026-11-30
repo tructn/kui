@@ -9,12 +9,14 @@ import { useRunningActionCount } from "@/features/actions";
 import { clusterKeys } from "@/features/clusters";
 import { formatNumber } from "@/lib/format";
 import { icons } from "@/lib/icons";
+import { cn } from "@/lib/utils";
 
 import { findIssues, topicTotals, totalLag } from "../summary";
-import { useDashboardData } from "../use-dashboard-data";
+import { useDashboardData, useRefreshing } from "../use-dashboard-data";
 import { ActionsPanel, GenerationPanel } from "./activity-panels";
 import { BrokersPanel, GroupsPanel, LagPanel, TopicsPanel } from "./cluster-panels";
 import { IssuesPanel } from "./issues-panel";
+import { CARD_SKELETON } from "./panel";
 
 /** The page a cluster opens on: its health, data, consumers and KUI's own work, each linking to its page. */
 export function DashboardPage() {
@@ -38,7 +40,14 @@ export function DashboardPage() {
 
   // A stat's value until its query arrives: pulsing while it loads, a dash if it failed.
   const pending = (query: { isPending: boolean }) =>
-    query.isPending ? <Skeleton role="status" aria-label="Loading" className="h-8 w-16" /> : "—";
+    query.isPending ? <Skeleton role="status" aria-label="Loading" className={cn("h-8 w-16", CARD_SKELETON)} /> : "—";
+  const refreshing = {
+    overview: useRefreshing(overview),
+    topics: useRefreshing(topics),
+    groups: useRefreshing(groups),
+    lags: useRefreshing(lags),
+    actions: useRefreshing(actions),
+  };
 
   return (
     <>
@@ -62,34 +71,41 @@ export function DashboardPage() {
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4 xl:grid-cols-7">
           <StatCard
             label="Brokers"
+            busy={refreshing.overview}
             value={overview.data ? overview.data.brokers.length : pending(overview)}
           />
           <StatCard
             label="Topics"
+            busy={refreshing.topics}
             info={totals ? `${totals.internalTopics} internal topics are not counted.` : undefined}
             value={totals ? formatNumber(totals.userTopics) : pending(topics)}
           />
           <StatCard
             label="Partitions"
+            busy={refreshing.overview}
             value={overview.data ? formatNumber(overview.data.partitionCount) : pending(overview)}
           />
           <StatCard
             label="Messages"
+            busy={refreshing.topics}
             info="Messages on the brokers across user topics: each partition's end offset minus its start."
             value={totals ? formatNumber(totals.messages) : pending(topics)}
           />
           <StatCard
             label="Consumer groups"
+            busy={refreshing.groups}
             value={groups.data ? formatNumber(groups.data.length) : pending(groups)}
           />
           <StatCard
             label="Total lag"
+            busy={refreshing.lags}
             info="Messages written but not yet read, summed over every consumer group."
             value={lags.data ? formatNumber(totalLag(lags.data)) : pending(lags)}
             warning={(lags.data ? totalLag(lags.data) : 0) > 0}
           />
           <StatCard
             label="Actions running"
+            busy={refreshing.actions}
             value={actions.data ? `${runningActions} / ${actions.data.length}` : pending(actions)}
           />
         </div>

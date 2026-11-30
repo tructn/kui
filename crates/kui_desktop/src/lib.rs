@@ -102,6 +102,7 @@ pub fn run() {
             actions::commands::forget_function_project,
             actions::commands::set_up_function,
             actions::commands::start_test_tool,
+            actions::commands::stop_test_tool,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
