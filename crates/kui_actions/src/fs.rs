@@ -80,23 +80,52 @@ fn rename_when_free(temp: &Path, path: &Path) -> std::io::Result<()> {
 
 /// Visual Studio holds `launchSettings.json` open without delete sharing, so
 /// replacing it never succeeds while the project is open, but writing into it
-/// does. Only an existing regular file is written, never through a symlink.
+/// does. Truncates only after the open handle proved to be a regular file.
 fn overwrite_in_place(temp: &Path, path: &Path, text: &str) -> std::io::Result<()> {
-    if !std::fs::symlink_metadata(path)?.is_file() {
-        return Err(std::io::ErrorKind::InvalidInput.into());
-    }
-    let mut file = std::fs::OpenOptions::new().write(true).truncate(true).open(path)?;
+    let mut file = open_regular_file(path)?;
+    file.set_len(0)?;
     file.write_all(text.as_bytes())?;
     file.sync_all()?;
     let _ = std::fs::remove_file(temp);
     Ok(())
 }
 
+/// Checked on the handle rather than the path, so swapping the file for a
+/// link after the check can't redirect the write to another file.
+#[cfg(windows)]
+fn open_regular_file(path: &Path) -> std::io::Result<std::fs::File> {
+    use std::os::windows::fs::OpenOptionsExt;
+    // Opens a symlink or junction itself instead of its target.
+    const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
+    let file = std::fs::OpenOptions::new().write(true).custom_flags(FILE_FLAG_OPEN_REPARSE_POINT).open(path)?;
+    if file.metadata()?.is_file() { Ok(file) } else { Err(std::io::ErrorKind::InvalidInput.into()) }
+}
+
+/// The opened inode must be the one `lstat` saw, so a symlink swapped in
+/// between is caught, and have no other name, so a hard link can't point the
+/// write at a file elsewhere.
+#[cfg(unix)]
+fn open_regular_file(path: &Path) -> std::io::Result<std::fs::File> {
+    use std::os::unix::fs::MetadataExt;
+    let seen = std::fs::symlink_metadata(path)?;
+    if !seen.is_file() {
+        return Err(std::io::ErrorKind::InvalidInput.into());
+    }
+    let file = std::fs::OpenOptions::new().write(true).open(path)?;
+    let opened = file.metadata()?;
+    let same = opened.is_file() && opened.dev() == seen.dev() && opened.ino() == seen.ino();
+    if same && opened.nlink() == 1 { Ok(file) } else { Err(std::io::ErrorKind::InvalidInput.into()) }
+}
+
+/// Only Windows refuses to replace a file another program has open. Elsewhere
+/// a failed rename means missing permissions, which writing in place must not
+/// get around.
 fn is_locked(error: &std::io::Error) -> bool {
     const ERROR_SHARING_VIOLATION: i32 = 32;
     const ERROR_LOCK_VIOLATION: i32 = 33;
-    error.kind() == std::io::ErrorKind::PermissionDenied
-        || (cfg!(windows) && matches!(error.raw_os_error(), Some(ERROR_SHARING_VIOLATION | ERROR_LOCK_VIOLATION)))
+    cfg!(windows)
+        && (error.kind() == std::io::ErrorKind::PermissionDenied
+            || matches!(error.raw_os_error(), Some(ERROR_SHARING_VIOLATION | ERROR_LOCK_VIOLATION)))
 }
 
 fn file_name(path: &Path) -> String {
@@ -164,5 +193,22 @@ mod tests {
         let result = overwrite_in_place(&dir.path().join("launch.json.kui-tmp"), &dir.path().join("launch.json"), "{}");
         assert!(result.is_err());
         assert_eq!(std::fs::read_to_string(dir.path().join("target.json")).unwrap(), "untouched");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn overwriting_in_place_never_writes_through_a_hard_link() {
+        let dir = TestDir::new();
+        dir.write("target.json", "untouched");
+        std::fs::hard_link(dir.path().join("target.json"), dir.path().join("launch.json")).unwrap();
+        let result = overwrite_in_place(&dir.path().join("launch.json.kui-tmp"), &dir.path().join("launch.json"), "{}");
+        assert!(result.is_err());
+        assert_eq!(std::fs::read_to_string(dir.path().join("target.json")).unwrap(), "untouched");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_permission_error_is_not_a_lock_outside_windows() {
+        assert!(!is_locked(&std::io::ErrorKind::PermissionDenied.into()));
     }
 }
