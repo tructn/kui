@@ -16,7 +16,7 @@ function sources(dir: string): string[] {
 describe("icons", () => {
   test("glyphs are imported only through lib/icons", () => {
     const offenders = sources(FRONTEND)
-      .map((path) => relative(FRONTEND, path))
+      .map((path) => relative(FRONTEND, path).replaceAll("\\", "/"))
       .filter((path) => !ALLOWED.has(path) && !path.startsWith("components/ui/"))
       .filter((path) => readFileSync(join(FRONTEND, path), "utf8").includes('"lucide-react"'));
     expect(offenders).toEqual([]);
