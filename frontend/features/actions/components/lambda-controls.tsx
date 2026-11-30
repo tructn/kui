@@ -71,7 +71,10 @@ export function LambdaControls({ action, size = "sm" }: LambdaControlsProps) {
           <span className={cn("size-1.5 rounded-full", TONE_DOT[hint.tone])} aria-hidden />
         </Button>
       </TooltipTrigger>
-      <TooltipContent className="max-w-xs">{hint.text}</TooltipContent>
+      <TooltipContent className="max-w-xs space-y-1">
+        <p>Sends every message from the topic to your function as it arrives, until you stop.</p>
+        <p>{hint.text}</p>
+      </TooltipContent>
     </Tooltip>
   );
 }
