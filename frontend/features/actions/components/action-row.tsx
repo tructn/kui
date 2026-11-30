@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
 
 import { useFunctionOutput } from "../queries";
 import type { Action, RunStatus } from "../types";
+import { ActionRowControls } from "./action-row-controls";
 import { ActionIcon } from "./destination-icon";
-import { LambdaControls } from "./lambda-controls";
 import { FunctionStateBadge } from "./status-badges";
 
 interface ActionRowProps {
@@ -41,10 +41,10 @@ export function ActionRow({ action, status, rowProps }: ActionRowProps) {
       >
         {formatNumber(failed)}
       </TableCell>
-      {/* Keep Start and Stop clicks from opening the row. */}
+      {/* React events bubble out of the delete dialog's portal, so keep these clicks from opening the row. */}
       <TableCell onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-end gap-1">
-          <LambdaControls action={action} />
+        <div className="flex items-center justify-end">
+          <ActionRowControls action={action} status={status} />
         </div>
       </TableCell>
     </TableRow>

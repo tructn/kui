@@ -35,7 +35,7 @@ export function GeneralFields({
     .sort();
 
   return (
-    <FormSection title="General">
+    <FormSection title="Action">
       <TextInputField
         id="action-name"
         label="Action name"

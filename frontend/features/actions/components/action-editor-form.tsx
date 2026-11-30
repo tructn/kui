@@ -97,6 +97,7 @@ export function ActionEditorForm({
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5">
         <fieldset disabled={busy} className="min-w-0">
+          {runsFunction && <FunctionFields folder={folder} folderError={folderError} handlerError={handlerError} />}
           <GeneralFields
             clusterId={clusterId}
             draft={draft}
@@ -109,7 +110,6 @@ export function ActionEditorForm({
             }}
             onTopicChange={(topic) => setDraft((d) => ({ ...d, source: { ...d.source, topic } }))}
           />
-          {runsFunction && <FunctionFields folder={folder} folderError={folderError} handlerError={handlerError} />}
           <RuntimeFields target={target} errors={errors} onChange={setTarget} />
           {failure && <FieldError className="pb-4">{failure}</FieldError>}
         </fieldset>
