@@ -24,10 +24,10 @@ function RunStateBadge({ status }: { status: RunStatus | undefined }) {
           <span className="size-1.5 animate-pulse rounded-full bg-current" aria-hidden /> Running
         </Badge>
       );
-    case "processing":
+    case "debugging":
       return (
         <Badge className={BUSY}>
-          <Spinner aria-hidden /> Processing
+          <Spinner aria-hidden /> Debugging
         </Badge>
       );
     case "starting":

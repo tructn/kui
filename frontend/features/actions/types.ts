@@ -30,7 +30,7 @@ export type RunState =
   | { kind: "stopped" }
   | { kind: "starting" }
   | { kind: "running" }
-  | { kind: "processing" }
+  | { kind: "debugging" }
   | { kind: "stopping" }
   | { kind: "failed"; message: string };
 

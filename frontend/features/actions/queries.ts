@@ -44,7 +44,7 @@ export function useTopicActions(clusterId: string, topic: string): Action[] {
 
 /**
  * Sends one message under `actionKeys.send`, so `SendResultSheet` follows it from anywhere. The Action
- * shows as processing while it waits, so its status and history refresh when it's done.
+ * shows as debugging while it waits, so its status and history refresh when it's done.
  */
 export function useSendToAction(clusterId: string) {
   const queryClient = useQueryClient();

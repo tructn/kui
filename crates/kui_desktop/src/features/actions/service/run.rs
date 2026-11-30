@@ -57,7 +57,7 @@ const STOP_POLL_EVERY: std::time::Duration = std::time::Duration::from_millis(10
 /// target once and returns what came back. For stepping through one message
 /// in a debugger: it waits up to `executor::SEND_ONE_TIMEOUT`, no other
 /// message arrives meanwhile, and no offset is committed. While it waits the
-/// Action shows as processing, so Stop cancels it and Start waits for it. A running stream is stopped first.
+/// Action shows as debugging, so Stop cancels it and Start waits for it. A running stream is stopped first.
 pub async fn send_one(
     state: &AppState,
     actions: &ActionsState,
@@ -73,7 +73,7 @@ pub async fn send_one(
     stop_stream(state, actions, action_id).await?;
     log.begin()?;
     let cancel = state.tasks.start(&task_id(action_id));
-    log.set_state(RunState::Processing);
+    log.set_state(RunState::Debugging);
 
     let sent = async {
         let cluster = state.clients(&action.cluster_id)?.cluster.clone();

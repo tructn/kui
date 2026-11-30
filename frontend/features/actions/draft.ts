@@ -83,7 +83,7 @@ function isWithin(value: number, min: number, max: number): boolean {
 }
 
 export function isActive(state: RunState): boolean {
-  return state.kind === "starting" || state.kind === "running" || state.kind === "processing" || state.kind === "stopping";
+  return state.kind === "starting" || state.kind === "running" || state.kind === "debugging" || state.kind === "stopping";
 }
 
 export function formatDuration(ms: number): string {

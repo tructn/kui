@@ -18,10 +18,10 @@ export function RunStateBadge({ state }: { state: RunState | undefined }) {
           <span className="size-1.5 animate-pulse rounded-full bg-current" aria-hidden /> Listening
         </Badge>
       );
-    case "processing":
+    case "debugging":
       return (
-        <Badge className={ACTIVE} title="Processing a message">
-          <Spinner aria-hidden /> Processing
+        <Badge className={ACTIVE} title="Running one message through the function, for stepping in a debugger">
+          <Spinner aria-hidden /> Debugging
         </Badge>
       );
     case "starting":
