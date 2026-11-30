@@ -2202,7 +2202,7 @@ dependencies = [
 
 [[package]]
 name = "kui_desktop"
-version = "0.3.0-beta.4"
+version = "0.3.0-beta.5"
 dependencies = [
  "base64 0.22.1",
  "chrono",
