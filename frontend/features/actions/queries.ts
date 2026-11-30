@@ -210,6 +210,10 @@ export function useSetUpFunction() {
   return useMutation({ mutationFn: actionsApi.setUpFunction });
 }
 
+export function useStartTestTool() {
+  return useMutation({ mutationFn: actionsApi.startTestTool });
+}
+
 export function useClearHistory() {
   const queryClient = useQueryClient();
   return useMutation({

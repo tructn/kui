@@ -60,6 +60,137 @@ fn tag<'a>(xml: &'a str, name: &str) -> Option<&'a str> {
     Some(&xml[start..start + end])
 }
 
+/// How far below the project to look for C# files, and how many at most.
+const SOURCE_DEPTH: usize = 3;
+const SOURCE_LIMIT: usize = 200;
+
+/// `Assembly::Namespace.Class::Method`, the class-library handler format of
+/// every managed .NET runtime through `dotnet10`, for the first handler found in
+/// the project's C# files.
+pub fn find_handler(dir: &Path, assembly: &str) -> Option<String> {
+    source_files(dir)
+        .iter()
+        .filter_map(|file| read_small(file).ok())
+        .find_map(|source| handler_in(&source))
+        .map(|(type_name, method)| format!("{assembly}::{type_name}::{method}"))
+}
+
+fn source_files(dir: &Path) -> Vec<PathBuf> {
+    let mut files = Vec::new();
+    let mut level = vec![dir.to_path_buf()];
+    for _ in 0..SOURCE_DEPTH {
+        let mut next = Vec::new();
+        for folder in &level {
+            let Ok(entries) = std::fs::read_dir(folder) else { continue };
+            let mut paths: Vec<(PathBuf, bool)> = entries
+                .flatten()
+                .filter(|e| e.file_name().to_str().is_some_and(|n| !n.starts_with('.') && n != "bin" && n != "obj"))
+                .filter_map(|e| Some((e.path(), e.file_type().ok()?.is_dir())))
+                .collect();
+            paths.sort();
+            for (path, is_dir) in paths {
+                if is_dir {
+                    next.push(path);
+                } else if path.extension().is_some_and(|e| e == "cs") {
+                    files.push(path);
+                    if files.len() >= SOURCE_LIMIT {
+                        return files;
+                    }
+                }
+            }
+        }
+        level = next;
+    }
+    files
+}
+
+/// `(Namespace.Class, Method)` of the first method that takes an
+/// `ILambdaContext` or carries `[LambdaFunction]`. A text scan rather than a
+/// C# parser: handler declarations are plain enough, and the user can correct
+/// the guess. Lambda Annotations points Lambda at the class it generates,
+/// `Class_Method_Generated`, not at the method the user wrote.
+fn handler_in(source: &str) -> Option<(String, String)> {
+    let code: String =
+        source.lines().map(|line| line.split("//").next().unwrap_or_default()).collect::<Vec<_>>().join("\n");
+    let by_context = code.match_indices("ILambdaContext").filter_map(|(at, _)| method_taking(&code, at));
+    let by_attribute = code.match_indices("[LambdaFunction").filter_map(|(at, _)| method_after(&code, at));
+    let (name_at, method) = by_context.chain(by_attribute).min_by_key(|(at, _)| *at)?;
+    let before = &code[..name_at];
+    let class = last_declared(before, "class")?;
+    let member_start = before.rfind(['{', '}', ';']).map_or(0, |i| i + 1);
+    let annotated = before[member_start..].contains("[LambdaFunction");
+    let class = if annotated { format!("{class}_{method}_Generated") } else { class.to_string() };
+    let type_name = match last_declared(before, "namespace") {
+        Some(namespace) => format!("{namespace}.{class}"),
+        None => class,
+    };
+    Some((type_name, method.to_string()))
+}
+
+/// The method whose open parameter list holds `at`, with where its name starts.
+fn method_taking(code: &str, at: usize) -> Option<(usize, &str)> {
+    let before = &code[..at];
+    let open = before.rfind('(')?;
+    if before[open..].contains(')') {
+        return None;
+    }
+    name_before(code, open)
+}
+
+/// The method an attribute at `at` is placed on.
+fn method_after(code: &str, at: usize) -> Option<(usize, &str)> {
+    let mut rest = at;
+    // Skips it and any attributes stacked after it, like `[HttpApi(...)]`.
+    while let Some(start) = code[rest..].find(|c: char| !c.is_whitespace()).map(|i| rest + i)
+        && code[start..].starts_with('[')
+    {
+        rest = start + closing_bracket(&code[start..])? + 1;
+    }
+    let open = rest + code[rest..].find('(')?;
+    name_before(code, open)
+}
+
+fn closing_bracket(text: &str) -> Option<usize> {
+    let mut depth = 0usize;
+    for (i, c) in text.char_indices() {
+        match c {
+            '[' => depth += 1,
+            ']' => {
+                depth = depth.checked_sub(1)?;
+                if depth == 0 {
+                    return Some(i);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+fn name_before(code: &str, open: usize) -> Option<(usize, &str)> {
+    let trimmed = code[..open].trim_end();
+    let start = trimmed.rfind(|c: char| !is_ident(c)).map_or(0, |i| i + 1);
+    let name = &trimmed[start..];
+    name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_').then_some((start, name))
+}
+
+/// The name after the last `keyword` in `code`, e.g. `Orders.Api` for `namespace Orders.Api;`.
+fn last_declared<'a>(code: &'a str, keyword: &str) -> Option<&'a str> {
+    code.match_indices(keyword)
+        .filter(|(at, _)| !code[..*at].ends_with(is_ident))
+        .filter_map(|(at, _)| {
+            let rest = &code[at + keyword.len()..];
+            let name = rest.strip_prefix(char::is_whitespace)?.trim_start();
+            let name = &name[..name.find(|c: char| !is_ident(c) && c != '.').unwrap_or(name.len())];
+            (!name.is_empty()).then_some(name)
+        })
+        .last()
+}
+
+fn is_ident(c: char) -> bool {
+    c.is_ascii_alphanumeric() || c == '_'
+}
+
 /// The installed Test Tool's version, or how to install it.
 pub fn installed_test_tool(home: Option<&Path>) -> Result<String> {
     home.and_then(test_tool_version).ok_or_else(|| Error::msg(INSTALL_TEST_TOOL))
@@ -102,7 +233,8 @@ pub fn exec_args(project: &DotnetProject, shim: String, handler: &str) -> Vec<St
     ]
 }
 
-const INSTALL_TEST_TOOL: &str = "Install the Lambda Test Tool first: dotnet tool install -g Amazon.Lambda.TestTool";
+pub(super) const INSTALL_TEST_TOOL: &str =
+    "Install the Lambda Test Tool first: dotnet tool install -g Amazon.Lambda.TestTool";
 
 #[cfg(test)]
 mod tests {
@@ -124,6 +256,67 @@ mod tests {
         let csproj = "<OutputType>Exe</OutputType><TargetFrameworks>net9.0;net8.0</TargetFrameworks><AssemblyName>Fn</AssemblyName>";
         let project = parse("Other.csproj".into(), "Other", csproj).unwrap();
         assert_eq!((project.assembly.as_str(), project.framework.as_str(), project.executable), ("Fn", "net9.0", true));
+    }
+
+    fn pair(type_name: &str, method: &str) -> Option<(String, String)> {
+        Some((type_name.to_string(), method.to_string()))
+    }
+
+    #[test]
+    fn finds_the_handler_of_an_aws_template() {
+        let source = r#"
+using Amazon.Lambda.Core;
+
+[assembly: LambdaSerializer(typeof(Amazon.Lambda.Serialization.SystemTextJson.DefaultLambdaJsonSerializer))]
+
+namespace OrderLambda;
+
+public class OrderProcessor
+{
+    /// <param name="context">The ILambdaContext that provides methods for logging.</param>
+    public async Task<string> FunctionHandler(
+        SQSEvent evnt,
+        ILambdaContext context)
+    {
+        return await Task.FromResult(Helper(evnt));
+    }
+}
+"#;
+        assert_eq!(handler_in(source), pair("OrderLambda.OrderProcessor", "FunctionHandler"));
+    }
+
+    #[test]
+    fn reads_block_namespaces_and_the_global_one() {
+        let block = "namespace Orders.Api\n{\n    public class Function\n    {\n        public string Handle(string input, ILambdaContext ctx) => input;\n    }\n}";
+        assert_eq!(handler_in(block), pair("Orders.Api.Function", "Handle"));
+        let global = "public class Function { public void Run(Stream s, ILambdaContext c) {} }";
+        assert_eq!(handler_in(global), pair("Function", "Run"));
+    }
+
+    #[test]
+    fn points_lambda_annotations_at_the_generated_class() {
+        let source = "namespace Greeter;\npublic class Functions\n{\n    [LambdaFunction(MemorySize = 512)]\n    [HttpApi(LambdaHttpMethod.Get, \"/\")]\n    public string Hello(string name) => name;\n}";
+        assert_eq!(handler_in(source), pair("Greeter.Functions_Hello_Generated", "Hello"));
+    }
+
+    #[test]
+    fn ignores_code_without_a_handler() {
+        assert_eq!(
+            handler_in("namespace A;\n// public void Fake(ILambdaContext c)\npublic class B { void C() { D(1); } }"),
+            None
+        );
+    }
+
+    #[test]
+    fn handler_names_the_assembly_and_skips_build_output() {
+        let dir = TestDir::new();
+        dir.write("bin/Debug/net10.0/Generated.cs", "namespace X; class Y { void Z(ILambdaContext c) {} }");
+        assert_eq!(find_handler(dir.path(), "OrderLambda"), None);
+        dir.write("src/Function.cs", "namespace OrderLambda;\npublic class OrderProcessor\n{\n    public void FunctionHandler(SQSEvent e, ILambdaContext c) {}\n}");
+        assert_eq!(
+            find_handler(dir.path(), "OrderLambda").as_deref(),
+            Some("OrderLambda::OrderLambda.OrderProcessor::FunctionHandler")
+        );
     }
 
     #[test]

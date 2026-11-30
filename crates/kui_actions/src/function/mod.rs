@@ -1,9 +1,9 @@
 //! An Action's own function, on this machine: KUI links the project folder and
 //! points it at the Action through `AWS_LAMBDA_RUNTIME_API` (Set up). The user
 //! runs the function themselves, from their IDE or a terminal; KUI never starts
-//! or ends a process, so closing or losing KUI leaves nothing behind. Only for
-//! the Lambda Test Tool, where the function is an ordinary process that asks
-//! for events.
+//! or ends it. The one process KUI starts is the Lambda Test Tool, for a .NET
+//! function when none answers yet (`test_tool`). Only for the Lambda Test
+//! Tool, where the function is an ordinary process that asks for events.
 
 mod detect;
 mod dotnet;
@@ -11,6 +11,7 @@ mod host;
 mod jsonc;
 mod launch;
 mod setup;
+mod test_tool;
 
 use std::path::Path;
 
@@ -18,6 +19,7 @@ pub use detect::{detect, suggest_name};
 pub use host::Host;
 pub use launch::{needs_handler, runtime_api};
 pub use setup::set_up;
+pub use test_tool::start_test_tool;
 
 use crate::model::{Action, Executor, FunctionProject, LambdaTarget, ProjectView};
 use crate::{Error, Result};

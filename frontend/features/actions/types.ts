@@ -104,3 +104,6 @@ export type EndpointCheck =
   | { kind: "ready" }
   | { kind: "notRunning"; message: string }
   | { kind: "unexpected"; message: string };
+
+/** What `start_test_tool` found or did. */
+export type TestToolStart = { kind: "alreadyRunning" } | { kind: "started" };

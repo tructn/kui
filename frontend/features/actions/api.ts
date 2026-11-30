@@ -10,6 +10,7 @@ import type {
   ProjectView,
   RunStatus,
   SetupResult,
+  TestToolStart,
 } from "./types";
 
 export const actionsApi = {
@@ -43,4 +44,6 @@ export const actionsApi = {
   forgetProject: (actionId: string) => callCommand<void>("forget_function_project", { actionId }),
   /** Writes AWS_LAMBDA_RUNTIME_API for this Action into the project's IDE launch settings. */
   setUpFunction: (actionId: string) => callCommand<SetupResult>("set_up_function", { actionId }),
+  /** Starts the Lambda Test Tool for the endpoint unless one already answers there. */
+  startTestTool: (endpoint: string) => callCommand<TestToolStart>("start_test_tool", { endpoint }),
 };

@@ -30,7 +30,7 @@ Kafka topic ──▶ KUI consumer ──▶ MSK event JSON ──▶ POST to lo
 
 ## The runtime
 
-KUI sends every invocation to the .NET Lambda Test Tool, which you start yourself:
+KUI sends every invocation to the .NET Lambda Test Tool. Start it yourself:
 
 ```bash
 dotnet lambda-test-tool start --lambda-emulator-port 5050
@@ -39,7 +39,9 @@ dotnet lambda-test-tool start --lambda-emulator-port 5050
 The Test Tool queues each event until your running process asks for it, so you can hit breakpoints in Visual
 Studio or Rider. Your function's `AWS_LAMBDA_RUNTIME_API` must end in `/{functionName}`. KUI checks
 `GET /lambda-runtime-api/healthcheck` before Start, and shows the result next to the Start button.
-KUI never starts or stops the Test Tool or your function.
+When you link a .NET function folder, KUI starts the Test Tool on the Action's endpoint port if nothing answers
+there yet (it runs `~/.dotnet/tools/dotnet-lambda-test-tool start --lambda-emulator-port <port>`), and leaves it
+running when KUI closes. KUI never starts or stops your function, and never stops the Test Tool.
 
 ## The payload
 

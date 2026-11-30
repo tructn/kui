@@ -18,7 +18,8 @@ pub fn detect(picked: &Path) -> Result<FunctionProject> {
     let dir = locate(picked)?;
     let language = language_of(&dir).ok_or_else(|| Error::msg("That folder holds no Lambda function"))?;
     let handler = match language {
-        Language::Dotnet | Language::Node | Language::Python => {
+        Language::Dotnet => dotnet_handler(&dir),
+        Language::Node | Language::Python => {
             template_handler(&dir).or_else(|| default_handler(&dir, language)).unwrap_or_default()
         }
         Language::Go | Language::Rust => String::new(),
@@ -172,6 +173,16 @@ pub fn suggest_name(dir: &Path) -> String {
     name.chars().filter(|c| is_function_name_char(*c)).take(MAX_FUNCTION_NAME).collect()
 }
 
+/// An executable gets none: it runs its own `Main`. Otherwise the template's,
+/// which is what Lambda itself runs, else one found in the C# source.
+fn dotnet_handler(dir: &Path) -> String {
+    let Ok(project) = dotnet::read(dir) else { return template_handler(dir).unwrap_or_default() };
+    if project.executable {
+        return String::new();
+    }
+    template_handler(dir).or_else(|| dotnet::find_handler(dir, &project.assembly)).unwrap_or_default()
+}
+
 fn default_handler(dir: &Path, language: Language) -> Option<String> {
     let files: &[(&str, &str)] = match language {
         Language::Node => &[
@@ -206,6 +217,20 @@ mod tests {
         // Picking the project folder itself finds the template above it.
         let direct = detect(&root.path().join("src/OrderLambda")).unwrap();
         assert_eq!(direct.handler, project.handler);
+    }
+
+    #[test]
+    fn finds_a_dotnet_handler_without_a_template() {
+        let dir = TestDir::new();
+        dir.write("Billing.csproj", "<TargetFramework>net10.0</TargetFramework><AssemblyName>BillingFn</AssemblyName>");
+        dir.write(
+            "Function.cs",
+            "namespace Billing.Handlers;\npublic class Invoice\n{\n    public void Handle(SQSEvent e, ILambdaContext c) {}\n}",
+        );
+        assert_eq!(detect(dir.path()).unwrap().handler, "BillingFn::Billing.Handlers.Invoice::Handle");
+
+        dir.write("Billing.csproj", "<OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework>");
+        assert_eq!(detect(dir.path()).unwrap().handler, "", "an executable runs its own Main");
     }
 
     #[test]

@@ -2,7 +2,14 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { useManualSetup } from "../manual-setup-store";
-import { useFunctionProject, useLinkPickedFolder, usePickFolder, useSetHandler, useSetUpFunction } from "../queries";
+import {
+  useFunctionProject,
+  useLinkPickedFolder,
+  usePickFolder,
+  useSetHandler,
+  useSetUpFunction,
+  useStartTestTool,
+} from "../queries";
 import type { Action, Language, PickedFolder } from "../types";
 
 /** What the form needs to know about the folder, whether just opened for a new Action or linked to a saved one. */
@@ -17,11 +24,16 @@ export interface Folder {
  * The function's folder for the editor form. A saved Action links a folder as soon as it is trusted; a new
  * one keeps it until the Action is saved, then links it.
  */
-export function useFunctionFolder(action: Action | null, onNewFolder: (found: PickedFolder) => void) {
+export function useFunctionFolder(
+  action: Action | null,
+  endpoint: string,
+  onNewFolder: (found: PickedFolder) => void,
+) {
   const pick = usePickFolder();
   const link = useLinkPickedFolder();
   const setHandler = useSetHandler();
   const setUp = useSetUpFunction();
+  const startTestTool = useStartTestTool();
   const project = useFunctionProject(action?.id ?? null);
   const [picked, setPicked] = useState<PickedFolder | null>(null);
   // Picked but not yet trusted; nothing is linked or shown until the user says they trust it.
@@ -45,6 +57,19 @@ export function useFunctionFolder(action: Action | null, onNewFolder: (found: Pi
     }
   }
 
+  /** A .NET class library only runs under the Test Tool, so trusting one starts it unless it already answers. */
+  async function ensureTestTool() {
+    try {
+      const result = await startTestTool.mutateAsync(endpoint);
+      if (result.kind === "started") toast.success("Started the Lambda Test Tool", { description: endpoint });
+    } catch (error) {
+      toast.warning("Couldn't start the Lambda Test Tool", {
+        description: error instanceof Error ? error.message : String(error),
+        action: { label: "Retry", onClick: () => void ensureTestTool() },
+      });
+    }
+  }
+
   function open() {
     pick.mutate(undefined, { onSuccess: (found) => found && setUntrusted(found) });
   }
@@ -52,6 +77,7 @@ export function useFunctionFolder(action: Action | null, onNewFolder: (found: Pi
   function trust(found: PickedFolder) {
     setUntrusted(null);
     setHandlerEdit(null);
+    if (found.language === "dotnet") void ensureTestTool();
     if (action) {
       link.mutate({ actionId: action.id, dir: found.dir }, { onSuccess: () => void writeLaunchSettings(action.id) });
       return;

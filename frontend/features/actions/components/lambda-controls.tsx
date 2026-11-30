@@ -24,7 +24,7 @@ const TONE_DOT: Record<EndpointTone, string> = {
 
 /**
  * Starts or stops the Action, which invokes its function with the topic's messages. The function itself is run by
- * the user, from their IDE or a terminal: KUI never starts or ends a process. The dot shows whether it is up.
+ * the user, from their IDE or a terminal: KUI never starts or ends it. The dot shows whether it is up.
  */
 export function LambdaControls({ action, size = "sm" }: LambdaControlsProps) {
   const statuses = useActionStatuses(action.clusterId);

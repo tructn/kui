@@ -10,7 +10,7 @@ mod probe;
 mod response;
 mod runtime;
 #[cfg(test)]
-mod test_server;
+pub(crate) mod test_server;
 pub mod validate;
 
 pub use client::{client, invocation_url};

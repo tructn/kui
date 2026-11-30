@@ -7,6 +7,6 @@ mod execution;
 mod function;
 
 pub use action::{Action, Executor, LambdaTarget, Source, StartFrom};
-pub use endpoint::EndpointCheck;
+pub use endpoint::{EndpointCheck, TestToolStart};
 pub use execution::{Body, ExecutionDetail, ExecutionStatus, ExecutionSummary, RunState, RunStatus};
 pub use function::{FunctionProject, Language, PickedFolder, ProjectView, SetupResult};

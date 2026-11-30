@@ -1,10 +1,10 @@
 use tauri::{State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
-use kui_actions::function;
+use kui_actions::function::{self, Host};
 use kui_actions::model::{
     Action, EndpointCheck, ExecutionDetail, ExecutionSummary, FunctionProject, PickedFolder, ProjectView, RunStatus,
-    SetupResult,
+    SetupResult, TestToolStart,
 };
 use kui_actions::{lambda, share};
 use kui_kafka::lock;
@@ -194,4 +194,10 @@ pub fn forget_function_project(actions: State<'_, ActionsState>, action_id: Stri
 #[tauri::command]
 pub async fn set_up_function(actions: State<'_, ActionsState>, action_id: String) -> Result<SetupResult> {
     service::function::set_up(&actions, &action_id).await
+}
+
+/// Starts the Lambda Test Tool for `endpoint` unless one already answers there.
+#[tauri::command]
+pub async fn start_test_tool(endpoint: String) -> Result<TestToolStart> {
+    Ok(function::start_test_tool(&endpoint, &Host::current()).await?)
 }

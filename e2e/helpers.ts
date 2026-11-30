@@ -219,7 +219,7 @@ export async function addCluster(name: string, bootstrap: string) {
 
 /**
  * Commands that change a Kafka cluster or the saved cluster connections, or that
- * write a linked function's project files or run its code.
+ * write a linked function's project files, run its code or start the Lambda Test Tool.
  * `save_setting` (UI preferences) and read-only commands are left out.
  * No comments inside the list: `security_tests.rs` parses it.
  */
@@ -245,6 +245,7 @@ export const CHANGING_COMMANDS = [
   "set_function_handler",
   "forget_function_project",
   "set_up_function",
+  "start_test_tool",
 ];
 
 declare global {

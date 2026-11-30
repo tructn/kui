@@ -18,7 +18,13 @@ pub const NODE_ARGS: [&str; 2] = ["--input-type=module", "--eval"];
 /// The runtime clients only speak plain HTTP and the function hands every
 /// event's result to this address, so it must be the Test Tool on this machine.
 pub fn runtime_api(target: &LambdaTarget) -> Result<String> {
-    let url = validate::endpoint(&target.endpoint)?;
+    let (host, port) = local_address(&target.endpoint)?;
+    Ok(format!("{host}:{port}/{}", target.function_name))
+}
+
+/// The host and port of an `http` endpoint on this machine.
+pub fn local_address(endpoint: &str) -> Result<(String, u16)> {
+    let url = validate::endpoint(endpoint)?;
     let host = url.host_str().ok_or_else(|| Error::msg("The action's endpoint has no host"))?;
     let loopback = host.eq_ignore_ascii_case("localhost")
         || host.trim_matches(['[', ']']).parse::<std::net::IpAddr>().is_ok_and(|ip| ip.is_loopback());
@@ -27,8 +33,7 @@ pub fn runtime_api(target: &LambdaTarget) -> Result<String> {
             "A linked function runs against the Lambda Test Tool on this machine. Use an http://localhost endpoint",
         ));
     }
-    let port = url.port_or_known_default().unwrap_or(80);
-    Ok(format!("{host}:{port}/{}", target.function_name))
+    Ok((host.to_string(), url.port_or_known_default().unwrap_or(80)))
 }
 
 pub fn env(language: Language, target: &LambdaTarget) -> Result<Vec<(String, String)>> {

@@ -55,7 +55,7 @@ export function ActionEditorForm({
   const setTarget = (patch: Partial<LambdaTarget>) =>
     setDraft((d) => ({ ...d, executor: { ...d.executor, ...patch } }));
   const setName = (name: string) => setDraft((d) => withName(d, name));
-  const folder = useFunctionFolder(action, (found) => {
+  const folder = useFunctionFolder(action, draft.executor.endpoint, (found) => {
     if (found.functionName) setTarget({ functionName: found.functionName });
     if (!nameTouched) setName(folderName(found.dir));
   });
