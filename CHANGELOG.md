@@ -6,6 +6,13 @@ All notable changes to KUI are documented here. Versions follow
 This file is written by [release-please](https://github.com/googleapis/release-please) from the
 Conventional Commit titles on `main`; see "Releasing" in CONTRIBUTING.md rather than editing it by hand.
 
+## [0.3.0-beta.9](https://github.com/tructn/kui/compare/v0.3.0-beta.8...v0.3.0-beta.9) (2026-11-30)
+
+
+### Added
+
+* **actions:** add Test Tool section and endpoint status dot ([579faab](https://github.com/tructn/kui/commit/579faabb8fc5de5e4b09636605094ab439380f1c))
+
 ## [0.3.0-beta.8](https://github.com/tructn/kui/compare/v0.3.0-beta.7...v0.3.0-beta.8) (2026-11-30)
 
 
