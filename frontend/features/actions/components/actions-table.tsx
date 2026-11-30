@@ -91,7 +91,7 @@ export function ActionsTable({ clusterId, actions, statusOf, onOpen }: ActionsTa
               >
                 Failed
               </SortableTableHead>
-              <TableHead pinnable={false} className="w-16" />
+              <TableHead pinnable={false} className="w-28" />
             </TableRow>
           </TableHeader>
           <TableBody>

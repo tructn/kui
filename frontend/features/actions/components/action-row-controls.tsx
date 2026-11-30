@@ -27,8 +27,8 @@ export function ActionRowControls({ action, status }: ActionRowControlsProps) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button size="icon-sm" variant="ghost" aria-label={`More actions for ${action.name}`}>
-            <icons.chevronDown />
+          <Button size="sm" variant="outline" aria-label={`Action menu for ${action.name}`}>
+            Action <icons.chevronDown />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
