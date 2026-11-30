@@ -59,7 +59,7 @@ export function LambdaControls({ action, size = "sm" }: LambdaControlsProps) {
         <Button
           size={size}
           disabled={start.isPending}
-          aria-label={`Start ${action.name}`}
+          aria-label={`Stream ${action.name}`}
           onClick={(e) => {
             e.stopPropagation();
             start.mutate(action.id, {
@@ -67,7 +67,7 @@ export function LambdaControls({ action, size = "sm" }: LambdaControlsProps) {
             });
           }}
         >
-          {start.isPending ? <Spinner aria-hidden /> : <icons.start />} Start
+          {start.isPending ? <Spinner aria-hidden /> : <icons.start />} Stream
           <span className={cn("size-1.5 rounded-full", TONE_DOT[hint.tone])} aria-hidden />
         </Button>
       </TooltipTrigger>

@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 
+import { InfoTip } from "@/components/info-tip";
 import { SortableTableHead } from "@/components/sortable-table-head";
 import { TableFrame } from "@/components/table-frame";
 import { Input } from "@/components/ui/input";
@@ -91,7 +92,13 @@ export function ActionsTable({ clusterId, actions, statusOf, onOpen }: ActionsTa
               >
                 Failed
               </SortableTableHead>
-              <TableHead pinnable={false} className="w-40" />
+              <TableHead pinnable={false} className="w-40">
+                <div className="flex justify-end">
+                  <InfoTip label="What Stream does">
+                    Sends every message from the topic to your function as it arrives, until you stop.
+                  </InfoTip>
+                </div>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

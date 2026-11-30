@@ -21,7 +21,7 @@ export function endpointHint(
     case "ready":
       return {
         tone: "ready",
-        text: `${TEST_TOOL.readyText} at ${target.endpoint}. Start invokes it with this topic's messages.`,
+        text: `${TEST_TOOL.readyText} at ${target.endpoint}.`,
       };
     case "notRunning":
       return {
