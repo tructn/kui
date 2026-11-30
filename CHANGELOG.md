@@ -6,6 +6,18 @@ All notable changes to KUI are documented here. Versions follow
 This file is written by [release-please](https://github.com/googleapis/release-please) from the
 Conventional Commit titles on `main`; see "Releasing" in CONTRIBUTING.md rather than editing it by hand.
 
+## [0.3.0-beta.7](https://github.com/tructn/kui/compare/v0.3.0-beta.6...v0.3.0-beta.7) (2026-11-30)
+
+
+### Added
+
+* **actions:** find .NET handlers and start the Lambda Test Tool ([b2059cc](https://github.com/tructn/kui/commit/b2059cccc0320e16680c3cff7cbea341cb19f53a))
+
+
+### Fixed
+
+* **ui:** wrap long names inside confirm and form dialogs ([808a027](https://github.com/tructn/kui/commit/808a027e66f4dbcd6f0789ecd2c94b9756bc2eab))
+
 ## [0.3.0-beta.6](https://github.com/tructn/kui/compare/v0.3.0-beta.5...v0.3.0-beta.6) (2026-11-30)
 
 
