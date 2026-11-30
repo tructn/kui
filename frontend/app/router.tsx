@@ -1,3 +1,4 @@
+import { ErrorBoundary } from "@/components/error-boundary";
 import { ActionPage, ActionsPage } from "@/features/actions";
 import { BrokersPage } from "@/features/brokers";
 import { ConsumerGroupsPage } from "@/features/consumer-groups";
@@ -16,7 +17,10 @@ export function Router() {
 
   return (
     <div key={pageKey} className="page-enter flex min-h-0 flex-1 flex-col">
-      <Page />
+      {/* Inside the keyed wrapper, so leaving a page that crashed clears the error, and the sidebar stays usable. */}
+      <ErrorBoundary>
+        <Page />
+      </ErrorBoundary>
     </div>
   );
 }

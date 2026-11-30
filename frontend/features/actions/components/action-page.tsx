@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { useClusterId, useNavigation } from "@/app/stores/navigation-store";
+import { ErrorBoundary } from "@/components/error-boundary";
 import { PageHeader } from "@/components/page-header";
 import { ErrorState, LoadingText } from "@/components/query-states";
 import { VerticalSplit } from "@/components/vertical-split";
@@ -89,51 +90,54 @@ function LoadedActionPage({ clusterId, action, crumbs }: LoadedActionPageProps) 
           </>
         }
       />
-      <div className="flex min-h-0 flex-1 flex-col overflow-auto lg:flex-row lg:overflow-hidden">
-        <VerticalSplit
-          label="Resize executions and console"
-          bottomCollapsed={consoleCollapsed}
-          className="min-w-0 flex-1 gap-2 p-4 max-lg:h-[40rem] max-lg:flex-none"
-          top={
-            <ExecutionsPanel
-              action={action}
-              live={running}
-              openId={tabs.active === "details" ? null : tabs.active}
-              onOpen={(id) => {
-                setTabs(openExecution(id));
-                setCollapsed(false);
-              }}
-              onCleared={() => setTabs(closeAllExecutions)}
-            />
-          }
-          bottom={
-            <PanelFrame
-              title="Console"
-              icon={icons.console}
-              className={consoleCollapsed ? undefined : "flex-1"}
-              collapsed={consoleCollapsed}
-              meta={<FunctionStateBadge state={output.data?.state} />}
-              actions={
-                <ConsoleToggleButton collapsed={consoleCollapsed} onToggle={() => setConsoleCollapsed((c) => !c)} />
-              }
-            >
-              <FunctionConsole output={output.data} className="flex-1 rounded-none border-0" />
-            </PanelFrame>
-          }
-        />
-        <ActionDetailsPane
-          clusterId={clusterId}
-          action={action}
-          locked={running}
-          tabs={tabs}
-          collapsed={collapsed}
-          onSelect={(tab) => {
-            setTabs((t) => selectTab(t, tab));
-          }}
-          onClose={(id) => setTabs((t) => closeExecution(t, id))}
-          onToggle={() => setCollapsed((c) => !c)}
-        />
-      </div>
+      {/* Outside the header, so Delete and Stop stay reachable when the body fails to render. */}
+      <ErrorBoundary>
+        <div className="flex min-h-0 flex-1 flex-col overflow-auto lg:flex-row lg:overflow-hidden">
+          <VerticalSplit
+            label="Resize executions and console"
+            bottomCollapsed={consoleCollapsed}
+            className="min-w-0 flex-1 gap-2 p-4 max-lg:h-[40rem] max-lg:flex-none"
+            top={
+              <ExecutionsPanel
+                action={action}
+                live={running}
+                openId={tabs.active === "details" ? null : tabs.active}
+                onOpen={(id) => {
+                  setTabs(openExecution(id));
+                  setCollapsed(false);
+                }}
+                onCleared={() => setTabs(closeAllExecutions)}
+              />
+            }
+            bottom={
+              <PanelFrame
+                title="Console"
+                icon={icons.console}
+                className={consoleCollapsed ? undefined : "flex-1"}
+                collapsed={consoleCollapsed}
+                meta={<FunctionStateBadge state={output.data?.state} />}
+                actions={
+                  <ConsoleToggleButton collapsed={consoleCollapsed} onToggle={() => setConsoleCollapsed((c) => !c)} />
+                }
+              >
+                <FunctionConsole output={output.data} className="flex-1 rounded-none border-0" />
+              </PanelFrame>
+            }
+          />
+          <ActionDetailsPane
+            clusterId={clusterId}
+            action={action}
+            locked={running}
+            tabs={tabs}
+            collapsed={collapsed}
+            onSelect={(tab) => {
+              setTabs((t) => selectTab(t, tab));
+            }}
+            onClose={(id) => setTabs((t) => closeExecution(t, id))}
+            onToggle={() => setCollapsed((c) => !c)}
+          />
+        </div>
+      </ErrorBoundary>
     </>
   );
 }
