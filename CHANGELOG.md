@@ -6,6 +6,15 @@ All notable changes to KUI are documented here. Versions follow
 This file is written by [release-please](https://github.com/googleapis/release-please) from the
 Conventional Commit titles on `main`; see "Releasing" in CONTRIBUTING.md rather than editing it by hand.
 
+## [0.3.0-beta.10](https://github.com/tructn/kui/compare/v0.3.0-beta.9...v0.3.0-beta.10) (2026-11-30)
+
+
+### Added
+
+* **actions:** test tool status bar; dataviz chart area updates ([0bbc3b4](https://github.com/tructn/kui/commit/0bbc3b4b55888e40cde8a8dddbab009c80518195))
+* consumer group activity, refresh store and appearance updates ([05ebd77](https://github.com/tructn/kui/commit/05ebd77692634ffdcdd1d257fe26f09e3f8acded))
+* **dataviz:** chart types that fit an append-only log ([1f54d88](https://github.com/tructn/kui/commit/1f54d886ca73b1a2bcdc639c72d9d46abe0215ea))
+
 ## [0.3.0-beta.9](https://github.com/tructn/kui/compare/v0.3.0-beta.8...v0.3.0-beta.9) (2026-11-30)
 
 
