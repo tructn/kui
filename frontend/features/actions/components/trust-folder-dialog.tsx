@@ -18,7 +18,7 @@ interface TrustFolderDialogProps {
   onCancel: () => void;
 }
 
-/** Set up writes the folder's IDE launch settings, which run its code when debugged, so a cloned repo is only linked once trusted. */
+/** Linking writes the folder's IDE launch settings, which run its code when debugged, so a cloned repo is only linked once trusted. */
 export function TrustFolderDialog({ dir, onTrust, onCancel }: TrustFolderDialogProps) {
   return (
     <AlertDialog open={dir != null} onOpenChange={(open) => !open && onCancel()}>
@@ -29,8 +29,8 @@ export function TrustFolderDialog({ dir, onTrust, onCancel }: TrustFolderDialogP
           </AlertDialogMedia>
           <AlertDialogTitle>Do you trust the authors of this folder?</AlertDialogTitle>
           <AlertDialogDescription>
-            KUI writes this folder&apos;s IDE launch settings when you press Set up, and your IDE runs its code when you
-            debug. Only link folders whose authors you trust.
+            Linking adds a launch profile to this folder. You run the folder&apos;s code when you debug with it. Only link
+            folders whose authors you trust.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <p className="rounded-md bg-muted px-2 py-1.5 font-mono text-xs break-all">{dir}</p>

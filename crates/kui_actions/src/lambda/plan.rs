@@ -10,11 +10,11 @@ use crate::run::{Invocation, Plan};
 use crate::{Error, Result};
 
 /// Slack past the invocation timeout, so a result that just made it still arrives on Stop.
-const STOP_SLACK: Duration = Duration::from_secs(2);
+const STOP_SLACK: Duration = Duration::from_millis(500);
 /// The longest Stop waits for answers. A function paused at a breakpoint would
 /// otherwise hold Stop for the whole timeout; its message isn't committed, so
 /// it runs again on the next Start.
-const MAX_STOP_WAIT: Duration = Duration::from_secs(10);
+const MAX_STOP_WAIT: Duration = Duration::from_secs(3);
 
 /// Fails Start with advice instead of filling history with "not running" rows.
 pub async fn check_target(target: &LambdaTarget) -> Result<()> {

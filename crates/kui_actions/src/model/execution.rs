@@ -5,7 +5,10 @@ use serde::Serialize;
 pub enum RunState {
     Stopped,
     Starting,
+    /// Streaming the topic to the function until stopped.
     Running,
+    /// Sending one message to the function; ends when it answers.
+    Processing,
     /// Waiting for in-flight invocations before leaving the group.
     Stopping,
     Failed {
@@ -15,7 +18,7 @@ pub enum RunState {
 
 impl RunState {
     pub fn is_active(&self) -> bool {
-        matches!(self, RunState::Starting | RunState::Running | RunState::Stopping)
+        matches!(self, RunState::Starting | RunState::Running | RunState::Processing | RunState::Stopping)
     }
 }
 

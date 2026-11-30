@@ -1,6 +1,5 @@
 import { plotTable, type Plot } from "./plot";
 import { chartConflict, chartType, xHeader, type ChartSpec } from "./spec";
-import type { View } from "./options";
 
 /** The rows and header a CSV of the plot is written from. */
 export function csvParts(plot: Plot, spec: ChartSpec) {
@@ -10,7 +9,7 @@ export function csvParts(plot: Plot, spec: ChartSpec) {
 
 export function chartSvg(card: HTMLElement | null): SVGSVGElement {
   const svg = card?.querySelector<SVGSVGElement>("svg.recharts-surface");
-  if (!svg) throw new Error("Switch to the chart to export its image");
+  if (!svg) throw new Error("There is no chart to export");
   return svg;
 }
 
@@ -19,10 +18,9 @@ export function chartBackground(card: HTMLElement | null): string {
   return card ? getComputedStyle(card).backgroundColor : "#ffffff";
 }
 
-/** Whether the chart on screen can be saved as an image: a drawn chart, not a table, a number or an error. */
-export function canExportImage(view: View, plot: Plot | null, spec: ChartSpec): boolean {
+/** Whether the chart on screen can be saved as an image: a drawn chart, not a number or an error. */
+export function canExportImage(plot: Plot | null, spec: ChartSpec): boolean {
   return (
-    view === "chart" &&
     plot !== null &&
     plot.points.length > 0 &&
     chartType(spec) !== "number" &&

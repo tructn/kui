@@ -24,8 +24,7 @@ export function rangeValue(range: RangeChoice): string {
   }
 }
 
-export const CHART_TYPES: { value: "auto" | ChartType; label: string; icon?: IconComponent }[] = [
-  { value: "auto", label: "Auto" },
+export const CHART_TYPES: { value: ChartType; label: string; icon: IconComponent }[] = [
   { value: "bar", label: "Bar", icon: icons.chartBar },
   { value: "hbar", label: "Horizontal", icon: icons.chartHorizontalBar },
   { value: "line", label: "Line", icon: icons.chartLine },
@@ -60,11 +59,5 @@ export const SORT_LABELS: Record<SortOrder, string> = {
   "label-asc": "Name A to Z",
   "label-desc": "Name Z to A",
 };
-
-export const VIEWS = [
-  { value: "chart", label: "Chart" },
-  { value: "table", label: "Table" },
-] as const;
-export type View = typeof VIEWS[number]["value"];
 
 export const TOPS = [5, 10, 20, 50, 100];

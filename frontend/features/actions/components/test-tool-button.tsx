@@ -13,7 +13,7 @@ interface TestToolButtonProps {
   running: boolean;
   /** Stopping the Test Tool under a running function would break the run. */
   disabled?: boolean;
-  size?: "sm" | "default";
+  size?: "xs" | "sm" | "default";
 }
 
 /** The Test Tool outlives KUI but not a reboot, so a saved Action can find its endpoint down when the app opens. */

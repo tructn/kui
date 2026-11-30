@@ -9,7 +9,6 @@ import { useUndoShortcuts } from "@/hooks/use-undo-shortcuts";
 import { canExportImage } from "../chart-export";
 import { drillFilter } from "../drill";
 import { chartFields } from "../fields";
-import type { View } from "../options";
 import { toPlot } from "../plot";
 import { useChartData } from "../queries";
 import {
@@ -50,7 +49,6 @@ export function DataVizPage() {
     () => (chart.data ? toPlot(chart.data, spec) : null),
     [chart.data, spec]
   );
-  const [view, setView] = useState<View>("chart");
   const [optionsOpen, setOptionsOpen] = useState(true);
   const chartRef = useRef<HTMLDivElement>(null);
   const exporter = useChartExport(plot, spec, chartRef);
@@ -82,7 +80,7 @@ export function DataVizPage() {
             chart={chart}
             canExport={plot !== null}
             exporting={exporter.isPending}
-            canExportImage={canExportImage(view, plot, spec)}
+            canExportImage={canExportImage(plot, spec)}
             onExport={(format) => void exporter.exportAs(format)}
           />
         }
@@ -116,8 +114,6 @@ export function DataVizPage() {
             <ChartToolbar
               spec={spec}
               onChange={update}
-              view={view}
-              onViewChange={setView}
               optionsOpen={optionsOpen}
               onToggleOptions={() => setOptionsOpen((o) => !o)}
             />
@@ -125,7 +121,6 @@ export function DataVizPage() {
               spec={spec}
               chart={chart}
               plot={plot}
-              view={view}
               chartRef={chartRef}
               onSelect={drillInto}
               onCount={() => add("y", COUNT_FIELD)}

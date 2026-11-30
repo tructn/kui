@@ -53,9 +53,9 @@ describe("dropping fields", () => {
 });
 
 describe("chart type", () => {
-  test("follows the x axis until one is picked", () => {
+  test("is a number without an x axis, else bars until one is picked", () => {
     expect(chartType(spec)).toBe("number");
-    expect(chartType(dropField(spec, "x", at))).toBe("line");
+    expect(chartType(dropField(spec, "x", at))).toBe("bar");
     expect(chartType(dropField(spec, "x", status))).toBe("bar");
     expect(chartType({ ...dropField(spec, "x", status), chart: "area" })).toBe("area");
   });

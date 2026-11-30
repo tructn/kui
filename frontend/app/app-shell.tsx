@@ -1,4 +1,5 @@
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { TestToolStatusBar } from "@/features/actions";
 import { useClusters, WelcomeScreen } from "@/features/clusters";
 import { TopicSearch } from "@/features/topics";
 
@@ -23,6 +24,7 @@ export function AppShell() {
       <AppSidebar />
       <SidebarInset className="h-svh overflow-hidden">
         {hasActiveCluster ? <Router /> : restoring ? null : <WelcomeScreen />}
+        <TestToolStatusBar />
       </SidebarInset>
       <SettingsDialog />
       <UpdateDialog />

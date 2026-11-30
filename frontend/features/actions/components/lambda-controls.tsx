@@ -54,7 +54,7 @@ export function LambdaControls({ action, size = "sm" }: LambdaControlsProps) {
           <Button
             size={size}
             disabled={start.isPending}
-            aria-label={`Stream ${action.name}`}
+            aria-label={`Listen ${action.name}`}
             onClick={(e) => {
               e.stopPropagation();
               start.mutate(action.id, {
@@ -62,12 +62,12 @@ export function LambdaControls({ action, size = "sm" }: LambdaControlsProps) {
               });
             }}
           >
-            {start.isPending ? <Spinner aria-hidden /> : <icons.start />} Stream
+            {start.isPending ? <Spinner aria-hidden /> : <icons.start />} Listen
             <EndpointDot tone={hint.tone} />
           </Button>
         </TooltipTrigger>
         <TooltipContent className="max-w-xs space-y-1">
-          <p>Sends every message from the topic to your function as it arrives, until you stop.</p>
+          <p>Starts listening for incoming messages and sends each one to your function as it arrives, until you stop.</p>
           <p>{hint.text}</p>
         </TooltipContent>
       </Tooltip>

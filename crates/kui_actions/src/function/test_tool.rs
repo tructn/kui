@@ -181,7 +181,7 @@ fn write_pid(state_dir: &Path, port: u16, pid: u32) {
 fn spawn(launcher: &Path, port: u16) -> Result<Child> {
     let mut command = Command::new(launcher);
     command
-        .args(["start", "--lambda-emulator-port", &port.to_string()])
+        .args(["start", "--lambda-emulator-port", &port.to_string(), "--no-launch-window"])
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 import { ErrorState } from "@/components/query-states";
 import { Button } from "@/components/ui/button";
@@ -8,11 +8,9 @@ import { Spinner } from "@/components/ui/spinner";
 import { icons } from "@/lib/icons";
 
 import { pickLoadingPhrase } from "../loading-phrases";
-import type { View } from "../options";
-import { plotTable, type Plot } from "../plot";
+import type { Plot } from "../plot";
 import type { useChartData } from "../queries";
-import { chartConflict, chartType, legendPosition, missingPart, palette, xHeader, type ChartSpec } from "../spec";
-import { DataTable } from "./data-table";
+import { chartConflict, chartType, legendPosition, missingPart, palette, type ChartSpec } from "../spec";
 import { DataVizChart } from "./dataviz-chart";
 import { ScanSummary } from "./scan-summary";
 
@@ -20,17 +18,15 @@ interface ChartAreaProps {
   spec: ChartSpec;
   chart: ReturnType<typeof useChartData>;
   plot: Plot | null;
-  view: View;
   chartRef: React.Ref<HTMLDivElement>;
   onSelect: (index: number) => void;
   onCount: () => void;
 }
 
-/** What fills the page under the toolbar: the chart or its table, or a prompt to finish the shelves. */
-export function ChartArea({ spec, chart, plot, view, chartRef, onSelect, onCount }: ChartAreaProps) {
+/** What fills the page under the toolbar: the chart, or a prompt to finish the shelves. */
+export function ChartArea({ spec, chart, plot, chartRef, onSelect, onCount }: ChartAreaProps) {
   const missing = missingPart(spec);
   const conflict = chartConflict(spec);
-  const table = useMemo(() => (plot ? plotTable(plot, xHeader(spec)) : null), [plot, spec]);
 
   if (missing) {
     return (
@@ -58,10 +54,8 @@ export function ChartArea({ spec, chart, plot, view, chartRef, onSelect, onCount
       {chart.error && <ErrorState error={chart.error} onRetry={() => chart.refetch()} />}
       <Card ref={chartRef} data-palette={palette(spec)} className="relative min-h-0 flex-1">
         <CardContent className="min-h-0 flex-1">
-          {plot && table && plot.points.length > 0 ? (
-            view === "table" ? (
-              <DataTable table={table} />
-            ) : conflict ? (
+          {plot && plot.points.length > 0 ? (
+            conflict ? (
               <p role="status" className="mx-auto max-w-md py-16 text-center text-sm text-muted-foreground">
                 {conflict}
               </p>

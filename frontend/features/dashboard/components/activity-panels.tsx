@@ -21,7 +21,13 @@ function RunStateBadge({ status }: { status: RunStatus | undefined }) {
     case "running":
       return (
         <Badge className={GOOD}>
-          <span className="size-1.5 animate-pulse rounded-full bg-current" aria-hidden /> Processing
+          <span className="size-1.5 animate-pulse rounded-full bg-current" aria-hidden /> Running
+        </Badge>
+      );
+    case "processing":
+      return (
+        <Badge className={BUSY}>
+          <Spinner aria-hidden /> Processing
         </Badge>
       );
     case "starting":
@@ -39,7 +45,11 @@ function RunStateBadge({ status }: { status: RunStatus | undefined }) {
       );
     case "stopped":
     case undefined:
-      return <Badge variant="secondary">Stopped</Badge>;
+      return (
+        <Badge className={BUSY} title="Enabled, but not processing messages">
+          <span className="size-1.5 rounded-full bg-current" aria-hidden /> Idle
+        </Badge>
+      );
   }
 }
 

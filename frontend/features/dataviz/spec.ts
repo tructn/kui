@@ -44,7 +44,7 @@ export interface ChartSpec {
   /** Further x fields: each group is a combination of values. Absent in charts saved before they existed. */
   xMore?: DimensionSlot[];
   measures: MeasureSlot[];
-  /** null: picked from the shelves (`chartType`). */
+  /** null: bars (`DEFAULT_CHART`); charts saved when "Auto" existed hold null. */
   chart: ChartType | null;
   top: number;
   /** Absent in charts saved before the legend could move; those keep it at the bottom. */
@@ -153,11 +153,12 @@ export function palette(spec: ChartSpec): Palette {
   return spec.palette ?? DEFAULT_PALETTE;
 }
 
-/** The chart drawn when none was picked: a line over time, bars for categories. */
+export const DEFAULT_CHART: ChartType = "bar";
+
+/** The chart drawn: the one picked, else bars. A single number when nothing is grouped. */
 export function chartType(spec: ChartSpec): ChartType | "number" {
   if (!spec.x) return "number";
-  if (spec.chart) return spec.chart;
-  return isTimeAxis(spec) ? "line" : "bar";
+  return spec.chart ?? DEFAULT_CHART;
 }
 
 /** Why the picked chart can't show this spec, or null when it can. */

@@ -1,5 +1,9 @@
+import { useEffect, useRef } from "react";
+import { toast } from "sonner";
+
 import { endpointAddress } from "../endpoint";
-import { useEndpointCheck, useFunctionProject } from "../queries";
+import { useEndpointCheck, useFunctionProject, useStartTestTool } from "../queries";
+import { useTestTools } from "../test-tool-store";
 import type { Action } from "../types";
 import { EndpointDot } from "./endpoint-dot";
 import { FormSection } from "./form-section";
@@ -10,6 +14,27 @@ export function TestToolSection({ action, locked }: { action: Action; locked: bo
   const dotnet = useFunctionProject(action.id).data?.language === "dotnet";
   const endpoint = action.executor.endpoint;
   const check = useEndpointCheck(endpoint, dotnet);
+  const start = useStartTestTool();
+  const watch = useTestTools((s) => s.watch);
+  const autoStarted = useRef(false);
+  const down = check.data?.kind === "notRunning";
+
+  useEffect(() => {
+    if (dotnet) watch(endpoint);
+  }, [dotnet, endpoint, watch]);
+
+  // Once per visit: a Test Tool the user stops here stays stopped until they open the Action again.
+  useEffect(() => {
+    if (!dotnet || !down || autoStarted.current) return;
+    autoStarted.current = true;
+    start.mutate(endpoint, {
+      onSuccess: (result) => {
+        if (result.kind === "started") toast.success("Started the Lambda Test Tool", { description: endpoint });
+      },
+      onError: (error) => toast.error("Couldn't start the Lambda Test Tool", { description: error.message }),
+    });
+  }, [dotnet, down, endpoint, start]);
+
   if (!dotnet) return null;
 
   const address = endpointAddress(endpoint);

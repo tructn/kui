@@ -6,14 +6,22 @@ import type { ExecutionStatus, RunState } from "../types";
 
 const GOOD = "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400";
 const BUSY = "bg-amber-500/15 text-amber-600 dark:text-amber-400";
+const ACTIVE = "bg-sky-500/15 text-sky-600 dark:text-sky-400";
+const QUIET = "bg-muted text-muted-foreground";
 
 /** Whether the Action is sending its topic's messages to the function. */
 export function RunStateBadge({ state }: { state: RunState | undefined }) {
   switch (state?.kind) {
     case "running":
       return (
-        <Badge className={GOOD}>
-          <span className="size-1.5 animate-pulse rounded-full bg-current" aria-hidden /> Processing
+        <Badge className={GOOD} title="Listening for new messages from the topic">
+          <span className="size-1.5 animate-pulse rounded-full bg-current" aria-hidden /> Listening
+        </Badge>
+      );
+    case "processing":
+      return (
+        <Badge className={ACTIVE} title="Processing a message">
+          <Spinner aria-hidden /> Processing
         </Badge>
       );
     case "starting":
@@ -30,7 +38,11 @@ export function RunStateBadge({ state }: { state: RunState | undefined }) {
         </Badge>
       );
     default:
-      return <Badge variant="secondary">Stopped</Badge>;
+      return (
+        <Badge className={QUIET} title="Waiting for a manual trigger">
+          <span className="size-1.5 rounded-full bg-current" aria-hidden /> Idle
+        </Badge>
+      );
   }
 }
 
