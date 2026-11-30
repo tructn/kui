@@ -100,11 +100,9 @@ Download the installer from the [latest release](https://github.com/tructn/kui/r
 | Computer | File |
 | --- | --- |
 | Mac with Apple silicon (M1 or newer) | `KUI_<version>_aarch64.dmg` |
-| Mac with an Intel processor | `KUI_<version>_x64.dmg` |
 | Windows 10 or 11 | `KUI_<version>_x64-setup.exe` |
 
-Not sure which Mac you have? Open the Apple menu → **About This Mac**: it lists a **Chip** (Apple M1 or newer)
-on Apple silicon and a **Processor** (Intel) on an Intel Mac.
+Intel Macs aren't supported.
 
 KUI isn't signed with a paid Apple or Microsoft certificate yet, so both systems warn you the first time you open
 it. That's expected; you only need to allow it once.
