@@ -66,7 +66,7 @@ describe("Actions", () => {
   it("sends the function every message and shows each result", async () => {
     const events = testTool?.events ?? [];
     await startButton().click();
-    await expect(statusBadge("Streaming")).toBeExisting();
+    await expect(statusBadge("Processing")).toBeExisting();
     await browser.waitUntil(async () => (await historyBadges().length) === 2, {
       timeoutMsg: "The history did not show both executions",
     });

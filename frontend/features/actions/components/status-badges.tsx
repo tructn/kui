@@ -13,7 +13,7 @@ export function RunStateBadge({ state }: { state: RunState | undefined }) {
     case "running":
       return (
         <Badge className={GOOD}>
-          <span className="size-1.5 animate-pulse rounded-full bg-current" aria-hidden /> Streaming
+          <span className="size-1.5 animate-pulse rounded-full bg-current" aria-hidden /> Processing
         </Badge>
       );
     case "starting":
