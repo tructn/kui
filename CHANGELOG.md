@@ -6,6 +6,13 @@ All notable changes to KUI are documented here. Versions follow
 This file is written by [release-please](https://github.com/googleapis/release-please) from the
 Conventional Commit titles on `main`; see "Releasing" in CONTRIBUTING.md rather than editing it by hand.
 
+## [0.3.0-beta.6](https://github.com/tructn/kui/compare/v0.3.0-beta.5...v0.3.0-beta.6) (2026-11-30)
+
+
+### Added
+
+* **actions:** debug functions only through the Lambda Test Tool ([3164534](https://github.com/tructn/kui/commit/3164534abf5349f7fa42e048736dbefc6fd108e9))
+
 ## [0.3.0-beta.5](https://github.com/tructn/kui/compare/v0.3.0-beta.4...v0.3.0-beta.5) (2026-11-30)
 
 
