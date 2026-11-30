@@ -1,103 +1,139 @@
 # How KUI triggers a Lambda function
 
-KUI plays the role of AWS's MSK event source mapping, on your machine. It reads Kafka messages and calls your
-function once per message. It never talks to AWS.
+KUI does on your machine what an AWS [MSK event source mapping][esm-msk] does in the cloud. It reads a Kafka
+topic and calls your function once per message. It never talks to AWS.
 
+## Flow
+
+```mermaid
+sequenceDiagram
+    participant K as Kafka topic
+    participant U as KUI
+    participant T as Lambda Test Tool
+    participant F as Your function (IDE)
+    U->>T: GET /lambda-runtime-api/healthcheck
+    U->>K: join group kui-action-<slug>, poll
+    K-->>U: record
+    U->>T: POST /2015-03-31/functions/{name}/invocations<br/>(MSK event, 1 record)
+    F->>T: GET next event for {name}
+    T-->>F: event
+    F-->>T: response or error
+    T-->>U: response
+    U->>K: commit offset
 ```
-Kafka topic ──▶ KUI consumer ──▶ MSK event JSON ──▶ POST to local endpoint ──▶ your function
-                    ▲                                                              │
-                    └────────── commit offset after the function answers ◀─────────┘
+
+1. **Stream** (on the Action page) checks that the Test Tool answers, then joins the [consumer group][kafka-consumers] and polls the
+   topic, starting from the group's committed offsets, or from Latest or Earliest ([`auto.offset.reset`][kafka-reset]).
+2. **Schedule.** At most one call per partition, and `concurrency` calls in total, so messages stay in order
+   within a partition.
+3. **Invoke.** Each record becomes an [MSK event][msk-event], sent with the Lambda [Invoke API][invoke]
+   (`RequestResponse`).
+4. **Commit.** The offset is committed only after the call finishes.
+
+## How KUI finds your function
+
+KUI doesn't look up functions. Each Action saves one `endpoint` and one `functionName`. The **name** is the
+only link between KUI and your process:
+
+```mermaid
+flowchart LR
+    U[KUI] -- "POST …/functions/OrderProcessor/invocations" --> Q[(Test Tool queue<br/>OrderProcessor)]
+    F["Your function<br/>AWS_LAMBDA_RUNTIME_API=localhost:5050/OrderProcessor"] -- "polls Runtime API" --> Q
 ```
 
-## Steps
+- Your function gets events through the [Lambda Runtime API][runtime-api]. The [Test Tool][test-tool] serves
+  one queue per name taken from the end of `AWS_LAMBDA_RUNTIME_API`.
+- **Names must match.** Otherwise the event waits in a queue nothing reads, and the call ends as **No answer**.
+  The Test Tool accepts any name, so the health check can't catch a wrong one.
 
-1. **Start.** You press Start on an Action. KUI checks the endpoint answers (`check_target`). If not, it
-   tells you the command to run instead of filling history with failures.
-2. **Consume.** KUI joins the consumer group `kui-action-<slug>` and polls the topic. Start position is
-   Latest, Earliest or the group's committed offsets (`kafka.rs`).
-3. **Schedule.** Records queue per partition. At most one call per partition and `concurrency` overall,
-   so order holds within a partition (`run/scheduler.rs`).
-4. **Build the payload.** Each record becomes an AWS MSK event holding that one record (`payload/msk.rs`).
-5. **Invoke.** One HTTP call (`lambda/invoke.rs`):
+Where the name comes from:
 
-   ```
-   POST {endpoint}/2015-03-31/functions/{functionName}/invocations
-   X-Amz-Invocation-Type: RequestResponse
-   ```
+| Step | What happens |
+|---|---|
+| Pick folder | KUI suggests the logical ID from the nearest [SAM `template.yaml`][sam], or the folder's name |
+| Save | Name → `actions.json`. Folder → `function-projects.json`, so shared files never contain your paths |
+| Set up | Writes `AWS_LAMBDA_RUNTIME_API=<host>:<port>/<name>` into `launchSettings.json` (.NET) or `.vscode/launch.json` |
 
-6. **Read the answer** (`lambda/response.rs`) and write it to execution history.
-7. **Commit.** The offset is committed only after the call finishes.
+If you rename the function, run **Set up** again.
 
-## The runtime
+## How the Executions grid loads
 
-KUI sends every invocation to the .NET Lambda Test Tool. Start it yourself:
+```mermaid
+flowchart LR
+    R[Run loop / Send one] -->|record| L[(RunLog<br/>in memory, 500 per Action)]
+    G[Executions grid] -->|action_history every 1 s while running| L
+    D[Execution tab] -->|action_execution once, cached| L
+```
+
+- The grid shows what KUI recorded. It never reads Kafka or the Test Tool.
+- History is kept in memory only: it survives Stop and is lost when KUI quits. Past 500 rows, the oldest
+  are dropped.
+- The list comes without bodies, so filtering and paging work in the UI. Opening a row fetches its request
+  and response, each cut to 16 KB.
+
+## Running the Test Tool
 
 ```bash
 dotnet lambda-test-tool start --lambda-emulator-port 5050
 ```
 
-The Test Tool queues each event until your running process asks for it, so you can hit breakpoints in Visual
-Studio or Rider. Your function's `AWS_LAMBDA_RUNTIME_API` must end in `/{functionName}`. KUI checks
-`GET /lambda-runtime-api/healthcheck` before Start, and shows the result next to the Start button.
-When you link a .NET function folder, KUI starts the Test Tool on the Action's endpoint port if nothing answers
-there yet (it runs `~/.dotnet/tools/dotnet-lambda-test-tool start --lambda-emulator-port <port>`), and leaves it
-running when KUI closes. KUI never starts or stops your function, and never stops the Test Tool.
+When you link a .NET folder, KUI starts the Test Tool if nothing answers on that port yet, and leaves it
+running. KUI never starts or stops your function. Paused at a breakpoint? The event waits until you continue.
 
-## The payload
+## Results
 
-Same shape as AWS sends. Key and value are base64, one record per event:
-
-```json
-{
-  "eventSource": "aws:kafka",
-  "eventSourceArn": "arn:aws:kafka:local:000000000000:cluster/kui/<clusterId>",
-  "bootstrapServers": "localhost:9092",
-  "records": {
-    "demo.orders-2": [
-      { "topic": "demo.orders", "partition": 2, "offset": 15, "timestamp": 1764316800000,
-        "timestampType": "CREATE_TIME", "key": "b3JkZXItMQ==", "value": "...", "headers": [] }
-    ]
-  }
-}
-```
-
-The ARN is fake on purpose, so it can't be mistaken for a real cluster.
-
-## What counts as what
-
-| Result | Meaning | Offset committed? |
+| Result | Meaning | Committed? |
 |---|---|---|
-| Succeeded | 2xx, no `X-Amz-Function-Error` | Yes |
-| Function error | 2xx with `X-Amz-Function-Error`: your code threw | Yes, so a bad message never blocks the Action |
-| Failed | Rejected payload or other HTTP error | Yes |
-| No answer | Timeout, endpoint down, unknown function | Yes, unless **debug mode** is on (then the Action stops and the same message is sent on the next Start) |
+| Succeeded | 2xx | Yes |
+| Function error | 2xx with [`X-Amz-Function-Error`][invoke]: your code threw | Yes |
+| Failed | Bad payload or another HTTP error | Yes |
+| No answer | Timeout, endpoint down, name nobody reads | Yes, unless **debug mode** is on |
 
-There are no retries.
+There are no retries. Delivery is **at-least-once**, so a Stop, crash or rebalance can run a message again.
+Make handlers [idempotent][idempotent].
 
-## Guarantees
+## Limits and safety
 
-- **At-least-once.** Stop, crash or rebalance can run a message again. Make handlers idempotent.
-- **Backpressure.** If every slot is busy, KUI stops fetching. A slow function slows the Action down and
-  nothing grows without bound (buffer limit: 256 records).
-- **Timeout.** Default 30 s, max 15 min. KUI stops waiting, but a local container may keep running.
-- **Stop.** Stops fetching, waits for in-flight calls (at most about 10 s), commits what finished, leaves the group.
-- **Send one message.** From the message table, one record goes through the same path with concurrency 1, a
-  15 min timeout, and no group and no commit.
-
-## Safety
-
-- Redirects are never followed, so a call can't leave the endpoint you set.
-- The endpoint must be a bare `http(s)://host:port` URL with no path or credentials (`validate::endpoint`).
-- Starting an Action is the explicit user action that allows committing offsets. Browsing never does.
+- Timeout: 30 s by default, 15 min at most. At most 256 records are buffered; when every slot is busy, KUI
+  stops fetching.
+- Stop waits up to about 10 s for calls in progress, then commits what finished.
+- **Send one message** (from the message table) takes the same path, with no group and no commit.
+- Endpoint must be a bare `http(s)://host:port`. Redirects aren't followed. Function names are at most
+  140 characters, with no `/`, `?` or spaces.
 
 ## Code map
 
 | Piece | File |
 |---|---|
-| Plan: target → consumer + invoke closure | `crates/kui_actions/src/lambda/plan.rs` |
-| HTTP call | `crates/kui_actions/src/lambda/invoke.rs` |
-| Response → outcome | `crates/kui_actions/src/lambda/response.rs` |
+| Target → plan, invoke URL | `crates/kui_actions/src/lambda/plan.rs`, `client.rs` |
+| HTTP call, response | `crates/kui_actions/src/lambda/invoke.rs`, `response.rs` |
 | MSK event | `crates/kui_actions/src/payload/msk.rs` |
-| Run loop and commits | `crates/kui_actions/src/run/runner.rs` |
-| Ordering and concurrency | `crates/kui_actions/src/run/scheduler.rs` |
+| Run loop, scheduling | `crates/kui_actions/src/run/runner.rs`, `scheduler.rs` |
+| Execution history | `crates/kui_actions/src/run/log.rs` |
+| Name and handler detection | `crates/kui_actions/src/function/detect.rs` |
+| Set up (`AWS_LAMBDA_RUNTIME_API`) | `crates/kui_actions/src/function/setup.rs` |
+| Grid | `frontend/features/actions/components/executions-panel.tsx`, `queries.ts` |
 | Full design | `docs/prd/kui-actions.md` |
+
+## References
+
+| Topic | Official doc |
+|---|---|
+| Lambda with Amazon MSK (event source mapping, event shape) | [AWS: Using Lambda with Amazon MSK][esm-msk] |
+| Invoke API, `X-Amz-Function-Error` | [AWS: Invoke][invoke] |
+| How a function gets events | [AWS: Lambda Runtime API][runtime-api] |
+| Local runtime KUI calls | [aws-lambda-dotnet: Lambda Test Tool v2][test-tool] |
+| SAM function, `Handler`, `CodeUri` | [AWS SAM: AWS::Serverless::Function][sam] |
+| Retries and idempotency | [AWS: Error handling and automatic retries in Lambda][idempotent] |
+| Consumer groups and offsets | [Apache Kafka: Concepts and terms][kafka-consumers] |
+| Start position | [Apache Kafka: `auto.offset.reset`][kafka-reset] |
+
+[esm-msk]: https://docs.aws.amazon.com/lambda/latest/dg/with-msk.html
+[msk-event]: https://docs.aws.amazon.com/lambda/latest/dg/with-msk.html
+[invoke]: https://docs.aws.amazon.com/lambda/latest/api/API_Invoke.html
+[runtime-api]: https://docs.aws.amazon.com/lambda/latest/dg/runtimes-api.html
+[test-tool]: https://github.com/aws/aws-lambda-dotnet/tree/master/Tools/LambdaTestTool-v2
+[sam]: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-resource-function.html
+[idempotent]: https://docs.aws.amazon.com/lambda/latest/dg/invocation-retries.html
+[kafka-consumers]: https://kafka.apache.org/documentation/#intro_concepts_and_terms
+[kafka-reset]: https://kafka.apache.org/documentation/#consumerconfigs_auto.offset.reset
