@@ -10,6 +10,9 @@ import {
 
 import { useViewState } from "./use-view-state";
 
+/** One shared fallback: a fresh `{}` each render would change `filters` every time and loop `usePagination`'s reset. */
+const NO_FILTERS = {};
+
 export interface ColumnFiltering<T, K extends string> {
   rows: readonly T[];
   filters: ColumnFilters<K>;
@@ -28,7 +31,7 @@ export function useColumnFilters<T, K extends string>(
   rows: readonly T[],
   columns: FilterColumns<T, K>,
 ): ColumnFiltering<T, K> {
-  const [filters, setFilters] = useViewState<ColumnFilters<K>>(`${id}.columnFilters`, {});
+  const [filters, setFilters] = useViewState<ColumnFilters<K>>(`${id}.columnFilters`, NO_FILTERS as ColumnFilters<K>);
   const filtered = useMemo(() => applyColumnFilters(rows, columns, filters), [rows, columns, filters]);
   const setFilter = useCallback(
     (column: K, filter: ColumnFilter | null) =>
