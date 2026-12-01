@@ -283,7 +283,9 @@ Step by step, with the file that does each part:
 
 ### 4.1 The second way in: "Send one message"
 
-From the message table, a user can send a single message to an Action. This path is
+From the message table, a user can send a single message to an Action. The UI reaches Rust through the Tauri
+command `send_to_action`, and Rust then calls the Test Tool over HTTP exactly as the stream does (see
+[16.2](#162-trigger-one-message-from-a-topic) for the end-to-end flow). This path is
 `run::send_one`, and it differs on purpose:
 
 | | Stream (Start) | Send one |
@@ -869,7 +871,51 @@ sequenceDiagram
    (`RequestResponse`).
 4. **Commit.** The offset is committed only after the call finishes.
 
-### 16.2 How KUI finds your function
+### 16.2 Trigger one message from a topic
+
+On the message table, the **Trigger lambda** button sends one chosen message to an Action's function. It is
+a normal call inside the app, not a REST API that KUI exposes. KUI has no server of its own; the only HTTP
+in the picture is the one KUI makes **to** the Test Tool.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant UI as Message table (React)
+    participant D as KUI desktop (Rust)
+    participant K as Kafka
+    participant T as Lambda Test Tool
+    participant F as Your function (IDE, breakpoint)
+    UI->>D: Tauri command send_to_action(actionId, partition, offset)
+    D->>T: GET /lambda-runtime-api/healthcheck
+    D->>K: fetch that one record (no consumer group, no commit)
+    D->>T: POST /2015-03-31/functions/{name}/invocations<br/>(MSK event with 1 record, waits up to 15 min)
+    F->>T: GET next event for {name}
+    T-->>F: the event
+    F-->>T: result or error
+    T-->>D: HTTP response
+    D-->>UI: execution detail (request, response, status, duration)
+```
+
+1. **UI to Rust: a Tauri command, not REST.** `SendToActionButton` calls `send_to_action` through `callCommand`
+   (`frontend/features/actions/api.ts`). Tauri carries it from the webview to the Rust process on the same
+   machine. Nothing listens on a port for this step.
+2. **Rust to Kafka.** `service/run.rs::send_one` stops this Action's stream if one is running, then reads the
+   single record at that partition and offset with `kafka::fetch`.
+3. **Rust to Test Tool: plain HTTP.** The record is wrapped in an MSK event and POSTed to the Invoke endpoint
+   from [16.1](#161-flow). This is the only network call to the Test Tool, and it is the same call the stream uses.
+4. **Test Tool to your function.** The Test Tool does not push into your process. It holds the event in the
+   queue named `{functionName}`, and your function, running under the IDE debugger with
+   `AWS_LAMBDA_RUNTIME_API` set, **pulls** it from there. That is why a breakpoint hits: the POST stays open
+   until your function answers, which is why this path waits up to 15 minutes.
+5. **Back up the chain.** The Test Tool's HTTP response becomes the result the UI shows (`SendResultSheet`).
+
+Two things follow from this:
+
+- The function must be **running and waiting** (started from your IDE) before you press the button. If the
+  name doesn't match, nothing reads the queue and the call ends as **No answer**.
+- The only link between the Action and the function is the **function name** ([16.3](#163-how-kui-finds-your-function)).
+
+### 16.3 How KUI finds your function
 
 KUI doesn't look up functions. Each Action saves one `endpoint` and one `functionName`. The **name** is the
 only link between KUI and your process:
@@ -895,7 +941,7 @@ Where the name comes from:
 
 If you rename the function, run **Set up** again. Details: [section 10](#10-linking-and-setting-up-the-users-function-function).
 
-### 16.3 How the Executions grid loads
+### 16.4 How the Executions grid loads
 
 ```mermaid
 flowchart LR
@@ -910,7 +956,7 @@ flowchart LR
 - The list comes without bodies, so filtering and paging work in the UI. Opening a row fetches its request
   and response, each cut to 16 KB.
 
-### 16.4 Running the Test Tool
+### 16.5 Running the Test Tool
 
 ```bash
 dotnet lambda-test-tool start --lambda-emulator-port 5050
@@ -919,7 +965,7 @@ dotnet lambda-test-tool start --lambda-emulator-port 5050
 When you link a .NET folder, KUI starts the Test Tool if nothing answers on that port yet, and leaves it
 running. KUI never starts or stops your function. Paused at a breakpoint? The event waits until you continue.
 
-### 16.5 Results
+### 16.6 Results
 
 | Result | Meaning | Committed? |
 |---|---|---|
@@ -931,7 +977,7 @@ running. KUI never starts or stops your function. Paused at a breakpoint? The ev
 There are no retries. Delivery is **at-least-once**, so a Stop, crash or rebalance can run a message again.
 Make handlers [idempotent][retries]. The full table of cases is in [section 6](#6-delivery-guarantees-the-part-to-get-right).
 
-### 16.6 Limits and safety
+### 16.7 Limits and safety
 
 - Timeout: 30 s by default, 15 min at most. At most 256 records are buffered; when every slot is busy, KUI
   stops fetching.
@@ -941,7 +987,7 @@ Make handlers [idempotent][retries]. The full table of cases is in [section 6](#
 - Endpoint must be a bare `http(s)://host:port`. Redirects aren't followed. Function names are at most
   140 characters, with no `/`, `?` or spaces.
 
-### 16.7 References
+### 16.8 References
 
 | Topic | Official doc |
 |---|---|
