@@ -427,16 +427,15 @@ behind a `Mutex`.
 ```mermaid
 stateDiagram-v2
     [*] --> Stopped
-    Stopped --> Starting: begin()
-    Starting --> Running: run::run begins
-    Starting --> Failed: check/plan/subscribe error
-    Running --> Stopping: cancel, or loop ends
-    Stopping --> Stopped: finish(Ok)
-    Stopping --> Failed: finish(Err)
-    Starting --> Debugging: send_one
-    Debugging --> Stopped: finish(Ok) (errors go to the caller)
-    Failed --> Starting: begin() again
-    Stopped --> Starting: begin() again
+    Stopped --> Starting: Start
+    Failed --> Starting: Start
+    Starting --> Running: consumer subscribed
+    Starting --> Failed: check, plan or subscribe error
+    Running --> Stopping: Stop or loop ends
+    Stopping --> Stopped: finish ok
+    Stopping --> Failed: finish with error
+    Starting --> Debugging: send one message
+    Debugging --> Stopped: finish, errors go to the caller
 ```
 
 `is_active()` is true for `Starting`, `Running`, `Debugging` and `Stopping`. The desktop uses it to refuse editing or
@@ -914,6 +913,37 @@ Two things follow from this:
 - The function must be **running and waiting** (started from your IDE) before you press the button. If the
   name doesn't match, nothing reads the queue and the call ends as **No answer**.
 - The only link between the Action and the function is the **function name** ([16.3](#163-how-kui-finds-your-function)).
+
+### 16.2.1 Where this happens in the Rust code
+
+Both paths build the same `Plan` and end in the same HTTP call. They differ only in what drives the plan.
+
+| Step | Stream (all messages) | Trigger (one message) |
+|---|---|---|
+| Tauri command | `commands.rs::start_action` | `commands.rs::send_to_action` |
+| Service | `service/run.rs::start` | `service/run.rs::send_one` |
+| Health check | `executor::check_target` -> `lambda/plan.rs::check_target` -> `probe` | same |
+| Build the plan | `executor::plan` -> `lambda/plan.rs::plan` | same |
+| Get records | `kafka::subscribe`, consumer polled by `run::run` (`run/runner.rs`) | `kafka::fetch` (one record, no group) |
+| Per record | `Runner::start` (`run/runner.rs`) calls `Plan::prepare`, then spawns the invocation on the Tokio runtime | `run/single.rs::send_one` calls `Plan::prepare`, then spawns and polls the invocation for cancel |
+| Result | sent to the runner, then committed | recorded in the log and returned to the UI |
+
+`commands.rs` and `service/run.rs` are under `crates/kui_desktop/src/features/actions/`; everything else is under
+`crates/kui_actions/src/`.
+
+The call to the Test Tool is made in exactly one place:
+
+1. `lambda/plan.rs::plan` builds a `Call` (the URL from `lambda/client.rs::invocation_url`, the function name and the
+   timeout) and stores a closure in `Plan.invoke`.
+2. `Plan::prepare` (`run/plan.rs`) builds the MSK event with `Plan.build`, then calls that closure.
+3. The closure runs `lambda/invoke.rs::invoke`, which does the `POST` with `X-Amz-Invocation-Type: RequestResponse`.
+   `lambda/response.rs::read_response` turns the answer into an `Outcome`.
+
+So to change what is sent or how, edit `lambda/invoke.rs` (headers, timeout, transport errors) or `payload::build`
+(the event body). Don't add a second HTTP call in the stream or in `send_one`.
+
+The one-message timeout is `executor::SEND_ONE_TIMEOUT` (15 min), applied by `executor::for_one_message`. The
+stream uses the Action's own `timeout_secs`.
 
 ### 16.3 How KUI finds your function
 
