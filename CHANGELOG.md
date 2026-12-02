@@ -6,6 +6,13 @@ All notable changes to KUI are documented here. Versions follow
 This file is written by [release-please](https://github.com/googleapis/release-please) from the
 Conventional Commit titles on `main`; see "Releasing" in CONTRIBUTING.md rather than editing it by hand.
 
+## [0.3.0-beta.11](https://github.com/tructn/kui/compare/v0.3.0-beta.10...v0.3.0-beta.11) (2026-12-01)
+
+
+### Added
+
+* **actions:** show debugging status when sending one message ([5f5a312](https://github.com/tructn/kui/commit/5f5a3129ab27f5b5d0abbe7bb2d845b3cc86d35f))
+
 ## [0.3.0-beta.10](https://github.com/tructn/kui/compare/v0.3.0-beta.9...v0.3.0-beta.10) (2026-11-30)
 
 
